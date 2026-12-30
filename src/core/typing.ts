@@ -1,0 +1,74 @@
+export type Finger = 'lp' | 'lr' | 'lm' | 'li' | 'ri' | 'rm' | 'rr' | 'rp' | 'th';
+
+export const ROWS = ['qwertyuiop', 'asdfghjkl;', 'zxcvbnm,.'] as const;
+
+const FINGER_KEYS: Record<Finger, string> = {
+  lp: 'qaz', lr: 'wsx', lm: 'edc', li: 'rfvtgb',
+  ri: 'yhnujm', rm: 'ik,', rr: 'ol.', rp: 'p;', th: ' ',
+};
+
+export function fingerFor(ch: string): Finger {
+  for (const [finger, keys] of Object.entries(FINGER_KEYS)) {
+    if (keys.includes(ch)) return finger as Finger;
+  }
+  return 'rp';
+}
+
+/** A word on screen that the player is part-way through typing. */
+export class TypedWord {
+  pos = 0;
+  constructor(readonly text: string) {}
+  get next(): string { return this.text[this.pos] ?? ''; }
+  get done(): boolean { return this.pos >= this.text.length; }
+  /** Advances and returns true when `ch` is the next letter. */
+  type(ch: string): boolean {
+    if (this.done || ch !== this.next) return false;
+    this.pos++;
+    return true;
+  }
+}
+
+/**
+ * Chooses which on-screen word a key press belongs to. A word that was already
+ * started keeps the focus; otherwise the first match wins, so callers sort by urgency.
+ */
+export function chooseTarget<T extends { word: TypedWord }>(targets: T[], ch: string): T | undefined {
+  const started = targets.find((t) => t.word.pos > 0);
+  if (started) return started.word.next === ch ? started : undefined;
+  return targets.find((t) => t.word.next === ch);
+}
+
+/** The word the player should type now: the started one, or the most urgent. */
+export function suggested<T extends { word: TypedWord }>(targets: T[]): T | undefined {
+  return targets.find((t) => t.word.pos > 0) ?? targets[0];
+}
+
+export type KeyStats = Record<string, { hits: number; misses: number }>;
+
+export function missRate(stats: KeyStats, ch: string): number {
+  const s = stats[ch];
+  // Smoothed, so that one early mistake does not dominate.
+  return s ? s.misses / (s.hits + s.misses + 5) : 0;
+}
+
+/** Endless words, leaning towards letters the player often gets wrong. */
+export function wordPicker(words: string[], stats: KeyStats, rng: () => number = Math.random): () => string {
+  const weights = words.map((w) => 1 + 5 * Math.max(...[...w].map((c) => missRate(stats, c))));
+  const recent: string[] = [];
+  // Tiny lists get no memory, otherwise two letters would simply alternate.
+  const memory = Math.min(4, Math.floor(words.length / 3));
+  return () => {
+    const options = words.map((w, i) => ({ w, weight: recent.includes(w) ? 0 : weights[i]! }));
+    let roll = rng() * options.reduce((sum, o) => sum + o.weight, 0);
+    const pick = options.find((o) => o.weight > 0 && (roll -= o.weight) <= 0) ?? options.find((o) => o.weight > 0)!;
+    recent.push(pick.w);
+    if (recent.length > memory) recent.shift();
+    return pick.w;
+  };
+}
+
+/** Stars reward accuracy, never speed: good technique first. */
+export function starsFor(won: boolean, accuracy: number): number {
+  if (!won) return 0;
+  return accuracy >= 0.95 ? 3 : accuracy >= 0.85 ? 2 : 1;
+}

@@ -1,0 +1,29 @@
+import { t } from '../content/nl';
+import { WORLDS } from '../content/world1';
+import { ACHIEVEMENTS, isMastered } from '../core/achievements';
+import type { Profile } from '../core/profile';
+import { show } from '../ui/app';
+import { h } from '../ui/dom';
+import { mapScreen } from './map';
+
+export function trophyScreen(p: Profile): void {
+  const back = () => mapScreen(p);
+  const nf = new Intl.NumberFormat('nl-NL');
+  show(h('main', { class: 'screen page' },
+    h('header', { class: 'bar' }, h('h1', {}, t.trophies), h('span', { class: 'stat' }, `${p.achievements.length}/${ACHIEVEMENTS.length}`),
+      h('button', { class: 'btn primary', autofocus: true, onclick: back }, t.back)),
+    h('h2', {}, t.keysTitle), h('p', {}, t.keysHelp),
+    h('div', { class: 'mastery' }, ...[...WORLDS[0]!.keys].map((ch) => {
+      const k = p.keys[ch] ?? { hits: 0, misses: 0 };
+      const accuracy = k.hits ? k.hits / (k.hits + k.misses) : 0;
+      return h('div', { class: 'cap', style: `--fill:${Math.round(accuracy * Math.min(1, k.hits / 30) * 100)}%` },
+        h('b', {}, ch.toUpperCase()), h('small', {}, isMastered(p, ch) ? '★' : k.hits ? `${Math.round(accuracy * 100)}%` : '–'));
+    })),
+    h('div', { class: 'trophies' }, ...ACHIEVEMENTS.map((a) => {
+      const got = p.achievements.includes(a.id), value = got ? a.goal : Math.min(a.goal, a.value(p));
+      return h('article', { class: got ? 'trophy got' : 'trophy' }, h('span', { class: 'clue-icon' }, a.icon),
+        h('div', {}, h('strong', {}, a.title), h('p', {}, a.text),
+          a.goal > 1 && h('div', { class: 'progress' }, h('progress', { max: a.goal, value, 'aria-label': a.title }), h('small', {}, `${nf.format(value)}/${nf.format(a.goal)}`))));
+    }))),
+  { onKey: (e) => { if (e.key === 'Escape') back(); } });
+}

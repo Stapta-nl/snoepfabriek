@@ -1,0 +1,120 @@
+import { COLORS } from '../content/character';
+import { t } from '../content/nl';
+import { sound } from '../core/audio';
+import { chooseTarget, suggested, TypedWord } from '../core/typing';
+import { GREY_BLOB, heroMarkup } from '../ui/character';
+import { markup, s, set, wordLabel } from '../ui/dom';
+import { floatText } from './fx';
+import { H, W, type Game, type GameApi } from './types';
+
+const COLS = 9, ROWS = 5, SIZE = 86, LEFT = 190, TOP = 58;
+const DURATION = 60;
+const TARGETS = 5;
+
+interface Target { word: TypedWord; cell: number; el: SVGGElement; update(pos: number): void }
+
+/** Paint more floor than the Grey Blob before time runs out. */
+export function splash(api: GameApi): Game {
+  const color = COLORS[api.profile.character.color]!;
+  const owner: (0 | 1 | 2)[] = Array(COLS * ROWS).fill(0);
+  const center = (c: number) => ({ x: LEFT + (c % COLS) * SIZE + SIZE / 2, y: TOP + Math.floor(c / COLS) * SIZE + SIZE / 2 });
+  const tiles = owner.map((_, c) => {
+    const { x, y } = center(c);
+    return s('g', { transform: `translate(${x} ${y}) rotate(${(c * 37) % 4 * 90})` },
+      s('path', { class: 'splat', d: 'M-44-36Q-20-54 6-46Q40-54 46-22Q56 6 44 34Q30 54 0 47Q-34 55-46 28Q-55 0-44-36Z' }));
+  });
+  const targetLayer = s('g');
+  const shots = s('g');
+  const hero = markup(heroMarkup(api.profile.character), { transform: 'translate(90 330) scale(1.25)' });
+  const blob = markup(GREY_BLOB, { class: 'glide' });
+  const mine = s('rect', { x: 190, y: 14, height: 26, rx: 13, fill: color });
+  const theirs = s('rect', { y: 14, height: 26, rx: 13, fill: '#8f8a94' });
+  const clock = s('text', { x: 90, y: 100, class: 'big', 'font-size': 54 });
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field splash' },
+    s('rect', { x: LEFT - 8, y: TOP - 8, width: COLS * SIZE + 16, height: ROWS * SIZE + 16, rx: 26, class: 'floor' }),
+    ...tiles, blob, targetLayer, shots, hero,
+    s('rect', { x: 190, y: 14, width: COLS * SIZE, height: 26, rx: 13, class: 'track' }), mine, theirs, clock);
+
+  let targets: Target[] = [];
+  let time = DURATION, blobCell = COLS * ROWS - 1, blobWait = 3 / api.tempo, over = false;
+
+  function paint(cell: number, who: 1 | 2, reach: number): void {
+    const cx = cell % COLS, cy = Math.floor(cell / COLS);
+    owner.forEach((_, i) => {
+      if (Math.abs((i % COLS) - cx) + Math.abs(Math.floor(i / COLS) - cy) > reach) return;
+      owner[i] = who;
+      const splat = tiles[i]!.firstElementChild as SVGPathElement;
+      splat.style.fill = who === 1 ? color : '#8f8a94';
+      splat.classList.add('on');
+    });
+    set(mine, { width: score(1) * COLS * SIZE });
+    set(theirs, { width: score(2) * COLS * SIZE, x: LEFT + (1 - score(2)) * COLS * SIZE });
+  }
+  const score = (who: 1 | 2) => owner.filter((o) => o === who).length / owner.length;
+
+  function addTarget(): void {
+    const free = owner.map((_, i) => i).filter((i) => !targets.some((x) => x.cell === i));
+    const wanted = free.filter((i) => owner[i] !== 1);
+    const pool = wanted.length ? wanted : free;
+    const cell = pool[Math.floor(Math.random() * pool.length)]!;
+    const word = new TypedWord(api.nextWord());
+    const label = wordLabel(word.text, 0, 15, word.text.length > 1 ? 38 : 46);
+    const { x, y } = center(cell);
+    const g = s('g', { transform: `translate(${x} ${y})`, class: 'target' }, s('circle', { r: 36 }), label.el);
+    targetLayer.append(g);
+    targets.push({ word, cell, el: g, update: label.update });
+  }
+
+  function refresh(): void {
+    const now = suggested(targets);
+    targets.forEach((x) => x.el.classList.toggle('now', x === now));
+    api.expect(now?.word.next ?? '');
+  }
+
+  for (let i = 0; i < TARGETS; i++) addTarget();
+  paint(blobCell, 2, 1);
+  set(blob, { transform: `translate(${center(blobCell).x} ${center(blobCell).y})` });
+  refresh();
+
+  return {
+    el,
+    key(ch) {
+      const target = chooseTarget(targets, ch);
+      if (!target) return api.miss(suggested(targets)?.word.next ?? '', ch);
+      target.word.type(ch);
+      target.update(target.word.pos);
+      const combo = api.hit(ch);
+      if (target.word.done) {
+        const { x, y } = center(target.cell);
+        const mega = combo > 0 && combo % 10 < target.word.text.length;
+        const shot = s('line', { x1: 120, y1: 300, x2: x, y2: y, stroke: color, class: 'shot' });
+        shots.append(shot);
+        setTimeout(() => shot.remove(), 220);
+        paint(target.cell, 1, mega ? 2 : 1);
+        if (mega) { sound.power(); floatText(el, t.mega, x, y); } else sound.pop();
+        target.el.remove();
+        targets = targets.filter((o) => o !== target);
+        addTarget();
+      }
+      refresh();
+    },
+    tick(dt) {
+      if (over) return;
+      time -= dt;
+      clock.textContent = String(Math.max(0, Math.ceil(time)));
+      if ((blobWait -= dt) <= 0) {
+        blobWait = 2.2 / api.tempo;
+        const x = blobCell % COLS, y = Math.floor(blobCell / COLS);
+        const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx!, y + dy!] as const)
+          .filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS).map(([nx, ny]) => ny * COLS + nx);
+        const fresh = steps.filter((c) => owner[c] !== 2);
+        const options = fresh.length ? fresh : steps;
+        blobCell = options[Math.floor(Math.random() * options.length)]!;
+        const c = center(blobCell);
+        set(blob, { transform: `translate(${c.x} ${c.y})` });
+        paint(blobCell, 2, 0);
+      }
+      if (time <= 0) { over = true; api.finish(score(1) > score(2)); }
+    },
+  };
+}

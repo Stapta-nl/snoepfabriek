@@ -1,0 +1,49 @@
+import { WORLD1 } from '../content/world1';
+import type { Profile } from './profile';
+
+export interface Achievement {
+  id: string;
+  title: string;
+  text: string;
+  icon: string;
+  goal: number;
+  value(p: Profile): number;
+  /** Hat this unlocks in the character creator. */
+  hat?: string;
+}
+
+const letters = (p: Profile) => Object.values(p.keys).reduce((n, k) => n + k.hits, 0);
+const feat = (id: string) => (p: Profile) => (p.feats.includes(id) ? 1 : 0);
+const done = (id: string) => (p: Profile) => (p.stages[id] ? 1 : 0);
+/** Letters typed at least 30 times with 95% accuracy. */
+export const isMastered = (p: Profile, ch: string) => {
+  const k = p.keys[ch];
+  return !!k && k.hits >= 30 && k.hits / (k.hits + k.misses) >= 0.95;
+};
+
+export const ACHIEVEMENTS: Achievement[] = [
+  { id: 'start', icon: '🔦', title: 'Licht in het donker', text: 'Speel de eerste kamer uit.', goal: 1, value: done('w1-hal') },
+  { id: 'letters-250', icon: '🍬', title: 'Snoepzak', text: 'Typ 250 goede letters.', goal: 250, value: letters },
+  { id: 'letters-2000', icon: '🛒', title: 'Snoepwinkel', text: 'Typ 2000 goede letters.', goal: 2000, value: letters, hat: 'bloem' },
+  { id: 'letters-10000', icon: '🏭', title: 'Snoepfabriek', text: 'Typ 10.000 goede letters.', goal: 10000, value: letters },
+  { id: 'combo-20', icon: '🔥', title: 'Lekker bezig', text: 'Typ 20 letters achter elkaar goed.', goal: 20, value: (p) => p.bestCombo },
+  { id: 'combo-75', icon: '🌋', title: 'Niet te stoppen', text: 'Typ 75 letters achter elkaar goed.', goal: 75, value: (p) => p.bestCombo },
+  { id: 'perfect', icon: '💎', title: 'Foutloos', text: 'Speel een kamer uit zonder één fout.', goal: 1, value: feat('perfect') },
+  { id: 'kart', icon: '🏁', title: 'Pole position', text: 'Word eerste in een snoepkartrace.', goal: 1, value: feat('kart-first'), hat: 'helm' },
+  { id: 'code', icon: '🗝️', title: 'Meesterspeurder', text: 'Kraak een codedeur in één keer.', goal: 1, value: feat('door-first-try'), hat: 'detective' },
+  { id: 'nopeek', icon: '🙈', title: 'Zonder spieken', text: 'Haal een kamer met het toetsenbord uit beeld en 90% goed.', goal: 1, value: feat('no-peek'), hat: 'tovenaar' },
+  { id: 'nohit', icon: '🛡️', title: 'Onkwetsbaar', text: 'Versla een baas zonder een hartje te verliezen.', goal: 1, value: feat('boss-no-hit') },
+  { id: 'world1', icon: '📜', title: 'Eerste receptstuk', text: 'Versla de Kauwgomkolos.', goal: 1, value: done('w1-baas'), hat: 'kroon' },
+  { id: 'mastery', icon: '🏠', title: 'Vingers thuis', text: 'Word meester van alle zeven letters van wereld 1.', goal: 7, value: (p) => [...'asdfjkl'].filter((c) => isMastered(p, c)).length },
+  { id: 'stars-w1', icon: '🌟', title: 'Sterrenregen', text: 'Haal alle sterren van wereld 1.', goal: WORLD1.length * 3, value: (p) => WORLD1.reduce((n, s) => n + (p.stages[s.id]?.stars ?? 0), 0) },
+  { id: 'days-5', icon: '📅', title: 'Vaste kracht', text: 'Speel op 5 verschillende dagen.', goal: 5, value: (p) => p.days.length },
+];
+
+/** Records and returns achievements that were just reached. */
+export function unlockAchievements(p: Profile): Achievement[] {
+  const fresh = ACHIEVEMENTS.filter((a) => !p.achievements.includes(a.id) && a.value(p) >= a.goal);
+  p.achievements.push(...fresh.map((a) => a.id));
+  return fresh;
+}
+
+export const hatLock = (hat: string) => ACHIEVEMENTS.find((a) => a.hat === hat);
