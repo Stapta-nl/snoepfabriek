@@ -1,2 +1,8 @@
 node_modules
 dist
+test-results
+playwright-report
+# Play data and saved players of real children: never commit, this repository is public.
+/telemetry
+speeldata-*.json
+snoepfabriek-*.json

@@ -31,7 +31,7 @@ export function door(api: GameApi): Game {
       if (typed === password) {
         row.classList.add('open');
         sound.power();
-        api.finish(true, tries === 0 ? ['door-first-try'] : []);
+        api.finish(true, tries === 0 ? ['door-first-try'] : [], { wrongTries: tries });
         return;
       }
       sound.miss();

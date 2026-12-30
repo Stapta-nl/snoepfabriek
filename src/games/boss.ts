@@ -50,7 +50,7 @@ export function boss(api: GameApi): Game {
     if (hp <= 0 && !over) {
       over = true;
       kolosBox.classList.add('defeated');
-      api.finish(true, lives === LIVES ? ['boss-no-hit'] : []);
+      api.finish(true, lives === LIVES ? ['boss-no-hit'] : [], { livesLeft: lives, bossHealth: 0 });
     }
   }
 
@@ -96,7 +96,7 @@ export function boss(api: GameApi): Game {
         sound.hurt();
         jolt(kolos, 'strike');
         jolt(hero, 'hurt');
-        if (lives <= 0) { over = true; return api.finish(false); }
+        if (lives <= 0) { over = true; return api.finish(false, [], { livesLeft: 0, bossHealth: Math.round((hp / HP) * 100) }); }
       }
       nextWord();
     },

@@ -6,6 +6,11 @@ machines only listen to typed letters, and in the dark you can't look at your ha
 
 ## Playing
 
+The latest version is at <https://stapta-nl.github.io/snoepfabriek/>. Each
+[release](https://github.com/Stapta-nl/snoepfabriek/releases) has a `snoepfabriek.html` that works offline.
+
+To run it from source:
+
 ```sh
 npm install
 npm run dev      # play while developing
@@ -18,6 +23,12 @@ It needs a physical keyboard.
 Progress is saved in that browser only. To move to another computer: *Instellingen → Speler opslaan
 als bestand*, then *Speler inladen* on the start screen there.
 
+## Play data
+
+*Instellingen → Voor ouders → Speelgegevens downloaden* saves scores, mistakes, play time and ratings of
+everyone on that computer. It contains no names and nothing is ever sent. Summarise it with
+`npm run telemetry -- <file>`, or give it to Claude. Don't commit it: this repository is public.
+
 ## Code
 
 | Folder | Contents |
@@ -28,7 +39,13 @@ als bestand*, then *Speler inladen* on the start screen there.
 | `src/screens`, `src/ui` | Screens, hero drawing, on-screen keyboard |
 
 TypeScript and Vite, with no runtime framework. `npm test` also checks that no room uses a letter
-that hasn't been taught yet.
+that hasn't been taught yet. `npm run e2e` lets a browser play every room (first run
+`npx playwright install chromium`).
 
 To add a room, add an entry to `src/content/world1.ts`. See [docs/design.md](docs/design.md) for the
 teaching plan and story (**spoilers!**).
+
+## Publishing
+
+Pull requests are tested. Merging to `main` publishes to GitHub Pages, and makes a release when the version
+in `package.json` is new.

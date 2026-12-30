@@ -108,7 +108,7 @@ export function kartRace(api: GameApi): Game {
       place.textContent = `${me.place || others.filter((r) => r.at > me.at).length + 1}e`;
       if (me.place || finished === 3) {
         over = true;
-        api.finish(me.place > 0, me.place === 1 ? ['kart-first'] : []);
+        api.finish(me.place > 0, me.place === 1 ? ['kart-first'] : [], { place: me.place || 4 });
       }
     },
   };
