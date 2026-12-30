@@ -2,13 +2,15 @@
 
 Dutch touch-typing adventure for children aged 8–12 who are complete beginners. It should feel like a
 game (Kirby, Splatoon, Mario Kart, Zelda), never like a typing course. Read `docs/design.md` before
-changing gameplay, story or teaching order.
+changing gameplay, story or teaching order, and `docs/new-world.md` before building a world: it says where we
+are, what is next and what to watch out for.
 
 ## Commands
 
 - `npm run dev`: play locally
 - `npm test`: unit and content tests (seconds)
 - `npm run e2e`: builds, then a browser plays every room (about a minute). Run it after changing games, screens or saving
+- `npm run look -- <room>`: a simulated beginner plays one room; prints the result and screenshot paths
 - `npm run telemetry -- <file>`: summarise a play data download
 
 ## Rules
@@ -25,6 +27,7 @@ changing gameplay, story or teaching order.
 ## Structure
 
 - `src/core`: rules, saving and play data; no screens
+- `src/content/worlds.ts`: the list of worlds, and which room opens which game in the Speelhal
 - `src/games`: one file per mini game, each a function from `GameApi` to `Game` (`types.ts`)
 - `src/screens`, `src/ui`: screens and drawing. `play.ts` runs a room: story, practice, game, result
 
@@ -49,7 +52,7 @@ Makers and testers:
 - `dutch-editor`: all Dutch text and word lists
 - `playtester`: plays the build and looks at it
 
-For a new world: `game-designer` drafts, the first three advisers review the draft side by side, then build,
+For a new world, follow `docs/new-world.md`: `game-designer` drafts, the first three advisers review the draft side by side, then build,
 then `dutch-editor` and `playtester`. For a small change, use only the agent it concerns.
 
 When advice conflicts: children's health first, then fun, then learning speed. A game nobody plays teaches
