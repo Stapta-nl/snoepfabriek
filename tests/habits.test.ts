@@ -1,3 +1,4 @@
+import { parseProfile } from '../src/core/profile';
 import { expect, test } from 'vitest';
 import { levelOf } from '../src/core/level';
 import { PACE_MAX, Pacer } from '../src/core/pace';
@@ -43,4 +44,11 @@ test('pace follows a fast accurate typist up and eases off for a struggling one'
   fixed.hit(0.1);
   fixed.struggle();
   expect(fixed.pace).toBe(1);
+});
+
+test('saves from before world 2 keep working, and home-made lemonades are checked', () => {
+  const old = parseProfile({ id: 'a', name: 'A', stages: { 'w1-baas': { stars: 2, accuracy: 0.9, plays: 1 } } })!;
+  expect(old).toMatchObject({ timed: true, brews: [], tasted: [] });
+  const odd = parseProfile({ id: 'a', name: 'A', timed: false, brews: [{ name: 'gekke kikker', parts: ['kaas', 3] }, 'x', null, { name: 5 }] })!;
+  expect(odd).toMatchObject({ timed: false, brews: [{ name: 'gekke kikker', parts: ['kaas'] }] });
 });

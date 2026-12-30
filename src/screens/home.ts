@@ -1,6 +1,6 @@
 import { DEFAULT_CHARACTER } from '../content/character';
 import { t } from '../content/nl';
-import { WORLD1 } from '../content/world1';
+import { STAGES } from '../content/worlds';
 import { importProfile, type Profile } from '../core/profile';
 import { canSave, store } from '../core/store';
 import { show } from '../ui/app';
@@ -9,7 +9,7 @@ import { h, modal } from '../ui/dom';
 import { createScreen } from './create';
 import { mapScreen } from './map';
 
-export const totalStars = (p: Profile) => WORLD1.reduce((n, s) => n + (p.stages[s.id]?.stars ?? 0), 0);
+export const totalStars = (p: Profile) => STAGES.reduce((n, s) => n + (p.stages[s.id]?.stars ?? 0), 0);
 const day = (iso: string) => new Date(iso).toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short' });
 
 async function load(input: HTMLInputElement): Promise<void> {

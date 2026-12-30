@@ -1,29 +1,4 @@
-import type { Backdrop, Beat } from './story';
-
-export type GameKind = 'splash' | 'hap' | 'kart' | 'door' | 'boss';
-export interface Stage {
-  id: string;
-  game: GameKind;
-  title: string;
-  goal: string;
-  /** Letters introduced here; they are practised before the game starts. */
-  newKeys: string;
-  /** Only letters introduced up to and including this stage (checked by a test). */
-  words: string[];
-  scene: Backdrop;
-  intro: Beat[];
-  outro: Beat[];
-  /** What to type while a boss is dizzy. */
-  burst?: string[];
-  clue?: string;
-  password?: string;
-  /** Clues that belong to the riddle. */
-  clues?: string[];
-  /** Extra hint after each wrong guess, from vague to clear. */
-  nuggets?: string[];
-  /** Position on the map, in percent. */
-  at: [number, number];
-}
+import type { Clue, Stage } from './stage';
 
 const WORDS = [
   'als', 'las', 'jas', 'das', 'kas', 'dak', 'lak', 'sla', 'dal', 'kaas', 'kaal', 'klas',
@@ -133,8 +108,9 @@ export const WORLD1: Stage[] = [
   },
   {
     id: 'w1-baas', game: 'boss', title: 'De Kauwgomkolos', at: [87, 38],
-    goal: 'Typ het woord voordat de Kolos aanvalt. Is hij duizelig? Typ alles wat je ziet!',
-    newKeys: '', words: [...WORDS, ...CODES], burst: ['fj', 'jf', 'dk', 'kd', 'fk', 'jd'],
+    goal: 'Spring opzij of omhoog en gooi snoep terug! Is hij duizelig? Typ alles wat je ziet!',
+    newKeys: '', words: [...WORDS, ...CODES], 
+    boss: { who: 'kolos', health: 22, phases: [['spit'], ['roll'], ['spit', 'roll']], burst: ['fj', 'jf', 'dk', 'kd', 'fk', 'jd'] },
     scene: 'rivier',
     intro: [
       { cues: [{ light: false }, { in: 'hero', at: 18, from: 'left' }, { in: 'spekkie', at: 34, from: 'left' }] },
@@ -154,46 +130,10 @@ export const WORLD1: Stage[] = [
   },
 ];
 
-export const CLUES: Record<string, { icon: string; title: string; text: string }> = {
+export const CLUES1: Record<string, Clue> = {
   spoor: { icon: '👣', title: 'Natte voetstappen', text: 'Kleine voetstappen, nat en plakkerig. De dief kwam over het water.' },
   spiegel: { icon: '🪞', title: 'Briefje in een snoepje', text: '“Lees mij van voor naar achter. Lees mij van achter naar voor. Ik blijf altijd hetzelfde.”' },
   peddel: { icon: '🛶', title: 'Een gebroken peddel', text: 'Een peddel met aan beide kanten een blad. In welke smalle boot gebruik je die?' },
   letters: { icon: '🔤', title: 'Een stukje karton', text: '“Wachtwoord: 5 letters. De eerste is een K.”' },
   lepel: { icon: '🥄', title: 'Een oude proeflepel', text: 'Een zilveren lepel met de letter F erop. Wie in de fabriek had zo’n lepel nodig? En wat proeft hij nu?' },
 };
-
-/** Later worlds: shown on the map as locked. The letters are the teaching plan. */
-export const WORLDS = [
-  { name: 'De Donkere Fabriek', keys: 'asdfjkl' },
-  { name: 'Het Limonademoeras', keys: 'gheirn' },
-  { name: 'De Chocoladevulkaan', keys: 'tuowm' },
-  { name: 'De Suikerspinwolken', keys: 'bvpcz' },
-  { name: 'Het Droplabyrint', keys: 'qxy,.' },
-  { name: 'De Toren van Smaken', keys: 'ABC' },
-];
-
-export function knownKeys(stageId: string): string {
-  let keys = '';
-  for (const s of WORLD1) {
-    keys += s.newKeys;
-    if (s.id === stageId) break;
-  }
-  return keys;
-}
-
-const ARCADE_LENGTH: Record<string, number> = { splash: 2, hap: 4, kart: 99, boss: 99 };
-
-/** The first room with a mini game opens that game in the Speelhal. */
-export const arcadeSource = (game: GameKind) => WORLD1.find((s) => s.game === game)!;
-export const ARCADE_GAMES: GameKind[] = ['splash', 'hap', 'kart', 'boss'];
-
-/** A free-play room: everything that can be typed with the letters known so far. */
-export function arcadeStage(game: GameKind, title: string, reached: Stage[]): Stage {
-  const letters = [...new Set(reached.map((s) => s.newKeys).join(''))];
-  const pairs = letters.flatMap((a) => letters.filter((b) => b !== a).map((b) => a + b));
-  const short = game === 'splash' || game === 'hap';
-  const fitting = [...new Set([...(short ? letters : []), ...(short ? pairs : []), ...reached.flatMap((s) => s.words)])]
-    .filter((w) => w.length <= ARCADE_LENGTH[game]!);
-  const source = arcadeSource(game);
-  return { ...source, id: `arcade-${game}`, title, newKeys: '', words: fitting, intro: [], outro: [], clue: undefined };
-}

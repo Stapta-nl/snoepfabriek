@@ -1,29 +1,36 @@
+import { ANIMALS } from '../content/animals';
 import { COLORS } from '../content/character';
 import { t } from '../content/nl';
 import { sound } from '../core/audio';
 import { chooseTarget, suggested, TypedWord } from '../core/typing';
+import { animalMarkup } from '../ui/animals';
+import { behind } from '../ui/backdrops';
 import { heroMarkup } from '../ui/character';
 import { markup, s, set, wordLabel } from '../ui/dom';
-import { floatText, hearts } from './fx';
+import { floatText, hearts, moveTo, pick } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
-const LANES = 6, GOAL = 24, LIVES = 5, POWER = 6, GROUND = 430;
+const LANES = 6, LIVES = 5, POWER = 6, TOP = 96, GROUND = 430;
+/** Without a clock: how many hang in the air, and how far they move per finished word and per mistake. */
+const WAITING = 3, STEP = 1 / 8, SLIP = 1 / 16;
 const PALETTE = Object.values(COLORS);
 
-interface Candy { word: TypedWord; lane: number; x: number; y: number; speed: number; el: SVGGElement; update(pos: number): void }
+interface Candy { word: TypedWord; lane: number; x: number; /** From 0 (just appeared) to 1 (gone). */ way: number; speed: number; el: SVGGElement; update(pos: number): void }
 
-/** Falling sweets: type one to inhale it before it hits the floor. */
-export function hap(api: GameApi): Game {
-  const HERO = { x: 500, y: 405 };
+/** Falling sweets to eat, or (`rescue`) animals in rising bubbles to free. */
+export function hap(api: GameApi, rescue = false): Game {
+  const goal = rescue ? 14 : 24;
+  const height = (way: number) => (rescue ? 350 - way * 270 : TOP + way * (GROUND - TOP));
+  const HERO = { x: 500, y: rescue ? 442 : 405 };
   const hero = markup(heroMarkup(api.profile.character));
-  const heroBox = s('g', { transform: `translate(${HERO.x} ${HERO.y})` }, hero);
+  const heroBox = s('g', { transform: `translate(${HERO.x} ${HERO.y})${rescue ? ' scale(.75)' : ''}` }, hero);
   const layer = s('g');
   const life = hearts(LIVES, 40, 40);
   const count = s('text', { x: 960, y: 50, class: 'big right', 'font-size': 40 });
   const meter = s('rect', { x: 400, y: 24, width: 0, height: 22, rx: 11, fill: '#ffd23f' });
   const ready = s('text', { x: 500, y: 82, class: 'big ready', 'font-size': 32 }, t.power);
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field' },
-    s('path', { d: 'M-900 452H1900V500H-900Z', class: 'ground' }), s('path', { d: 'M-900 452H1900', class: 'ground-line' }),
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `field${rescue ? ' swamp' : ''}` }, rescue && behind('moeras', 452),
+    s('path', { d: 'M-900 452H1900V500H-900Z', class: rescue ? 'swamp-water' : 'ground' }), s('path', { d: 'M-900 452H1900', class: rescue ? 'bank-line' : 'ground-line' }),
     layer, heroBox, life.el, count, s('rect', { x: 400, y: 24, width: 200, height: 22, rx: 11, class: 'track' }), meter, ready);
 
   let candies: Candy[] = [];
@@ -37,16 +44,24 @@ export function hap(api: GameApi): Game {
     const label = wordLabel(word.text, 0, 13, 40);
     const half = 26 + word.text.length * 13;
     const fill = PALETTE[Math.floor(Math.random() * PALETTE.length)];
-    const g = s('g', { class: 'candy' },
+    const g = rescue ? s('g', { class: 'candy' }, markup(animalMarkup(pick(ANIMALS)), { transform: 'translate(0 -36) scale(.72)' }), s('circle', { cy: -20, r: 66, class: 'bubble' }),
+      s('rect', { x: -half + 4, y: -20, width: half * 2 - 8, height: 48, rx: 23, class: 'label' }), label.el) : s('g', { class: 'candy' },
       s('path', { d: `M${-half + 6} 0L${-half - 26}-22V22ZM${half - 6} 0L${half + 26}-22V22Z`, fill }),
       s('rect', { x: -half, y: -30, width: half * 2, height: 60, rx: 28, fill }),
       s('rect', { x: -half + 9, y: -22, width: half * 2 - 18, height: 44, rx: 21, class: 'label' }), label.el);
     layer.append(g);
-    candies.push({ word, lane, x: 100 + lane * 160, y: 96, speed: 334 / ((7 + 1.8 * word.text.length) / api.tempo), el: g, update: label.update });
+    candies.push({ word, lane, x: 100 + lane * 160, way: 0, speed: api.tempo / (rescue ? 9 + 2 * word.text.length : 7 + 1.8 * word.text.length), el: g, update: label.update });
   }
 
   function eat(c: Candy): void {
     candies = candies.filter((o) => o !== c);
+    if (rescue) {
+      // The bubble bursts and the animal joins the others on the bank.
+      c.el.classList.add('freed');
+      moveTo(c.el, 40 + (eaten % 14) * 71 + (eaten % 14 > 6 ? 30 : -10), 436, ' scale(.55)');
+      eaten++;
+      return;
+    }
     c.el.classList.add('sucked');
     c.el.style.transform = `translate(${HERO.x}px,${HERO.y}px) scale(.1)`;
     setTimeout(() => c.el.remove(), 260);
@@ -57,16 +72,33 @@ export function hap(api: GameApi): Game {
   }
 
   function refresh(): void {
-    candies.sort((a, b) => b.y - a.y);
+    candies.sort((a, b) => b.way - a.way);
     const now = suggested(candies);
     candies.forEach((c) => c.el.classList.toggle('now', c === now));
     api.expect(now?.word.next ?? '');
-    count.textContent = `${Math.min(eaten, GOAL)}/${GOAL}`;
+    count.textContent = `${Math.min(eaten, goal)}/${goal}`;
     set(meter, { width: (power / POWER) * 200 });
     ready.classList.toggle('show', power >= POWER);
     life.update(lives);
-    if (!over && (eaten >= GOAL || lives <= 0)) { over = true; api.finish(lives > 0, [], { livesLeft: lives, eaten }); }
+    if (!over && (eaten >= goal || lives <= 0)) { over = true; api.finish(lives > 0, [], { livesLeft: lives, eaten }); }
   }
+
+  /** Draws everything in its place and takes away what got lost. */
+  function drop(): void {
+    for (const c of [...candies]) {
+      moveTo(c.el, c.x, height(c.way));
+      if (c.way < 1) continue;
+      candies = candies.filter((o) => o !== c);
+      c.el.remove();
+      lives--;
+      sound.hurt();
+      api.struggle();
+      refresh();
+    }
+  }
+  function fill(): void { while (candies.length < WAITING && !over) spawn(); }
+
+  if (!api.timed) { fill(); layer.classList.add('calm'); drop(); }
   refresh();
 
   return {
@@ -76,39 +108,38 @@ export function hap(api: GameApi): Game {
         if (power < POWER) return;
         power = 0;
         sound.power();
-        floatText(el, 'HAAAP!', HERO.x, 300);
+        floatText(el, rescue ? t.freeAll : 'HAAAP!', HERO.x, 300);
         [...candies].forEach(eat);
         return refresh();
       }
       if (!candies.length) return;
       const c = chooseTarget(candies, ch);
-      if (!c) return api.miss(suggested(candies)!.word.next, ch);
+      if (!c) {
+        const now = suggested(candies)!;
+        api.miss(now.word.next, ch);
+        if (!api.timed) { now.way += SLIP; drop(); }
+        return;
+      }
       c.word.type(ch);
       c.update(c.word.pos);
       api.hit(ch);
-      if (c.word.done) { sound.pop(); power = Math.min(POWER, power + 1); eat(c); }
+      if (c.word.done) { sound.pop(); power = Math.min(POWER, power + 1); eat(c); if (!api.timed) { candies.forEach((o) => { o.way += STEP; }); fill(); drop(); } }
       refresh();
     },
     tick(dt) {
-      if (over) return;
+      if (over || !api.timed) return;
       wait -= dt;
       if (wait <= 0 || (candies.length < 2 && wait > 0.5)) {
         if (wait > 0) wait = 0.5;
-        else { spawn(); wait = 3 / api.tempo; }
+        else {
+          spawn();
+          const size = candies.at(-1)?.word.text.length ?? 1;
+          wait = (rescue ? 1.5 + 1.1 * size : Math.max(3, 0.8 + 1.1 * size)) / api.tempo;
+        }
         refresh();
       }
-      for (const c of [...candies]) {
-        c.y += c.speed * dt;
-        c.el.style.transform = `translate(${c.x}px,${c.y}px)`;
-        if (c.y > GROUND) {
-          candies = candies.filter((o) => o !== c);
-          c.el.remove();
-          lives--;
-          sound.hurt();
-          api.struggle();
-          refresh();
-        }
-      }
+      candies.forEach((c) => { c.way += c.speed * dt; });
+      drop();
     },
   };
 }

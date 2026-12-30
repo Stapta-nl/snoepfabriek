@@ -1,39 +1,76 @@
 import { expect, test } from 'vitest';
+import { ANIMALS, misfits, questionsFor, THIEVES } from '../src/content/animals';
+import { FIRST_NAMES, INGREDIENTS, LAST_NAMES, SPELLS } from '../src/content/brew';
 import { CHARACTER_OPTIONS } from '../src/content/character';
 import { MAX_LINE } from '../src/content/story';
-import { ARCADE_GAMES, arcadeSource, arcadeStage, CLUES, knownKeys, WORLD1, WORLDS } from '../src/content/world1';
+import { ARCADE, arcadeStage, CLUES, knownKeys, STAGES, WORLDS } from '../src/content/worlds';
 import { ACHIEVEMENTS } from '../src/core/achievements';
+import { mix } from '../src/ui/bottle';
+import { heroMarkup } from '../src/ui/character';
+
+const onlyKnown = (words: string[], room: string) => {
+  for (const ch of words.join('')) expect(knownKeys(room) + ' ', room).toContain(ch);
+};
 
 test('every room only uses letters that were already taught', () => {
-  for (const stage of WORLD1) {
-    const known = knownKeys(stage.id);
-    for (const ch of [...stage.words, ...(stage.burst ?? []), stage.password ?? ''].join('')) expect(known, stage.id).toContain(ch);
-  }
+  for (const stage of STAGES) onlyKnown([...stage.words, ...(stage.boss?.burst ?? []), stage.password ?? ''], stage.id);
+  onlyKnown([...Object.keys(INGREDIENTS), ...SPELLS, ...FIRST_NAMES, ...LAST_NAMES], 'w2-brouw');
+  onlyKnown(ANIMALS, 'w2-reiger');
 });
 
-test('the first world teaches exactly the letters it promises', () => {
-  expect([...knownKeys('w1-baas')].sort()).toEqual([...WORLDS[0]!.keys].sort());
+test('every world teaches exactly the letters it promises', () => {
+  for (const w of WORLDS) if (w.stages.length) expect(w.stages.map((x) => x.newKeys).join('').split('').sort()).toEqual([...w.keys].sort());
 });
 
 test('references exist and ids are unique', () => {
-  for (const stage of WORLD1) if (stage.clue) expect(CLUES).toHaveProperty(stage.clue);
+  for (const stage of STAGES) for (const clue of [stage.clue, ...(stage.clues ?? [])]) if (clue) expect(CLUES).toHaveProperty(clue);
   for (const a of ACHIEVEMENTS) if (a.hat) expect(CHARACTER_OPTIONS.hat).toContain(a.hat);
-  expect(new Set(WORLD1.map((x) => x.id)).size).toBe(WORLD1.length);
+  for (const a of ARCADE) expect(STAGES.map((x) => x.id)).toContain(a.room);
+  expect(new Set(STAGES.map((x) => x.id)).size).toBe(STAGES.length);
   expect(new Set(ACHIEVEMENTS.map((x) => x.id)).size).toBe(ACHIEVEMENTS.length);
+  for (const stage of STAGES) expect(new Set(stage.words).size, stage.id).toBe(stage.words.length);
+});
+
+test('every character option can be drawn', () => {
+  const base = Object.fromEntries(Object.entries(CHARACTER_OPTIONS).map(([part, list]) => [part, list[0]!]));
+  for (const [part, list] of Object.entries(CHARACTER_OPTIONS)) for (const option of list) {
+    expect(heroMarkup({ ...base, [part]: option } as never), option).not.toContain('undefined');
+  }
 });
 
 test('story lines are short', () => {
-  for (const stage of WORLD1) for (const beat of [...stage.intro, ...stage.outro]) {
+  for (const stage of STAGES) for (const beat of [...stage.intro, ...stage.outro]) {
     expect(beat.text?.length ?? 0, beat.text).toBeLessThanOrEqual(MAX_LINE);
   }
 });
 
 test('free play offers variety with known letters only', () => {
-  for (const game of ARCADE_GAMES) {
-    const reached = WORLD1.slice(0, WORLD1.indexOf(arcadeSource(game)) + 1);
-    const { words } = arcadeStage(game, '', reached);
-    expect(words.length, game).toBeGreaterThanOrEqual(4);
-    for (const ch of words.join('')) expect(knownKeys(reached.at(-1)!.id)).toContain(ch);
-    expect(words).not.toContain('kajak');
+  for (const { game, room } of ARCADE) {
+    const from = STAGES.findIndex((x) => x.id === room) + 1;
+    for (const count of [from, STAGES.length]) {
+      const { words } = arcadeStage(game, '', STAGES.slice(0, count));
+      if (game !== 'brouw' && game !== 'wie') expect(words.length, game).toBeGreaterThanOrEqual(4);
+      onlyKnown(words, STAGES[count - 1]!.id);
+      expect(words).not.toContain('kajak');
+    }
   }
+});
+
+test('the questions about the animals always leave only the culprit', () => {
+  expect(THIEVES).toContain('reiger');
+  expect(THIEVES.length).toBeGreaterThanOrEqual(4);
+  for (const thief of THIEVES) {
+    let left = ANIMALS;
+    for (const q of questionsFor(thief)) {
+      const out = misfits(left, q);
+      expect(out.length).toBeGreaterThan(0);
+      left = left.filter((a) => !out.includes(a));
+    }
+    expect(left).toEqual([thief]);
+  }
+});
+
+test('a lemonade always has a bright colour of its own', () => {
+  expect(mix(Object.keys(INGREDIENTS))).toMatch(/^hsl\(\d+ 78% 62%\)$/);
+  expect(mix(['gras', 'sla'])).not.toBe(mix(['kersen', 'gelei']));
 });

@@ -6,6 +6,9 @@ export type FixedTempo = 'rustig' | 'stoer' | 'turbo';
 export type Tempo = 'auto' | FixedTempo;
 export const TEMPO: Record<FixedTempo, number> = { rustig: 0.6, stoer: 1, turbo: 1.6 };
 
+export interface Brew { name: string; parts: string[] }
+export const BREWS_KEPT = 60;
+
 export interface StageRecord { stars: number; accuracy: number; plays: number }
 
 export interface Profile {
@@ -16,6 +19,11 @@ export interface Profile {
   /** Last automatic pace per mini game. */
   paces: Record<string, number>;
   showKeyboard: boolean;
+  /** False: play without a clock. */
+  timed: boolean;
+  brews: Brew[];
+  /** Every ingredient ever used. */
+  tasted: string[];
   breaksOn: boolean;
   /** Movement breaks finished. */
   breaks: number;
@@ -44,7 +52,7 @@ export const NAME_MAX = 14;
 export function newProfile(name: string, character: Character): Profile {
   return {
     id: `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
-    name: name.trim().slice(0, NAME_MAX), character, tempo: 'auto', paces: {}, showKeyboard: true, breaksOn: true, breaks: 0,
+    name: name.trim().slice(0, NAME_MAX), character, tempo: 'auto', paces: {}, showKeyboard: true, timed: true, brews: [], tasted: [], breaksOn: true, breaks: 0,
     updatedAt: new Date().toISOString(), stages: {}, clues: [], feats: [], keys: {},
     attempts: {}, mastered: [], sweets: 0, lost: [], breaksToday: ['', 0], bestCombo: 0, bestSpeed: 0, days: [], achievements: [],
   };
@@ -83,6 +91,8 @@ export function parseProfile(raw: unknown): Profile | null {
   // Older saves only have lifetime totals.
   const mastered = Array.isArray(raw.mastered) ? strings(raw.mastered)
     : Object.entries(keys).filter(([, k]) => k.hits >= 30 && k.hits / (k.hits + k.misses) >= 0.95).map(([ch]) => ch);
+  const brews = (Array.isArray(raw.brews) ? raw.brews : []).flatMap((b): Brew[] =>
+    isObj(b) && typeof b.name === 'string' ? [{ name: b.name.slice(0, 40), parts: strings(b.parts).slice(0, 8) }] : []).slice(-BREWS_KEPT);
   const paces: Profile['paces'] = {};
   for (const [game, pace] of Object.entries(isObj(raw.paces) ? raw.paces : {})) paces[game] = count(pace, 10);
   const tempo = typeof raw.tempo === 'string' && (raw.tempo === 'auto' || Object.hasOwn(TEMPO, raw.tempo)) ? (raw.tempo as Tempo) : 'auto';
@@ -93,7 +103,7 @@ export function parseProfile(raw: unknown): Profile | null {
   return {
     id: raw.id, name: raw.name.trim().slice(0, NAME_MAX), character,
     tempo: old ? 'auto' : tempo, paces,
-    showKeyboard: raw.showKeyboard !== false, breaksOn: raw.breaksOn !== false, breaks: count(raw.breaks),
+    showKeyboard: raw.showKeyboard !== false, timed: raw.timed !== false, brews, tasted: strings(raw.tasted), breaksOn: raw.breaksOn !== false, breaks: count(raw.breaks),
     updatedAt: date ? (raw.updatedAt as string) : new Date(0).toISOString(),
     stages, clues: strings(raw.clues), feats: strings(raw.feats), keys,
     attempts, mastered, sweets: typeof raw.sweets === 'number' ? count(raw.sweets) : hits, lost: strings(raw.lost),

@@ -10,6 +10,8 @@ import { H, W, type Game, type GameApi } from './types';
 const COLS = 9, ROWS = 5, SIZE = 86, LEFT = 190, TOP = 58;
 const DURATION = 60;
 const TARGETS = 5;
+/** Without a clock: paint for this many letters, and a step of the Blob after every second one. */
+const PAINT = 60, LETTERS_PER_STEP = 2;
 
 interface Target { word: TypedWord; cell: number; el: SVGGElement; update(pos: number): void }
 
@@ -36,7 +38,7 @@ export function splash(api: GameApi): Game {
     s('rect', { x: 190, y: 14, width: COLS * SIZE, height: 26, rx: 13, class: 'track' }), mine, theirs, clock);
 
   let targets: Target[] = [];
-  let time = DURATION, blobCell = COLS * ROWS - 1, blobWait = 3 / api.tempo, over = false;
+  let time = DURATION, blobCell = COLS * ROWS - 1, blobWait = 3 / api.tempo, over = false, paintLeft = PAINT;
 
   function paint(cell: number, who: 1 | 2, reach: number): void {
     const cx = cell % COLS, cy = Math.floor(cell / COLS);
@@ -71,16 +73,36 @@ export function splash(api: GameApi): Game {
     api.expect(now?.word.next ?? '');
   }
 
+  /** The Grey Blob takes a step and paints over what it finds. */
+  function creep(): void {
+    const x = blobCell % COLS, y = Math.floor(blobCell / COLS);
+    const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx!, y + dy!] as const)
+      .filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS).map(([nx, ny]) => ny * COLS + nx);
+    const fresh = steps.filter((c) => owner[c] !== 2);
+    const options = fresh.length ? fresh : steps;
+    blobCell = options[Math.floor(Math.random() * options.length)]!;
+    const c = center(blobCell);
+    set(blob, { transform: `translate(${c.x} ${c.y})` });
+    paint(blobCell, 2, 0);
+  }
+
+  function end(): void {
+    over = true;
+    api.finish(score(1) > score(2), [], { painted: Math.round(score(1) * 100), rival: Math.round(score(2) * 100) });
+  }
+
   for (let i = 0; i < TARGETS; i++) addTarget();
   paint(blobCell, 2, 1);
   set(blob, { transform: `translate(${center(blobCell).x} ${center(blobCell).y})` });
+  if (!api.timed) { clock.textContent = `🎨 ${PAINT}`; set(clock, { 'font-size': 38 }); }
   refresh();
 
   return {
     el,
     key(ch) {
       const target = chooseTarget(targets, ch);
-      if (!target) return api.miss(suggested(targets)?.word.next ?? '', ch);
+      if (over || ch === ' ') return;
+      if (!target) { if (!api.timed) creep(); return api.miss(suggested(targets)?.word.next ?? '', ch); }
       target.word.type(ch);
       target.update(target.word.pos);
       const combo = api.hit(ch);
@@ -96,25 +118,19 @@ export function splash(api: GameApi): Game {
         targets = targets.filter((o) => o !== target);
         addTarget();
       }
+      if (!api.timed) {
+        clock.textContent = `🎨 ${--paintLeft}`;
+        if (paintLeft % LETTERS_PER_STEP === 0) creep();
+        if (paintLeft <= 0) return end();
+      }
       refresh();
     },
     tick(dt) {
-      if (over) return;
+      if (over || !api.timed) return;
       time -= dt;
       clock.textContent = String(Math.max(0, Math.ceil(time)));
-      if ((blobWait -= dt) <= 0) {
-        blobWait = 2.2 / api.tempo;
-        const x = blobCell % COLS, y = Math.floor(blobCell / COLS);
-        const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx!, y + dy!] as const)
-          .filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS).map(([nx, ny]) => ny * COLS + nx);
-        const fresh = steps.filter((c) => owner[c] !== 2);
-        const options = fresh.length ? fresh : steps;
-        blobCell = options[Math.floor(Math.random() * options.length)]!;
-        const c = center(blobCell);
-        set(blob, { transform: `translate(${c.x} ${c.y})` });
-        paint(blobCell, 2, 0);
-      }
-      if (time <= 0) { over = true; api.finish(score(1) > score(2), [], { painted: Math.round(score(1) * 100), rival: Math.round(score(2) * 100) }); }
+      if ((blobWait -= dt) <= 0) { blobWait = 2.2 / api.tempo; creep(); }
+      if (time <= 0) end();
     },
   };
 }

@@ -12,7 +12,10 @@ const LENGTH = 100;
 const LANE_Y = [112, 182, 252, 322];
 const kart = (fill: string) => `<path d="M-46 6H34L52 22V34H-50Z" fill="${fill}" stroke="#2a1430" stroke-width="4" stroke-linejoin="round"/><circle class="wheel" cx="-28" cy="36" r="12"/><circle class="wheel" cx="32" cy="36" r="12"/>`;
 
-interface Racer { at: number; speed: number; slowed: number; el: SVGGElement; place: number }
+/** Without a clock, rivals move this much per good letter; the first also gains on mistakes. */
+const PER_LETTER = [0.92, 0.8, 0.7], PER_MISS = 0.9;
+
+interface Racer { at: number; /** Still to drive, without a clock. */ due: number; speed: number; slowed: number; el: SVGGElement; place: number }
 
 /** Every good letter drives you forward. Golden words, typed without a mistake, give an item. */
 export function kartRace(api: GameApi): Game {
@@ -24,7 +27,7 @@ export function kartRace(api: GameApi): Game {
   const racer = (c: Character, lane: number, fill: string, speed: number): Racer => {
     const el = s('g', {}, markup(`<g transform="translate(-4 -22) scale(.62)">${heroMarkup(c)}</g>${kart(fill)}`));
     set(el, { transform: `translate(200 ${LANE_Y[lane]})` });
-    return { at: 0, speed, slowed: 0, el, place: 0 };
+    return { at: 0, due: 0, speed, slowed: 0, el, place: 0 };
   };
   // Letters per second at normal tempo.
   const others = [racer(rivals[0]!, 0, '#ff8a3d', 1.3), racer(rivals[1]!, 1, '#4aa8ff', 1.1), racer(rivals[2]!, 3, '#35d6b5', 0.85)];
@@ -62,7 +65,7 @@ export function kartRace(api: GameApi): Game {
     sound.power();
     const leader = others.filter((r) => !r.place).sort((a, b) => b.at - a.at)[0];
     if (leader && leader.at > me.at && Math.random() < 0.5) {
-      leader.slowed = 5;
+      leader.slowed = 5; // seconds, or letters without a clock
       floatText(el, t.gum, 640, 130);
     } else {
       me.at += 5;
@@ -76,9 +79,10 @@ export function kartRace(api: GameApi): Game {
     key(ch) {
       if (over || ch === ' ') return;
       const { word, gold } = queue[0]!;
-      if (!word.type(ch)) { clean = false; return api.miss(word.next, ch); }
+      if (!word.type(ch)) { clean = false; if (!api.timed) others[0]!.due += PER_MISS; return api.miss(word.next, ch); }
       api.hit(ch);
       me.at++;
+      if (!api.timed) others.forEach((r, i) => { r.due += PER_LETTER[i]! * (r.slowed ? 0.3 : 1); r.slowed = Math.max(0, r.slowed - 1); });
       label.update(word.pos);
       api.expect(word.next);
       if (word.done) {
@@ -90,6 +94,12 @@ export function kartRace(api: GameApi): Game {
     tick(dt) {
       if (over) return;
       for (const r of others) {
+        if (!api.timed) {
+          const step = r.due * Math.min(1, dt * 6);
+          r.at += step;
+          r.due -= step;
+          continue;
+        }
         r.slowed = Math.max(0, r.slowed - dt);
         // Rivals wait a little when far ahead, so the race stays exciting.
         const pace = r.at - me.at > 18 ? 0.55 : 1;

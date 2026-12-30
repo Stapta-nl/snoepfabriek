@@ -2,16 +2,16 @@ import type { Tempo } from '../core/profile';
 import type { Finger } from '../core/typing';
 import type { Actor } from './story';
 
-/** All interface text. For another language: make a copy with the same shape. Story text is in world1.ts. */
+/** All interface text. For another language: make a copy with the same shape. Story text is in world1.ts and world2.ts. */
 export const t = {
   title: 'De Snoepfabriek', subtitle: 'en het gestolen recept',
   who: 'Wie gaat er op avontuur?', newPlayer: 'Nieuwe speler', load: 'Speler inladen', stars: 'sterren',
   cantSave: 'Let op: deze browser kan je avontuur niet bewaren. Sla je speler op als bestand via Instellingen.',
   create: 'Maak je held', edit: 'Verander je held', name: 'Naam', namePlaceholder: 'Hoe heet je held?', needName: 'Geef je held eerst een naam.',
-  parts: { shape: 'Snoepsoort', color: 'Smaak', eyes: 'Ogen', mouth: 'Mond', hat: 'Hoofd' },
+  parts: { shape: 'Snoepje of diertje', color: 'Kleur', eyes: 'Ogen', mouth: 'Mond', hat: 'Hoofd' },
   shuffle: 'Verras me', begin: 'Start het avontuur', save: 'Klaar', back: 'Terug', cancel: 'Annuleren',
   locked: (title: string) => `Verdien eerst de prijs “${title}”`,
-  world: 'Wereld', soon: 'Deze werelden worden nog gebouwd', recipe: 'Receptstukken',
+  world: 'Wereld', soon: 'De andere werelden worden nog gebouwd', theEnd: 'Dit deel is uit! De Chocoladevulkaan wordt nog gebouwd. Wie is F, denk jij?', openWorld: 'Nieuwe wereld open!', recipe: 'Receptstukken',
   book: 'Speurdersboek', trophies: 'Prijzenkast', hero: 'Mijn held', settings: 'Instellingen', play: 'Spelen',
   clues: 'Aanwijzingen', suspects: 'Wie is wie?', noClue: 'Nog niet gevonden',
   keysTitle: 'Jouw letters', keysHelp: 'Hoe voller de toets, hoe beter je hem kent. Een ster betekent: meester!',
@@ -20,7 +20,9 @@ export const t = {
   download: 'Speler opslaan als bestand', downloadHelp: 'Zet het bestand op een andere computer en kies daar “Speler inladen”.',
   breaksOn: 'Beweegpauzes',
   arcade: 'Speelhal', arcadeHelp: 'Speel wat je wilt, zo vaak als je wilt. Elke keer andere woorden!', arcadeLocked: 'Vind dit spel eerst in het avontuur', surprise: 'Verras me',
-  games: { splash: 'Verfgevecht', hap: 'Snoephappen', kart: 'Snoepkart', boss: 'Kolos kietelen', door: '' },
+  games: { splash: 'Verfgevecht', hap: 'Snoephappen', kart: 'Snoepkart', boss: 'Bazen kietelen', door: '', sprong: 'Leliesprong', koor: 'Kikkerkoor', bellen: 'Bellenredding', brouw: 'Limonade brouwen', lantaarn: 'Lantaarntocht', wie: 'Wie is de dief?' },
+  clock: 'Hoe wil je spelen?', clocks: { on: '⏱️ Met de klok', off: '🎲 Op jouw beurt' }, clockHelp: { on: 'Iedereen beweegt tegelijk.', off: 'Eerst typ jij, dan pas beweegt de rest.' },
+  brews: 'Jouw limonades', noBrews: 'Hier komen de limonades die je zelf brouwt.',
   level: (n: number) => `Snoepniveau ${n}`, sweets: (n: number) => `+${n} snoepjes`, levelUp: (n: number) => `Hoera! Snoepniveau ${n}!`,
   streak: 'Dagreeks', days: (n: number) => (n === 1 ? '1 dag' : `${n} dagen`), record: (n: number) => `Record: ${n === 1 ? '1 dag' : `${n} dagen`}`,
   spare: (n: number) => `Reservesnoepjes: ${'🍬'.repeat(n) || 'geen'}`, streakHelp: 'Eén spel per dag is genoeg. Een dag gemist? Dan redt een reservesnoepje je reeks.',
@@ -45,16 +47,20 @@ export const t = {
   replaceAsk: (n: string, now: string, file: string) => `${n} staat al op deze computer (bewaard op ${now}). Vervangen door het bestand van ${file}?`,
   replace: 'Vervangen', badFile: 'Dit bestand is geen speler van De Snoepfabriek.', ok: 'Oké',
   next: 'Verder', nextHint: 'Druk op spatie', skip: 'Overslaan',
-  newKeys: 'Nieuwe letters', practise: (finger: string) => `Druk met je ${finger}`, bumps: 'Voel je het streepje? Kijk niet naar je handen!', homeAgain: 'Zet je vingers daarna weer terug op de thuisrij.',
+  newKeys: 'Nieuwe letters', practise: (finger: string) => `Druk met je ${finger}`, bumps: 'Voel je het streepje? Kijk niet naar je handen!', homeAgain: 'Zet je vingers daarna weer terug op de thuisrij.', hopBack: 'Hop, en terug naar je plek! Voel je de streepjes op F en J?',
   paused: 'Pauze', resume: 'Verder spelen', toMap: 'Naar de kaart', combo: 'Reeks', pause: 'Pauze',
   won: ['Gelukt!', 'Lekker gewerkt!', 'Super!'], lost: 'Bijna!', lostText: 'Dat was een goede oefening. Probeer het nog eens, rustig aan.',
   correct: 'goed', speed: 'letters per minuut', again: 'Nog een keer', foundClue: 'Aanwijzing gevonden', newTrophy: 'Nieuwe prijs', newHat: 'Nieuw voor je held!',
   starHelp: 'Tip: bij 95% goed krijg je drie sterren. Snelheid telt niet mee.',
   power: 'SPATIE!', you: 'Jij', grey: 'Vlek', mega: 'MEGAPLONS!', dizzy: 'DUIZELIG!', boost: 'TURBO!', gum: 'KAUWGOM!',
+  bossRoll: 'SPRING!', bossWave: 'EEN GOLF!', bossAngry: 'NU WORDT HIJ WILD!', bossSplat: 'SPLETS!', freeAll: 'PLOP!',
+  koorStart: 'Typ wat er staat', brewAdd: 'Wat gaat erin? Kies en typ!', brewStir: 'Roer met een giechelspreuk! De spatie typ je met je duim.', brewName: 'Hoe heet jouw limonade?',
+  lampStart: 'Kies een plek en typ het woord', lampFound: 'GEVONDEN!', lampDone: 'Alles gevonden!', lampHeat: ['Brr, koud!', 'Het wordt warmer!', 'Heet! Heel dichtbij!'],
+  whoTask: 'Welk dier past hier NIET bij? Typ de naam, dan gaat het weg.', whoLast: 'Er is er nog maar één!', whoLastTask: 'Typ de naam van de dief.', whoCaught: 'Oeps! Ik was het!',
   doorStart: 'Weet je het niet? Raad maar! De kleuren helpen je.', doorLetters: 'Deze letters kunnen erin zitten:', doorLetter: 'Een gouden letter! Die is cadeau.',
   doorMarks: { right: 'goede letter, goede plek', moved: 'goede letter, andere plek', wrong: 'zit er niet (vaker) in' },
   fingers: { lp: 'linkerpink', lr: 'linkerringvinger', lm: 'linkermiddelvinger', li: 'linkerwijsvinger', ri: 'rechterwijsvinger', rm: 'rechtermiddelvinger', rr: 'rechterringvinger', rp: 'rechterpink', th: 'duim' } satisfies Record<Finger, string>,
-  speakers: { spekkie: 'Spekkie', karamel: 'Dora Karamel', drop: 'Drop', kolos: 'Kauwgomkolos', vlek: 'Grijze Vlek', schim: '???' } satisfies Record<Exclude<Actor, 'hero'>, string>,
+  speakers: { spekkie: 'Spekkie', karamel: 'Dora Karamel', drop: 'Drop', kolos: 'Kauwgomkolos', vlek: 'Grijze Vlek', schim: '???', gorgel: 'De Grote Gorgel', reiger: 'Reiger', kikker: 'Kikker' } satisfies Record<Exclude<Actor, 'hero'>, string>,
   bios: [
     { who: 'karamel', text: 'Directeur. Heel streng voor snoep, heel lief voor mensen. Zij ontdekte de diefstal.' },
     { who: 'drop', text: 'Nachtwaker. Zegt dat hij wakker was. Of toch niet?' },
