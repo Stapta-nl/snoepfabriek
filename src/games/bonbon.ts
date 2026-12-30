@@ -139,6 +139,7 @@ export function bonbon(api: GameApi): Game {
       part = 0;
       if (++guest < GUESTS) return welcome();
       over = true;
+      title.textContent = '';
       shelf.replaceChildren();
       cloud.replaceChildren();
       guestBox.replaceChildren(...guests.map((g, i) => markup(animalMarkup(g), { transform: `translate(${i * 118 - 80} 10)` })));

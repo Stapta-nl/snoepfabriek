@@ -159,6 +159,7 @@ function game(p: Profile, stage: Stage): void {
     finish(won, feats = [], detail = {}) {
       if (ended) return;
       ended = true;
+      keyboard.show('');
       const accuracy = hits + misses ? hits / (hits + misses) : 1;
       const typing = hits > 0 && stage.game !== 'door';
       const extra = [...feats];

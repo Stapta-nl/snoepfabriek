@@ -38,7 +38,7 @@ export function theater(api: GameApi): Game {
   const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field volcano' },
     markup(`<path d="M-900 0H1900V340H-900Z" fill="#43235c"/><path d="M120 0H880V340H120Z" fill="#ffb86b"/><path d="M120 250Q300 190 500 240T880 230V340H120Z" fill="#ff8a5c"/><circle cx="700" cy="140" r="34" fill="#fff6dc"/><path d="M-900 290H1900V340H-900Z" fill="#a96340"/>`),
     props, actor, front_, curtains, markup('<path d="M100-10H900V34Q867 66 833 34T767 34T700 34T633 34T567 34T500 34T433 34T367 34T300 34T233 34T167 34T100 34Z" fill="#ff4f79" stroke="#2a1430" stroke-width="5"/>'),
-    s('g', { transform: 'translate(62 306)' }, hero), s('g', { transform: 'translate(942 306)' }, dora), s('g', { transform: 'translate(-60 306)' }, mole),
+    s('g', { transform: 'translate(120 312) scale(.85)' }, hero), s('g', { transform: 'translate(942 306)' }, dora), s('g', { transform: 'translate(50 316) scale(.75)' }, mole),
     s('rect', { x: 180, y: 56, width: 640, height: 54, rx: 20, class: 'caption' }), line, task, plates);
 
   const choices = new Choices<Plate>(api);

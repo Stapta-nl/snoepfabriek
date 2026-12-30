@@ -136,7 +136,9 @@ export function boss(api: GameApi): Game {
     if (attack === 'breath') {
       const spot = plate(pick(fight.shields!), 'plate jump');
       pads.forEach((x) => x.classList.add('hot'));
-      floatText(el, t.bossBreath, 500, 290);
+      // This message goes before any other: it says what to do.
+      el.querySelectorAll('.float-text').forEach((x) => x.remove());
+      floatText(el, t.bossBreath, 380, 160);
       clock(6 + 1.6 * spot.word.text.length);
       waiting = !sentences++;
       return choices.set([spot]);

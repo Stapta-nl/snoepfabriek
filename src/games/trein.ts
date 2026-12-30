@@ -15,7 +15,7 @@ import { H, W, type Game, type GameApi } from './types';
 const RIDES = 4;
 const RIDE = ['word', 'word', 'switch', 'horn'] as const;
 /** One letter is one sleeper. The next letter always waits at the same place on screen. */
-const STEP = 60, NEXT = 490, RAIL = 372, BRANCH = -112;
+const STEP = 60, NEXT = 545, RAIL = 372, BRANCH = -112;
 
 interface Piece { word: TypedWord; at: number; tiles: SVGGElement[]; box: SVGGElement; animal?: Animal; rider?: SVGGElement }
 
@@ -27,7 +27,7 @@ export function trein(api: GameApi): Game {
   const sweets = Array.from({ length: 44 }, (_, i) => `<circle cx="${i * 210 - 900}" cy="${430 + (i * 37) % 50}" r="${10 + (i * 7) % 12}" fill="${['#ff8fb3', '#ffd23f', '#35d6b5'][i % 3]}"/>`).join('');
   track.append(markup(sweets), s('path', { d: `M-1600 ${RAIL + 12}H${-STEP / 2}`, class: 'rail' }), rails, pieces);
 
-  const wagons = Array.from({ length: RIDES }, (_, i) => s('g', { transform: `translate(${-104 * (i + 1) - 12} 0)` },
+  const wagons = Array.from({ length: RIDES }, (_, i) => s('g', { transform: `translate(${-92 * (i + 1) - 14} 0)` },
     markup(`<path d="M-44-34H44L38 6H-38Z" fill="${['#ff4f79', '#4aa8ff', '#ffd23f', '#35d6b5'][i]}" stroke="#2a1430" stroke-width="4" stroke-linejoin="round"/><circle class="wheel" cx="-22" cy="12" r="11"/><circle class="wheel" cx="22" cy="12" r="11"/><path d="M44-4H62" stroke="#2a1430" stroke-width="6"/>`)));
   const loco = markup(`<g transform="translate(-30 -70) scale(.62)">${MOL}</g><g transform="translate(12 -68) scale(.5)">${heroMarkup(api.profile.character)}</g>
     <path d="M-56-46H32V-26H62Q74-16 70 8H-56Z" fill="#ff4f79" stroke="#2a1430" stroke-width="4" stroke-linejoin="round"/><path d="M44-26V-62H40L36-76H66L62-62H58V-26Z" fill="#ffd23f" stroke="#2a1430" stroke-width="4" stroke-linejoin="round"/>

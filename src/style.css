@@ -364,4 +364,5 @@ dialog .end { width: 100%; }
   .info { grid-template-columns: 1fr; } .worlds { grid-template-columns: 1fr 1fr; } .hand { display: none; } .key { width: 36px; }
 }
 @media (max-height: 760px) { .key { height: 34px; } .hand { width: 112px; } .bigkey { width: 120px; height: 120px; font-size: 74px; } }
+@media (max-height: 860px) { .result { gap: 9px; padding-top: 10px; padding-bottom: 10px; } .result > .hero { height: 84px; } .result h1 { font-size: 36px; } .stars i { font-size: 50px; } .result .clue, .result .trophy { padding: 8px 14px; } .result .btn.large { font-size: 20px; padding: 10px 22px; } .fun { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
