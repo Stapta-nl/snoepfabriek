@@ -2,6 +2,7 @@ import { t } from '../content/nl';
 import { WORLD1, WORLDS } from '../content/world1';
 import { exportProfile, type Profile, type Tempo } from '../core/profile';
 import { store } from '../core/store';
+import { telemetry } from '../core/telemetry';
 import { show } from '../ui/app';
 import { heroSvg } from '../ui/character';
 import { h, modal, s } from '../ui/dom';
@@ -13,9 +14,11 @@ import { trophyScreen } from './trophies';
 
 const ICONS = { splash: '🎨', hap: '🍬', kart: '🏎️', door: '🔒', boss: '👾' };
 
-function download(p: Profile): void {
-  const url = URL.createObjectURL(new Blob([exportProfile(p)], { type: 'application/json' }));
-  h('a', { href: url, download: `snoepfabriek-${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'speler'}.json` }).click();
+const fileName = (p: Profile) => `snoepfabriek-${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'speler'}.json`;
+
+function download(text: string, name: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  h('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
@@ -30,11 +33,14 @@ function settings(p: Profile): void {
     choice<Tempo>(t.tempo, t.tempos, p.tempo, (v) => { p.tempo = v; store.save(p); }),
     choice(t.keyboard, onOff, p.showKeyboard ? 'on' : 'off', (v) => { p.showKeyboard = v === 'on'; store.save(p); }),
     choice(t.sound, onOff, store.sound ? 'on' : 'off', (v) => { store.sound = v === 'on'; }),
-    h('button', { class: 'btn', onclick: () => download(p) }, t.download),
+    h('button', { class: 'btn', onclick: () => download(exportProfile(p), fileName(p)) }, t.download),
     h('p', { class: 'small' }, t.downloadHelp),
+    h('h3', {}, t.parents),
+    h('button', { class: 'btn', onclick: () => download(telemetry.export(), `speeldata-${new Date().toISOString().slice(0, 10)}.json`) }, t.telemetry),
+    h('p', { class: 'small' }, t.telemetryHelp),
     h('button', { class: 'btn quiet', onclick: () => {
       dialog.close();
-      modal(t.remove, [h('p', {}, t.removeAsk(p.name))], [{ label: t.cancel, primary: true }, { label: t.remove, run: () => { store.remove(p.id); homeScreen(); } }]);
+      modal(t.remove, [h('p', {}, t.removeAsk(p.name))], [{ label: t.cancel, primary: true }, { label: t.remove, run: () => { store.remove(p.id); telemetry.remove(p.id); homeScreen(); } }]);
     } }, t.remove),
   ], [{ label: t.save, primary: true }]);
 }

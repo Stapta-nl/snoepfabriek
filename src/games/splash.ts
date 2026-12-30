@@ -114,7 +114,7 @@ export function splash(api: GameApi): Game {
         set(blob, { transform: `translate(${c.x} ${c.y})` });
         paint(blobCell, 2, 0);
       }
-      if (time <= 0) { over = true; api.finish(score(1) > score(2)); }
+      if (time <= 0) { over = true; api.finish(score(1) > score(2), [], { painted: Math.round(score(1) * 100), rival: Math.round(score(2) * 100) }); }
     },
   };
 }

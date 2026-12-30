@@ -9,7 +9,7 @@
 - **Losing costs nothing.** Practice always counts, and best scores never go down.
 - **Eyes up.** New letters are introduced by finger. The keyboard can be hidden; it returns briefly after a mistake.
 - **Quiet help.** Words with letters a child often misses come up more often.
-- **Private.** No accounts, tracking or server.
+- **Private.** No accounts or server. Play data stays in the browser unless a parent downloads it.
 
 ## Mini games
 

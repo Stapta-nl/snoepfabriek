@@ -14,7 +14,8 @@ export interface GameApi {
   miss(expected: string, typed: string): void;
   /** Which key to light up ('' for none). */
   expect(ch: string): void;
-  finish(won: boolean, feats?: string[]): void;
+  /** `detail` holds game-specific numbers for the play data. */
+  finish(won: boolean, feats?: string[], detail?: Record<string, number>): void;
 }
 
 export interface Game {

@@ -4,7 +4,8 @@ import { unlockAchievements } from '../core/achievements';
 import { sound } from '../core/audio';
 import { applyRound, TEMPO, type Profile } from '../core/profile';
 import { store } from '../core/store';
-import { fingerFor, starsFor, wordPicker, type KeyStats } from '../core/typing';
+import { Recorder, telemetry, type PlayRecord } from '../core/telemetry';
+import { fingerFor, starsFor, wordPicker } from '../core/typing';
 import { GAMES } from '../games';
 import { show } from '../ui/app';
 import { heroSvg } from '../ui/character';
@@ -27,6 +28,15 @@ function story(p: Profile, title: string, lines: Stage['intro'], done: () => voi
 
 const letterKey = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
 
+type Outcome = Pick<PlayRecord, 'kind' | 'outcome' | 'seconds' | 'bestCombo' | 'detail'>;
+
+function record(p: Profile, stage: Stage, recorder: Recorder, o: Outcome): void {
+  telemetry.add({
+    player: p.id, at: new Date().toISOString(), version: __APP_VERSION__, stage: stage.id,
+    tempo: p.tempo, keyboardShown: p.showKeyboard, ...recorder.summary(), ...o, seconds: Math.round(o.seconds),
+  });
+}
+
 /** Each new letter three times in a row, then a short mix. */
 function practise(p: Profile, stage: Stage): void {
   const fresh = [...stage.newKeys];
@@ -35,6 +45,9 @@ function practise(p: Profile, stage: Stage): void {
   const big = h('div', { class: 'bigkey' });
   const tip = h('p', { class: 'tip', 'aria-live': 'polite' });
   const dots = h('div', { class: 'dots' }, ...drill.map(() => h('i')));
+  const recorder = new Recorder();
+  const start = performance.now();
+  const clock = () => (performance.now() - start) / 1000;
   let i = 0;
   const draw = () => {
     const ch = drill[i]!;
@@ -52,18 +65,21 @@ function practise(p: Profile, stage: Stage): void {
       if (e.repeat || e.key.length !== 1) return;
       e.preventDefault();
       const ch = letterKey(e);
-      if (ch !== drill[i]) { sound.miss(); keyboard.miss(ch); return; }
+      if (ch !== drill[i]) { recorder.miss(drill[i]!, ch, clock()); sound.miss(); keyboard.miss(ch); return; }
+      recorder.hit(ch, clock());
       sound.hit(i);
       if (++i < drill.length) draw();
       else game(p, stage);
+    },
+    onLeave() {
+      record(p, stage, recorder, { kind: 'practice', outcome: i >= drill.length ? 'won' : 'quit', seconds: clock(), bestCombo: 0, detail: {} });
     },
   });
 }
 
 function game(p: Profile, stage: Stage): void {
   const keyboard = new Keyboard(knownKeys(stage.id), p.showKeyboard);
-  const keys: KeyStats = {};
-  const stat = (ch: string) => (keys[ch] ??= { hits: 0, misses: 0 });
+  const recorder = new Recorder();
   const comboEl = h('span', { class: 'combo' });
   let combo = 0, bestCombo = 0, hits = 0, misses = 0, time = 0;
   let paused = false, ended = false, frame = 0, last = performance.now();
@@ -75,7 +91,7 @@ function game(p: Profile, stage: Stage): void {
     nextWord: stage.words.length ? wordPicker(stage.words, p.keys) : () => '',
     hit(ch) {
       hits++;
-      stat(ch).hits++;
+      recorder.hit(ch, time);
       bestCombo = Math.max(bestCombo, ++combo);
       sound.hit(combo);
       comboEl.textContent = combo >= 5 ? `${t.combo} ${combo}` : '';
@@ -83,7 +99,7 @@ function game(p: Profile, stage: Stage): void {
     },
     miss(expected, typed) {
       misses++;
-      if (expected) stat(expected).misses++;
+      recorder.miss(expected, typed, time);
       combo = 0;
       comboEl.textContent = '';
       sound.miss();
@@ -93,7 +109,7 @@ function game(p: Profile, stage: Stage): void {
       keyboard.show(ch);
       screen.setAttribute('data-expect', ch);
     },
-    finish(won, feats = []) {
+    finish(won, feats = [], detail = {}) {
       if (ended) return;
       ended = true;
       const accuracy = hits + misses ? hits / (hits + misses) : 1;
@@ -102,11 +118,12 @@ function game(p: Profile, stage: Stage): void {
       if (won && typing && misses === 0) extra.push('perfect');
       if (won && typing && !p.showKeyboard && accuracy >= 0.9) extra.push('no-peek');
       const speed = time > 0 && typing ? Math.round((hits / time) * 60) : 0;
+      record(p, stage, recorder, { kind: 'game', outcome: won ? 'won' : 'lost', seconds: time, bestCombo, detail });
       const now = new Date();
       const firstClue = won && stage.clue && !p.clues.includes(stage.clue) ? stage.clue : undefined;
       const stars = starsFor(won, accuracy);
       applyRound(p, {
-        stageId: stage.id, stars, accuracy, speed, bestCombo, keys, feats: extra, clue: won ? stage.clue : undefined,
+        stageId: stage.id, stars, accuracy, speed, bestCombo, keys: recorder.keys, feats: extra, clue: won ? stage.clue : undefined,
         day: `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`,
       });
       const fresh = unlockAchievements(p);
@@ -117,6 +134,13 @@ function game(p: Profile, stage: Stage): void {
       setTimeout(() => { if (screen.isConnected) { if (won) story(p, stage.title, stage.outro, summary); else summary(); } }, 1000);
     },
   });
+
+  /** Leaving mid-game is worth knowing about, but not when it was opened by accident. */
+  const recordQuit = () => {
+    if (ended || time < 3) return;
+    ended = true;
+    record(p, stage, recorder, { kind: 'game', outcome: 'quit', seconds: time, bestCombo, detail: {} });
+  };
 
   const pauseGame = () => {
     if (paused || ended) return;
@@ -151,9 +175,12 @@ function game(p: Profile, stage: Stage): void {
     onLeave() {
       cancelAnimationFrame(frame);
       window.removeEventListener('blur', pauseGame);
+      window.removeEventListener('pagehide', recordQuit);
+      recordQuit();
     },
   });
   window.addEventListener('blur', pauseGame);
+  window.addEventListener('pagehide', recordQuit);
   frame = requestAnimationFrame(loop);
 }
 
@@ -168,6 +195,8 @@ function result(p: Profile, stage: Stage, r: Summary): void {
   const clue = r.clue ? CLUES[r.clue] : undefined;
   const retry = () => game(p, stage);
   const proceed = () => (won && next ? playScreen(p, next) : mapScreen(p));
+  const fun = h('div', { class: 'fun' }, h('span', {}, t.fun), ...['🥱', '🙂', '🤩'].map((face, i) =>
+    h('button', { 'aria-label': t.funOptions[i], title: t.funOptions[i], onclick: () => { telemetry.rate(p.id, i + 1); fun.replaceChildren(t.thanks); } }, face)));
   show(h('main', { class: 'screen result' },
     heroSvg(p.character), h('h1', {}, won ? t.won[r.stars - 1]! : t.lost),
     won ? h('div', { class: 'stars', 'aria-label': `${r.stars} ${t.stars}` }, ...[1, 2, 3].map((n) => h('i', { class: n <= r.stars ? 'on' : '' }, '★'))) : h('p', {}, t.lostText),
@@ -177,6 +206,7 @@ function result(p: Profile, stage: Stage, r: Summary): void {
       clue && h('div', { class: 'clue' }, h('span', { class: 'clue-icon' }, clue.icon), h('div', {}, h('small', {}, t.foundClue), h('strong', {}, clue.title), h('p', {}, clue.text))),
       ...r.fresh.map((a) => h('div', { class: 'trophy got' }, h('span', { class: 'clue-icon' }, a.icon),
         h('div', {}, h('small', {}, t.newTrophy), h('strong', {}, a.title), h('p', {}, a.hat ? t.newHat : a.text))))),
+    fun,
     h('div', { class: 'row' },
       h('button', { class: 'btn', onclick: () => mapScreen(p) }, t.toMap),
       won && h('button', { class: 'btn', onclick: retry }, t.again),

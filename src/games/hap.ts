@@ -65,7 +65,7 @@ export function hap(api: GameApi): Game {
     set(meter, { width: (power / POWER) * 200 });
     ready.classList.toggle('show', power >= POWER);
     life.update(lives);
-    if (!over && (eaten >= GOAL || lives <= 0)) { over = true; api.finish(lives > 0); }
+    if (!over && (eaten >= GOAL || lives <= 0)) { over = true; api.finish(lives > 0, [], { livesLeft: lives, eaten }); }
   }
   refresh();
 

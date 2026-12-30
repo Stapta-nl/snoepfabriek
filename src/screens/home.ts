@@ -36,5 +36,6 @@ export function homeScreen(): void {
       h('button', { class: 'player new', autofocus: !store.profiles.length, onclick: () => createScreen() },
         heroSvg({ ...DEFAULT_CHARACTER, color: 'munt', eyes: 'blij' }), h('strong', {}, t.newPlayer), h('span', {}, '+'))),
     h('button', { class: 'btn quiet', onclick: () => file.click() }, t.load), file,
-    !canSave && h('p', { class: 'warning' }, t.cantSave)));
+    !canSave && h('p', { class: 'warning' }, t.cantSave),
+    h('p', { class: 'small' }, `${t.version} ${__APP_VERSION__}`)));
 }

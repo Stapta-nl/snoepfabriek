@@ -1,0 +1,41 @@
+# De Snoepfabriek
+
+Dutch touch-typing adventure for children aged 8–12 who are complete beginners. It should feel like a
+game (Kirby, Splatoon, Mario Kart, Zelda), never like a typing course. Read `docs/design.md` before
+changing gameplay, story or teaching order.
+
+## Commands
+
+- `npm run dev`: play locally
+- `npm test`: unit and content tests (seconds)
+- `npm run e2e`: builds, then a browser plays every room (about a minute). Run it after changing games, screens or saving
+- `npm run telemetry -- <file>`: summarise a play data download
+
+## Rules
+
+- Text in the game is Dutch, at reading level age 8. Interface text goes in `src/content/nl.ts`, story in `src/content/world*.ts`. Code, comments and docs are English.
+- A room only uses letters that were taught up to that room; `tests/content.test.ts` checks this.
+- Stars depend on accuracy only, never speed. Losing never takes anything away.
+- Original characters only: no names, art or sounds from existing games.
+- Nothing leaves the browser: no network requests, accounts or third-party scripts. The build is one file that works offline.
+- This repository is public. Never commit play data, saved players or anything about the children. Put downloads in `telemetry/` (ignored by git), and use no personal details in commits, issues or pull requests.
+- Children have progress in their browser. Keep `parseProfile` able to read old saves, and never rename room, clue or achievement ids.
+- Player text (names) reaches the page only through `h()`/`s()` text nodes; `markup()` is for our own drawings.
+
+## Structure
+
+- `src/core`: rules, saving and play data; no screens
+- `src/games`: one file per mini game, each a function from `GameApi` to `Game` (`types.ts`)
+- `src/screens`, `src/ui`: screens and drawing. `play.ts` runs a room: story, practice, game, result
+
+## Publishing
+
+Work on a branch and open a pull request. Merging to `main` publishes to GitHub Pages. To also make a
+release with the offline file, raise the version with `npm version minor --no-git-tag-version` in the
+pull request.
+
+## Agents
+
+In `.claude/agents`: `game-designer` (rooms, balance, story), `dutch-editor` (all Dutch text and word
+lists), `playtester` (plays the build and looks at it), `telemetry-analyst` (play data to improvements).
+For a new world: designer, then build, then editor and playtester side by side.

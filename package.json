@@ -1,17 +1,20 @@
 {
   "name": "snoepfabriek",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "npm run build && playwright test",
+    "telemetry": "node scripts/telemetry-report.mjs"
   },
   "devDependencies": {
     "@fontsource/lilita-one": "^6.0.0",
     "@fontsource/nunito": "^6.0.1",
+    "@playwright/test": "1.63.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vite-plugin-singlefile": "^2.3.4",

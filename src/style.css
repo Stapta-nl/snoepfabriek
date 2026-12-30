@@ -187,6 +187,11 @@ progress::-moz-progress-bar { background: var(--pink); }
 .numbers b { color: var(--lemon); font-size: 27px; margin-left: 20px; }
 .finds { width: min(840px, 100%); }
 
+h3 { font: 400 20px/1.1 var(--display); }
+.fun { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+.fun button { font-size: 32px; line-height: 1; padding: 7px; border-radius: 50%; transition: transform .1s; }
+.fun button:hover { transform: scale(1.25); }
+
 dialog { margin: auto; border: 0; border-radius: 28px; background: var(--night); color: var(--cream); padding: 28px; width: min(540px, 92vw); box-shadow: 0 0 0 5px var(--line); }
 dialog[open] { display: grid; gap: 14px; justify-items: start; }
 dialog::backdrop { background: #06131acc; }

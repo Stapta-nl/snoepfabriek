@@ -1,0 +1,95 @@
+import type { Tempo } from './profile';
+import type { KeyStats } from './typing';
+
+/**
+ * Play data for improving the game. It stays in this browser until a parent downloads it,
+ * and the download never contains names: players become "speler-1", "speler-2", ...
+ */
+export interface PlayRecord {
+  /** Internal profile id; replaced on export. */
+  player: string;
+  at: string;
+  version: string;
+  stage: string;
+  kind: 'practice' | 'game';
+  outcome: 'won' | 'lost' | 'quit';
+  seconds: number;
+  tempo: Tempo;
+  keyboardShown: boolean;
+  keys: KeyStats;
+  /** Median milliseconds before pressing each letter correctly. */
+  reaction: Record<string, number>;
+  /** Mistakes as "expected>typed". */
+  mixups: Record<string, number>;
+  bestCombo: number;
+  /** Game-specific numbers, such as lives left or place in the race. */
+  detail: Record<string, number>;
+  /** The child's own verdict: 1 boring, 2 fine, 3 great. */
+  fun?: number;
+}
+
+const KEY = 'snoepfabriek-speeldata';
+const MAX_RECORDS = 1000;
+
+function load(): PlayRecord[] {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function write(records: PlayRecord[]): void {
+  try { localStorage.setItem(KEY, JSON.stringify(records)); } catch { /* Play data is optional: never interrupt the game. */ }
+}
+
+export const telemetry = {
+  add(record: PlayRecord): void { write([...load(), record].slice(-MAX_RECORDS)); },
+  /** Rates the round that was just played. */
+  rate(player: string, fun: number): void {
+    const records = load();
+    const last = records.findLast((r) => r.player === player && r.kind === 'game');
+    if (last) { last.fun = fun; write(records); }
+  },
+  remove(player: string): void { write(load().filter((r) => r.player !== player)); },
+  export(): string { return exportRecords(load()); },
+};
+
+export function exportRecords(records: PlayRecord[]): string {
+  const players = [...new Set(records.map((r) => r.player))];
+  return JSON.stringify({
+    kind: 'snoepfabriek-speeldata', version: 1,
+    records: records.map((r) => ({ ...r, player: `speler-${players.indexOf(r.player) + 1}` })),
+  }, null, 1);
+}
+
+/** Collects what happens during one round. Times are in game seconds, so pauses do not count. */
+export class Recorder {
+  readonly keys: KeyStats = {};
+  private readonly times: Record<string, number[]> = {};
+  private readonly mixups: Record<string, number> = {};
+  private last: number | undefined;
+
+  hit(ch: string, now: number): void {
+    (this.keys[ch] ??= { hits: 0, misses: 0 }).hits++;
+    if (this.last !== undefined) (this.times[ch] ??= []).push((now - this.last) * 1000);
+    this.last = now;
+  }
+
+  miss(expected: string, typed: string, now: number): void {
+    this.last = now;
+    if (!expected) return;
+    (this.keys[expected] ??= { hits: 0, misses: 0 }).misses++;
+    const pair = `${expected}>${typed}`;
+    this.mixups[pair] = (this.mixups[pair] ?? 0) + 1;
+  }
+
+  summary(): Pick<PlayRecord, 'keys' | 'reaction' | 'mixups'> {
+    const median = (list: number[]) => Math.round(list.sort((a, b) => a - b)[list.length >> 1]!);
+    return {
+      keys: this.keys, mixups: this.mixups,
+      reaction: Object.fromEntries(Object.entries(this.times).map(([ch, list]) => [ch, median(list)])),
+    };
+  }
+}
