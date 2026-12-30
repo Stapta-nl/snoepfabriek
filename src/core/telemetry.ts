@@ -1,5 +1,5 @@
 import type { Tempo } from './profile';
-import type { KeyStats } from './typing';
+import type { Attempts, KeyStats } from './typing';
 
 /**
  * Play data for improving the game. It stays in this browser until a parent downloads it,
@@ -11,10 +11,15 @@ export interface PlayRecord {
   at: string;
   version: string;
   stage: string;
-  kind: 'practice' | 'game';
+  kind: 'practice' | 'game' | 'break';
   outcome: 'won' | 'lost' | 'quit';
   seconds: number;
   tempo: Tempo;
+  /** Game speed at the end; 1 is "stoer". Missing before 0.3. */
+  pace?: number;
+  paceStart?: number;
+  /** Letters whose key still lit up at once. */
+  hinted?: string;
   keyboardShown: boolean;
   keys: KeyStats;
   /** Median milliseconds before pressing each letter correctly. */
@@ -70,16 +75,25 @@ export class Recorder {
   private readonly times: Record<string, number[]> = {};
   private readonly mixups: Record<string, number> = {};
   private last: number | undefined;
+  private missed = false;
+  readonly attempts: Attempts = {};
+  /** Letters that were right first time; these earn a sweet, so random pressing does not pay. */
+  clean = 0;
 
   hit(ch: string, now: number): void {
     (this.keys[ch] ??= { hits: 0, misses: 0 }).hits++;
     if (this.last !== undefined) (this.times[ch] ??= []).push((now - this.last) * 1000);
     this.last = now;
+    if (!this.missed) { this.attempts[ch] = `${this.attempts[ch] ?? ''}1`; this.clean++; }
+    this.missed = false;
   }
 
   miss(expected: string, typed: string, now: number): void {
     this.last = now;
     if (!expected) return;
+    // Several wrong keys for one letter are one wrong attempt.
+    if (!this.missed) this.attempts[expected] = `${this.attempts[expected] ?? ''}0`;
+    this.missed = true;
     (this.keys[expected] ??= { hits: 0, misses: 0 }).misses++;
     const pair = `${expected}>${typed}`;
     this.mixups[pair] = (this.mixups[pair] ?? 0) + 1;

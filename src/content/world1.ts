@@ -1,7 +1,6 @@
-export type GameKind = 'splash' | 'hap' | 'kart' | 'door' | 'boss';
-export type Speaker = 'spekkie' | 'karamel' | 'drop' | 'kolos' | 'briefje';
-export interface Line { who: Speaker; text: string }
+import type { Backdrop, Beat } from './story';
 
+export type GameKind = 'splash' | 'hap' | 'kart' | 'door' | 'boss';
 export interface Stage {
   id: string;
   game: GameKind;
@@ -11,32 +10,52 @@ export interface Stage {
   newKeys: string;
   /** Only letters introduced up to and including this stage (checked by a test). */
   words: string[];
-  intro: Line[];
-  outro: Line[];
+  scene: Backdrop;
+  intro: Beat[];
+  outro: Beat[];
+  /** What to type while a boss is dizzy. */
+  burst?: string[];
   clue?: string;
   password?: string;
+  /** Clues that belong to the riddle. */
+  clues?: string[];
+  /** Extra hint after each wrong guess, from vague to clear. */
+  nuggets?: string[];
   /** Position on the map, in percent. */
   at: [number, number];
 }
 
 const WORDS = [
   'als', 'las', 'jas', 'das', 'kas', 'dak', 'lak', 'sla', 'dal', 'kaas', 'kaal', 'klas',
-  'slak', 'sjaal', 'salsa', 'kassa', 'daad', 'kaak', 'laf', 'af', 'klad', 'afdak',
+  'slak', 'sjaal', 'salsa', 'kassa', 'alaaf', 'kaak', 'laf', 'af', 'kalk', 'afdak', 'ja', 'jaja', 'kalf', 'sjaals',
 ];
+
+/** Nonsense codes for the machines: they give F and J, which are rare in Dutch words, more turns. */
+const CODES = ['jf', 'fj', 'jkl', 'fds', 'jkf', 'dfj', 'lkj', 'sdf'];
 
 export const WORLD1: Stage[] = [
   {
     id: 'w1-hal', game: 'splash', title: 'De donkere hal', at: [10, 66],
     goal: 'Typ de letters en verf de vloer. De Grijze Vlek verft terug!',
     newKeys: 'fj', words: ['f', 'j'],
+    scene: 'hal',
     intro: [
-      { who: 'karamel', text: 'Eindelijk, je bent er! Ik ben Dora Karamel, de baas van deze snoepfabriek. Vannacht viel alles stil.' },
-      { who: 'karamel', text: 'Het Recept van Duizend Smaken is weg. In zes stukken gescheurd! Zonder dat recept wordt al ons snoep grijs.' },
-      { who: 'spekkie', text: 'Hoi! Ik ben Spekkie. De machines luisteren alleen naar getypte letters. Maar het licht is uit, dus je kunt je handen niet zien...' },
-      { who: 'spekkie', text: 'Geeft niks! Voel met je wijsvingers. Op de F en de J zit een klein streepje. Daar beginnen we altijd.' },
+      { cues: [{ light: true }, { in: 'karamel', at: 74 }, { in: 'hero', at: 24, from: 'left' }], who: 'karamel', text: 'Daar ben je! Kijk, ons grootste geheim...' },
+      { cues: [{ prop: '📜', at: 50 }, { act: 'karamel', do: 'jump' }], who: 'karamel', text: 'Het Recept van Duizend Smaken!' },
+      { cues: [{ light: false }, { quake: true }, { in: 'vlek', at: 50, from: 'right' }] },
+      { cues: [{ clear: true }, { act: 'vlek', do: 'jump' }] },
+      { cues: [{ out: 'vlek', to: 'left' }, { act: 'hero', do: 'spin' }] },
+      { cues: [{ act: 'karamel', do: 'shake' }], who: 'karamel', text: 'Weg! In zes stukken gescheurd!' },
+      { cues: [{ grey: 'karamel', on: true }], who: 'karamel', text: 'Zonder recept wordt alles grijs. Ik ook!' },
+      { cues: [{ in: 'spekkie', at: 46, from: 'up' }], who: 'spekkie', text: 'Hoi! Ik ben Spekkie. Ik help je!' },
+      { cues: [{ act: 'spekkie', do: 'jump' }], who: 'spekkie', text: 'De machines luisteren naar letters. Typ maar!' },
+      { who: 'spekkie', text: 'Het is donker. Voel maar: op F en J zit een streepje.' },
     ],
     outro: [
-      { who: 'spekkie', text: 'De hal heeft weer kleur! En kijk: onder die grijze vlek zit iets.' },
+      { cues: [{ light: false }, { in: 'hero', at: 26, from: 'left' }, { in: 'spekkie', at: 42, from: 'left' }, { in: 'vlek', at: 74 }] },
+      { cues: [{ light: true }, { act: 'vlek', do: 'shake' }, { act: 'hero', do: 'jump' }] },
+      { cues: [{ out: 'vlek', to: 'right' }, { prop: '👣', at: 70 }] },
+      { cues: [{ go: 'spekkie', at: 56 }], who: 'spekkie', text: 'Kleur! En kijk... natte voetstapjes!' },
     ],
     clue: 'spoor',
   },
@@ -44,12 +63,15 @@ export const WORLD1: Stage[] = [
     id: 'w1-zuig', game: 'hap', title: 'De snoepregen', at: [25, 34],
     goal: 'Typ wat er valt en hap het op. Zuigkracht vol? Druk op spatie!',
     newKeys: 'dk', words: ['f', 'j', 'd', 'k', 'dk', 'fj', 'kd', 'jf'],
+    scene: 'machine',
     intro: [
-      { who: 'spekkie', text: 'Pas op! De snoepmachine is op hol geslagen. Het regent snoep!' },
-      { who: 'spekkie', text: 'Jij kunt toch goed happen? Je middelvingers mogen nu ook meedoen: de D en de K.' },
+      { cues: [{ light: true }, { in: 'hero', at: 24, from: 'left' }, { in: 'spekkie', at: 42, from: 'left' }] },
+      { cues: [{ quake: true }, { prop: '🍬', at: 58 }, { prop: '🍭', at: 72 }, { prop: '🍬', at: 86 }, { act: 'spekkie', do: 'shake' }], who: 'spekkie', text: 'Help! De snoepmachine is op hol!' },
+      { cues: [{ act: 'hero', do: 'grow' }], who: 'spekkie', text: 'Hap alles op! Je middelvingers helpen: D en K.' },
     ],
     outro: [
-      { who: 'spekkie', text: 'Buuurp. Pardon. Hé, er zat een briefje in dat laatste snoepje!' },
+      { cues: [{ light: true }, { in: 'hero', at: 36 }, { in: 'spekkie', at: 60, from: 'right' }, { act: 'hero', do: 'grow' }], who: 'hero', text: 'Boeeeeer!' },
+      { cues: [{ prop: '💌', at: 48 }, { act: 'spekkie', do: 'jump' }], who: 'spekkie', text: 'Een briefje! In een snoepje?' },
     ],
     clue: 'spiegel',
   },
@@ -57,51 +79,76 @@ export const WORLD1: Stage[] = [
     id: 'w1-siroop', game: 'splash', title: 'De siroopvloer', at: [40, 64],
     goal: 'Verf meer vloer dan de Grijze Vlek. Een reeks van 10 geeft een megaplons!',
     newKeys: 'sl', words: ['s', 'l', 'd', 'k', 'f', 'j', 'sl', 'ls', 'dl', 'ks'],
+    scene: 'siroop',
     intro: [
-      { who: 'drop', text: 'Wie is daar? O, jij bent het. Ik ben Drop, de nachtwaker. Ik heb niks gezien hoor. Ik sliep. Eh, ik bedoel: ik waakte.' },
-      { who: 'spekkie', text: 'Hmm, verdacht... Kijk, de Vlek is terug! Nu ook met je ringvingers: de S en de L.' },
+      { cues: [{ light: false }, { in: 'hero', at: 20, from: 'left' }, { in: 'spekkie', at: 36, from: 'left' }, { in: 'drop', at: 74, from: 'right' }], who: 'drop', text: 'Halt! Wie is daar? O, jij bent het.' },
+      { cues: [{ go: 'spekkie', at: 50 }], who: 'spekkie', text: 'Drop, heb jij vannacht iets gezien?' },
+      { cues: [{ act: 'drop', do: 'shake' }], who: 'drop', text: 'Ik? Nee! Ik sliep. Eh... ik waakte!' },
+      { cues: [{ go: 'spekkie', at: 60 }], who: 'spekkie', text: 'Hmmmm...' },
+      { cues: [{ quake: true }, { in: 'vlek', at: 90, from: 'right' }, { act: 'drop', do: 'jump' }], who: 'spekkie', text: 'De Vlek! Ringvingers klaar: S en L.' },
     ],
     outro: [
-      { who: 'drop', text: 'Knap gedaan. Nu je het zegt: ik hoorde vannacht wel gespetter. Alsof iemand door het water ging.' },
+      { cues: [{ light: true }, { in: 'hero', at: 24 }, { in: 'spekkie', at: 42 }, { in: 'drop', at: 78 }, { act: 'hero', do: 'jump' }] },
+      { who: 'drop', text: 'Knap! Nu weet ik het weer: ik hoorde gespetter.' },
+      { cues: [{ prop: '🛶', at: 60 }, { go: 'spekkie', at: 50 }], who: 'spekkie', text: 'Een peddel! Van wie zou die zijn?' },
     ],
     clue: 'peddel',
   },
   {
     id: 'w1-race', game: 'kart', title: 'De lopendebandrace', at: [55, 32],
     goal: 'Elke goede letter geeft gas. Typ gouden woorden foutloos voor een verrassing!',
-    newKeys: 'a', words: WORDS.filter((w) => w.length <= 5),
+    newKeys: 'a', words: [...WORDS.filter((w) => w.length <= 5), ...CODES],
+    scene: 'band',
     intro: [
-      { who: 'spekkie', text: 'Daar gaat iemand vandoor, met een snoepkart over de lopende band! Erachteraan!' },
-      { who: 'spekkie', text: 'Met je linkerpink op de A kun je echte woorden typen. Rustig typen zonder fouten is sneller dan je denkt.' },
+      { cues: [{ light: true }, { in: 'hero', at: 22, from: 'left' }, { in: 'spekkie', at: 38, from: 'left' }] },
+      { cues: [{ in: 'schim', at: 74, from: 'right' }, { act: 'spekkie', do: 'jump' }], who: 'spekkie', text: 'Hé! Wie is dat?' },
+      { cues: [{ out: 'schim', to: 'right' }, { quake: true }] },
+      { cues: [{ go: 'hero', at: 50 }], who: 'spekkie', text: 'Erachteraan! Linkerpink op de A. Vol gas!' },
     ],
     outro: [
-      { who: 'spekkie', text: 'Hij is ontsnapt door een deur met een codeslot. Maar hij liet wel iets vallen!' },
+      { cues: [{ light: true }, { in: 'hero', at: 24, from: 'left' }, { in: 'spekkie', at: 40, from: 'left' }, { in: 'schim', at: 80 }] },
+      { cues: [{ out: 'schim', to: 'right' }, { prop: '🔤', at: 70 }, { act: 'hero', do: 'shake' }] },
+      { cues: [{ go: 'spekkie', at: 58 }], who: 'spekkie', text: 'Ontsnapt! Maar hij liet iets vallen.' },
     ],
     clue: 'letters',
   },
   {
     id: 'w1-deur', game: 'door', title: 'De codedeur', at: [69, 62],
-    goal: 'Los het raadsel op met je aanwijzingen en typ het wachtwoord.',
-    newKeys: '', words: [], password: 'kajak',
+    goal: 'Raad het wachtwoord! Na elke poging helpen de kleuren je verder.',
+    newKeys: '', words: [], password: 'kajak', clues: ['spoor', 'spiegel', 'peddel', 'letters'],
+    nuggets: [
+      'Je zoekt iets dat vaart. Lang en smal!',
+      'De eerste en de laatste letter zijn hetzelfde!',
+      'Je zit er vaak alleen in, met een dubbele peddel. Ka...',
+    ],
+    scene: 'deur',
     intro: [
-      { who: 'spekkie', text: 'Een deur met een wachtwoord. Wij hebben vier aanwijzingen gevonden. Denk goed na, speurneus!' },
+      { cues: [{ light: true }, { in: 'hero', at: 22, from: 'left' }, { in: 'spekkie', at: 38, from: 'left' }], who: 'spekkie', text: 'Op slot! Wat is het wachtwoord?' },
+      { cues: [{ act: 'spekkie', do: 'spin' }], who: 'spekkie', text: 'Raad maar! Elke poging geeft een nieuwe hint.' },
     ],
     outro: [
-      { who: 'spekkie', text: 'KLIK! Achter de deur stroomt een rivier van chocolademelk. En daar ligt een kajak! Maar... wat gromt daar?' },
+      { cues: [{ light: true }, { in: 'hero', at: 24, from: 'left' }, { in: 'spekkie', at: 40, from: 'left' }, { act: 'hero', do: 'jump' }], who: 'spekkie', text: 'Een rivier van chocolademelk! En een kajak!' },
+      { cues: [{ quake: true }, { light: false }, { act: 'spekkie', do: 'shake' }], who: 'spekkie', text: 'Eh... wat gromt daar?' },
     ],
   },
   {
     id: 'w1-baas', game: 'boss', title: 'De Kauwgomkolos', at: [87, 38],
     goal: 'Typ het woord voordat de Kolos aanvalt. Is hij duizelig? Typ alles wat je ziet!',
-    newKeys: '', words: WORDS,
+    newKeys: '', words: [...WORDS, ...CODES], burst: ['fj', 'jf', 'dk', 'kd', 'fk', 'jd'],
+    scene: 'rivier',
     intro: [
-      { who: 'kolos', text: 'GROMMEL! Niemand vaart weg met mijn kajak! Ik bewaak hier een stuk papier. Dat moest van... dat zeg ik niet!' },
-      { who: 'spekkie', text: 'Hij heeft een stuk van het recept! Vingers op de F en de J. Diep ademhalen. Jij kunt dit!' },
+      { cues: [{ light: false }, { in: 'hero', at: 18, from: 'left' }, { in: 'spekkie', at: 34, from: 'left' }] },
+      { cues: [{ quake: true }, { grey: 'kolos', on: true }, { in: 'kolos', at: 76, from: 'right' }], who: 'kolos', text: 'GROMMEL! Blijf van mijn kajak af!' },
+      { cues: [{ act: 'spekkie', do: 'jump' }, { prop: '📜', at: 58 }], who: 'spekkie', text: 'Kijk! Hij heeft een stuk van het recept!' },
+      { who: 'spekkie', text: 'Vingers op F en J. Adem in... en uit. Jij kunt dit!' },
     ],
     outro: [
-      { who: 'kolos', text: 'Au... sorry. Ik was altijd een lieve kauwgombal. Totdat iemand mij grijs maakte. Iemand die zei dat hij niets meer kon proeven...' },
-      { who: 'spekkie', text: 'Niets meer kon proeven? Wat zielig. En wat raar! We hebben het eerste stuk van het recept. Nog vijf te gaan!' },
-      { who: 'karamel', text: 'Fantastisch! De kajak ligt klaar. De rivier stroomt naar het Limonademoeras. Rust maar uit, het avontuur gaat snel verder.' },
+      { cues: [{ light: false }, { in: 'hero', at: 18 }, { in: 'spekkie', at: 34 }, { grey: 'kolos', on: true }, { in: 'kolos', at: 76 }, { act: 'kolos', do: 'faint' }] },
+      { cues: [{ light: true }, { grey: 'kolos', on: false }, { act: 'kolos', do: 'jump' }], who: 'kolos', text: 'Hé! Ik ben weer roze!' },
+      { who: 'kolos', text: 'Iemand maakte mij grijs. Hij kan niets meer proeven.' },
+      { cues: [{ prop: '📜', at: 50 }, { act: 'hero', do: 'spin' }], who: 'spekkie', text: 'Eén stuk van het recept! Nog vijf!' },
+      { cues: [{ clear: true }, { in: 'karamel', at: 50, from: 'up' }], who: 'karamel', text: 'Knap gedaan, held. De kajak ligt klaar!' },
+      { cues: [{ act: 'hero', do: 'jump' }, { act: 'spekkie', do: 'jump' }, { act: 'kolos', do: 'jump' }, { act: 'karamel', do: 'jump' }] },
     ],
     clue: 'lepel',
   },
@@ -132,4 +179,21 @@ export function knownKeys(stageId: string): string {
     if (s.id === stageId) break;
   }
   return keys;
+}
+
+const ARCADE_LENGTH: Record<string, number> = { splash: 2, hap: 4, kart: 99, boss: 99 };
+
+/** The first room with a mini game opens that game in the Speelhal. */
+export const arcadeSource = (game: GameKind) => WORLD1.find((s) => s.game === game)!;
+export const ARCADE_GAMES: GameKind[] = ['splash', 'hap', 'kart', 'boss'];
+
+/** A free-play room: everything that can be typed with the letters known so far. */
+export function arcadeStage(game: GameKind, title: string, reached: Stage[]): Stage {
+  const letters = [...new Set(reached.map((s) => s.newKeys).join(''))];
+  const pairs = letters.flatMap((a) => letters.filter((b) => b !== a).map((b) => a + b));
+  const short = game === 'splash' || game === 'hap';
+  const fitting = [...new Set([...(short ? letters : []), ...(short ? pairs : []), ...reached.flatMap((s) => s.words)])]
+    .filter((w) => w.length <= ARCADE_LENGTH[game]!);
+  const source = arcadeSource(game);
+  return { ...source, id: `arcade-${game}`, title, newKeys: '', words: fitting, intro: [], outro: [], clue: undefined };
 }

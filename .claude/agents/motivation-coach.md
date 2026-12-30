@@ -15,7 +15,8 @@ Look at:
 - **Rewards:** they celebrate something real, such as skill, courage or persistence. Too many rewards for merely showing up crowd out the fun of playing.
 - **Setbacks:** losing is information and an invitation. Praise what the child did, not how clever they are.
 
-Never suggest streaks that can be lost, countdown offers, random paid-style rewards, guilt or fear of missing
+The daily streak is the parents' choice: keep it kind. Missed days are saved by spare sweets, a broken streak
+gets a warm welcome back, and nothing ever warns or pressures. Never suggest countdown offers, random paid-style rewards, guilt or fear of missing
 out. Stopping should feel as good as going on: we want children who come back, not children who cannot stop.
 
 Fun ratings and quits come from one or two children, so treat them as hints and suggest a question the parents

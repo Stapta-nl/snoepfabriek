@@ -18,6 +18,7 @@ function hand(right: boolean): SVGSVGElement {
 export class Keyboard {
   readonly el: HTMLElement;
   private helpTimer = 0;
+  private hintTimer = 0;
 
   constructor(known: string, private visible: boolean) {
     const key = (ch: string) => h('span', {
@@ -30,9 +31,12 @@ export class Keyboard {
     this.el.classList.toggle('hidden', !visible);
   }
 
-  show(ch: string): void {
+  /** Lights up the key and finger, after `delay` ms when the player should first try to remember. */
+  show(ch: string, delay = 0): void {
+    clearTimeout(this.hintTimer);
     this.el.querySelectorAll('.active').forEach((n) => n.classList.remove('active'));
     if (!ch) return;
+    if (delay) { this.hintTimer = window.setTimeout(() => this.show(ch), delay); return; }
     this.el.querySelector(`[data-k="${ch}"]`)?.classList.add('active');
     this.el.querySelectorAll(`.hand [data-f="${fingerFor(ch)}"]`).forEach((n) => n.classList.add('active'));
   }

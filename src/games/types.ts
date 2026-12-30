@@ -5,8 +5,10 @@ import type { Profile } from '../core/profile';
 export interface GameApi {
   stage: Stage;
   profile: Profile;
-  /** 1 is normal; lower is slower. Multiply speeds by this. */
-  tempo: number;
+  /** 1 is normal; lower is slower. Changes while playing, so read it every time. */
+  readonly tempo: number;
+  /** Report that the player lost a heart, so the game can ease off. */
+  struggle(): void;
   nextWord(): string;
   /** Record a good letter; returns the current combo. */
   hit(ch: string): number;

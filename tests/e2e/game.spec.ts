@@ -63,25 +63,59 @@ for (const [i, room] of ROOMS.entries()) {
   });
 }
 
-test('the riddle door gives a hint and then opens', async ({ page }) => {
+test('the riddle door helps after every guess until it opens', async ({ page }) => {
   await openMap(page, 4);
   await page.locator('.node.here').click();
   await page.getByRole('button', { name: 'Overslaan' }).click();
-  await page.keyboard.type('kaaak');
-  await expect(page.locator('.hint')).not.toBeEmpty();
-  await expect(page.locator('.slot').first()).toBeEmpty();
+  await page.keyboard.type('klaas');
+  await expect(page.locator('.guess .right')).toHaveCount(2);
+  await expect(page.locator('.guess .moved')).toHaveCount(1);
+  const hints = new Set([await page.locator('.hint').textContent()]);
+  for (let i = 0; i < 4; i++) {
+    await expect(page.locator('.slot').last()).not.toHaveText('S');
+    await page.keyboard.type('fffff');
+    await expect(page.locator('.slots.shake')).toHaveCount(0);
+    hints.add(await page.locator('.hint').textContent());
+  }
+  expect(hints.size).toBeGreaterThanOrEqual(3);
+  await expect(page.locator('.slot.ghost').first()).toHaveText('K');
   await page.keyboard.type('kajak');
   await play(page);
   await expect(page.locator('.stars')).toBeVisible();
 });
 
-test('losing is friendly and unlocks nothing', async ({ page }) => {
-  await openMap(page, 5);
+test('losing opens a secret passage, and later a movement break', async ({ page }) => {
+  await openMap(page, 0);
   await page.locator('.node.here').click();
   await page.getByRole('button', { name: 'Overslaan' }).click();
-  await expect(page.getByRole('heading', { name: 'Bijna!' })).toBeVisible({ timeout: 60_000 });
-  await page.getByRole('button', { name: 'Nog een keer' }).click();
-  await expect(page.locator('.play')).toBeVisible();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  for (let round = 1; round <= 4; round++) {
+    await expect(page.getByRole('heading', { name: 'Bijna!' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Geheime gang' })).toHaveCount(round < 2 ? 0 : 1);
+    if (round < 4) await page.getByRole('button', { name: 'Nog een keer' }).click();
+  }
+  await page.getByRole('button', { name: 'Geheime gang' }).click();
+  await page.getByRole('button', { name: 'Doe mee' }).click();
+  await expect(page.locator('[data-move]')).toBeVisible();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect(page.locator('.scene')).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.snoepfabriek).profiles[0]);
+  expect(saved.stages['w1-hal'].stars).toBe(0);
+  expect(saved.clues).toEqual(['spoor']);
+});
+
+test('free play works for a game that was found, and keeps the streak', async ({ page }) => {
+  await openMap(page, 2);
+  await page.getByRole('button', { name: 'Speelhal' }).click();
+  await expect(page.locator('.cabinet:disabled')).toHaveCount(2);
+  await page.locator('.cabinet.hap').click();
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+  await expect(page.locator('.streak-line').first()).toContainText('Dag 1');
+  await page.getByRole('button', { name: 'Speelhal' }).click();
+  await page.getByRole('button', { name: 'Terug' }).click();
+  await page.locator('.streak').click();
+  await expect(page.locator('dialog .days .on')).toHaveCount(1);
 });
 
 test('a new hero is saved and can move to another computer', async ({ page, browser }) => {
@@ -117,7 +151,6 @@ test('play data can be downloaded without names, and goes with the player', asyn
   const text = await readFile(await (await download).path(), 'utf8');
   expect(text).not.toContain('Testje');
   expect(JSON.parse(text).records).toMatchObject([
-    { player: 'speler-1', kind: 'practice', outcome: 'won' },
     { player: 'speler-1', kind: 'game', stage: 'w1-hal', outcome: 'won', fun: 3 },
   ]);
   await page.getByRole('button', { name: 'Speler verwijderen' }).click();

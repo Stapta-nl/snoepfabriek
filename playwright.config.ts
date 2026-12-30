@@ -6,5 +6,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   timeout: 90_000,
-  use: { viewport: { width: 1280, height: 720 }, trace: 'off', actionTimeout: 10_000 },
+  use: { viewport: { width: 1280, height: 720 }, trace: 'off',
+    // GitHub's machines come with Chrome, which avoids a slow and unreliable download.
+    channel: process.env.CI ? 'chrome' : undefined,
+    actionTimeout: 10_000 },
 });

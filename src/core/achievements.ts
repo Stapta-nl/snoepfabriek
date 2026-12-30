@@ -1,4 +1,4 @@
-import { WORLD1 } from '../content/world1';
+import { ARCADE_GAMES, WORLD1 } from '../content/world1';
 import type { Profile } from './profile';
 
 export interface Achievement {
@@ -14,12 +14,7 @@ export interface Achievement {
 
 const letters = (p: Profile) => Object.values(p.keys).reduce((n, k) => n + k.hits, 0);
 const feat = (id: string) => (p: Profile) => (p.feats.includes(id) ? 1 : 0);
-const done = (id: string) => (p: Profile) => (p.stages[id] ? 1 : 0);
-/** Letters typed at least 30 times with 95% accuracy. */
-export const isMastered = (p: Profile, ch: string) => {
-  const k = p.keys[ch];
-  return !!k && k.hits >= 30 && k.hits / (k.hits + k.misses) >= 0.95;
-};
+const done = (id: string) => (p: Profile) => (p.stages[id]?.stars ? 1 : 0);
 
 export const ACHIEVEMENTS: Achievement[] = [
   { id: 'start', icon: '🔦', title: 'Licht in het donker', text: 'Speel de eerste kamer uit.', goal: 1, value: done('w1-hal') },
@@ -30,12 +25,16 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'combo-75', icon: '🌋', title: 'Niet te stoppen', text: 'Typ 75 letters achter elkaar goed.', goal: 75, value: (p) => p.bestCombo },
   { id: 'perfect', icon: '💎', title: 'Foutloos', text: 'Speel een kamer uit zonder één fout.', goal: 1, value: feat('perfect') },
   { id: 'kart', icon: '🏁', title: 'Pole position', text: 'Word eerste in een snoepkartrace.', goal: 1, value: feat('kart-first'), hat: 'helm' },
-  { id: 'code', icon: '🗝️', title: 'Meesterspeurder', text: 'Kraak een codedeur in één keer.', goal: 1, value: feat('door-first-try'), hat: 'detective' },
+  { id: 'code', icon: '🗝️', title: 'Meesterspeurder', text: 'Kraak een codedeur in drie pogingen of minder.', goal: 1, value: feat('door-first-try'), hat: 'detective' },
   { id: 'nopeek', icon: '🙈', title: 'Zonder spieken', text: 'Haal een kamer met het toetsenbord uit beeld en 90% goed.', goal: 1, value: feat('no-peek'), hat: 'tovenaar' },
   { id: 'nohit', icon: '🛡️', title: 'Onkwetsbaar', text: 'Versla een baas zonder een hartje te verliezen.', goal: 1, value: feat('boss-no-hit') },
   { id: 'world1', icon: '📜', title: 'Eerste receptstuk', text: 'Versla de Kauwgomkolos.', goal: 1, value: done('w1-baas'), hat: 'kroon' },
-  { id: 'mastery', icon: '🏠', title: 'Vingers thuis', text: 'Word meester van alle zeven letters van wereld 1.', goal: 7, value: (p) => [...'asdfjkl'].filter((c) => isMastered(p, c)).length },
+  { id: 'mastery', icon: '🏠', title: 'Vingers thuis', text: 'Word meester van alle zeven letters van wereld 1.', goal: 7, value: (p) => [...'asdfjkl'].filter((c) => p.mastered.includes(c)).length },
   { id: 'stars-w1', icon: '🌟', title: 'Sterrenregen', text: 'Haal alle sterren van wereld 1.', goal: WORLD1.length * 3, value: (p) => WORLD1.reduce((n, s) => n + (p.stages[s.id]?.stars ?? 0), 0) },
+  { id: 'comeback', icon: '💪', title: 'Doorzetter', text: 'Win een kamer die eerst niet lukte.', goal: 1, value: feat('comeback') },
+  { id: 'tamer', icon: '🦁', title: 'Lettertemmer', text: 'Word meester van een letter die vaak misging.', goal: 1, value: feat('letter-tamer') },
+  { id: 'arcade', icon: '🕹️', title: 'Proeverij', text: 'Win elk spel in de Speelhal.', goal: ARCADE_GAMES.length, value: (p) => ARCADE_GAMES.filter((g) => p.stages[`arcade-${g}`]?.stars).length },
+  { id: 'breaks', icon: '🤸', title: 'Stuiterbal', text: 'Doe 5 beweegpauzes.', goal: 5, value: (p) => p.breaks },
   { id: 'days-5', icon: '📅', title: 'Vaste kracht', text: 'Speel op 5 verschillende dagen.', goal: 5, value: (p) => p.days.length },
 ];
 
