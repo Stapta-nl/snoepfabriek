@@ -36,6 +36,21 @@ pull request.
 
 ## Agents
 
-In `.claude/agents`: `game-designer` (rooms, balance, story), `dutch-editor` (all Dutch text and word
-lists), `playtester` (plays the build and looks at it), `telemetry-analyst` (play data to improvements).
-For a new world: designer, then build, then editor and playtester side by side.
+In `.claude/agents`.
+
+Advisers, who do not change the game:
+- `learning-specialist`: does it teach touch typing?
+- `movement-specialist`: hands, posture, strain and breaks
+- `motivation-coach`: do children want to come back, for the right reasons?
+- `telemetry-analyst`: play data to improvements
+
+Makers and testers:
+- `game-designer`: rooms, balance and story (designs, no code)
+- `dutch-editor`: all Dutch text and word lists
+- `playtester`: plays the build and looks at it
+
+For a new world: `game-designer` drafts, the first three advisers review the draft side by side, then build,
+then `dutch-editor` and `playtester`. For a small change, use only the agent it concerns.
+
+When advice conflicts: children's health first, then fun, then learning speed. A game nobody plays teaches
+nothing.
