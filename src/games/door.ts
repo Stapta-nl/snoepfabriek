@@ -1,5 +1,5 @@
 import { t } from '../content/nl';
-import { CLUES, knownKeys } from '../content/world1';
+import { CLUES, knownKeys } from '../content/worlds';
 import { sound } from '../core/audio';
 import { markGuess, type Mark } from '../core/riddle';
 import { h } from '../ui/dom';

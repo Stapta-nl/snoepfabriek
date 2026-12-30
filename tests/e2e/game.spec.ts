@@ -5,7 +5,8 @@ import { expect, test as base, type Page } from '@playwright/test';
 
 /** Plays the built dist/index.html, the same file that is published. */
 const URL = pathToFileURL(resolve('dist/index.html')).href;
-const ROOMS = ['w1-hal', 'w1-zuig', 'w1-siroop', 'w1-race', 'w1-deur', 'w1-baas'];
+const ROOMS = ['w1-hal', 'w1-zuig', 'w1-siroop', 'w1-race', 'w1-deur', 'w1-baas',
+  'w2-lelies', 'w2-koor', 'w2-bellen', 'w2-brouw', 'w2-lantaarn', 'w2-reiger', 'w2-baas'];
 const CLUES = ['spoor', 'spiegel', 'peddel', 'letters'];
 /** Game clock speed-up. Frames are capped at 0.1 s, so more than 6 gains nothing. */
 const FAST = 6;
@@ -21,7 +22,7 @@ const test = base.extend<{ page: Page }>({
 });
 
 /** Opens the map as a player who has finished the first `done` rooms. */
-async function openMap(page: Page, done: number): Promise<void> {
+async function openMap(page: Page, done: number, extra = {}): Promise<void> {
   await page.addInitScript(([profile, fast]) => {
     localStorage.snoepfabriek ??= JSON.stringify({ profiles: [profile] });
     const now = performance.now.bind(performance);
@@ -30,6 +31,7 @@ async function openMap(page: Page, done: number): Promise<void> {
     window.requestAnimationFrame = (f) => frame(() => f(performance.now()));
   }, [{
     id: 'test', name: 'Testje', clues: CLUES.slice(0, done),
+    ...extra,
     stages: Object.fromEntries(ROOMS.slice(0, done).map((r) => [r, { stars: 1, accuracy: 0.8, plays: 1 }])),
   }, FAST] as const);
   await page.goto(URL);
@@ -52,16 +54,63 @@ async function play(page: Page): Promise<void> {
 }
 
 for (const [i, room] of ROOMS.entries()) {
-  if (room === 'w1-deur') continue;
+  if (room === 'w1-deur' || room === 'w2-reiger') continue;
   test(`${room} can be won`, async ({ page }) => {
     await openMap(page, i);
     await page.locator('.node.here').click();
     await play(page);
     await expect(page.locator('.stars .on')).toHaveCount(3);
     await page.getByRole('button', { name: 'Naar de kaart' }).click();
-    await expect(page.locator('.node').nth(i)).toHaveClass(/done/);
+    if (room === 'w1-baas') await page.getByRole('button', { name: 'De Donkere Fabriek' }).click();
+    await expect(page.locator('.node').nth(i < 6 ? i : i - 6)).toHaveClass(/done/);
   });
 }
+
+test('the animal riddle is solved by sending away who does not fit', async ({ page }) => {
+  await openMap(page, 11);
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await page.keyboard.type('eend');
+  await expect(page.locator('.say')).toContainText('Ik heb wél veren!');
+  await page.keyboard.type('sla');
+  await expect(page.locator('.suspect.now')).toHaveCount(2);
+  await page.keyboard.type('k');
+  for (const animal of ['egel', 'slang', 'hagedis', 'kikker', 'eend', 'gans']) await page.keyboard.type(animal);
+  await page.keyboard.type('reiger');
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+});
+
+for (const [game, done] of [['splash', 6], ['hap', 6], ['kart', 6], ['boss', 13], ['bellen', 13]] as const) {
+  test(`${game} can be played without a clock`, async ({ page }) => {
+    await openMap(page, done, { timed: false });
+    await page.getByRole('button', { name: 'Speelhal' }).click();
+    await page.locator(`.cabinet.${game}`).click();
+    // Nothing happens while the player thinks.
+    await page.waitForTimeout(400);
+    const before = await page.locator('.field').innerHTML();
+    await page.waitForTimeout(1500);
+    expect((await page.locator('.field').innerHTML()).length).toBe(before.length);
+    await play(page);
+    await expect(page.locator('.stars .on')).toHaveCount(3);
+  });
+}
+
+for (const [game, done] of [['sprong', 6], ['koor', 6], ['lantaarn', 6], ['brouw', 13]] as const) {
+  test(`${game} can be played freely`, async ({ page }) => {
+    await openMap(page, done);
+    await page.getByRole('button', { name: 'Speelhal' }).click();
+    await page.locator(`.cabinet.${game}`).click();
+    await play(page);
+    await expect(page.locator('.stars .on')).toHaveCount(3);
+  });
+}
+
+test('a home-made lemonade is kept in the book', async ({ page }) => {
+  await openMap(page, 13, { brews: [{ name: 'gekke kikker', parts: ['kaas', 'ijs'] }] });
+  await page.getByRole('button', { name: 'Speurdersboek' }).click();
+  await expect(page.locator('.bottles')).toContainText('gekke kikker');
+});
 
 test('the riddle door helps after every guess until it opens', async ({ page }) => {
   await openMap(page, 4);
@@ -107,7 +156,7 @@ test('losing opens a secret passage, and later a movement break', async ({ page 
 test('free play works for a game that was found, and keeps the streak', async ({ page }) => {
   await openMap(page, 2);
   await page.getByRole('button', { name: 'Speelhal' }).click();
-  await expect(page.locator('.cabinet:disabled')).toHaveCount(2);
+  await expect(page.locator('.cabinet:disabled')).toHaveCount(8);
   await page.locator('.cabinet.hap').click();
   await play(page);
   await expect(page.locator('.stars .on')).toHaveCount(3);

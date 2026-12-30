@@ -20,6 +20,9 @@ npm run build    # makes dist/index.html
 `dist/index.html` is one self-contained file: open it in a browser, no server or internet needed.
 It needs a physical keyboard.
 
+Games with opponents can be played *Met de klok* or *Op jouw beurt*, where nothing moves until the child types.
+Stars are the same.
+
 Progress is saved in that browser only. To move to another computer: *Instellingen → Speler opslaan
 als bestand*, then *Speler inladen* on the start screen there.
 
@@ -49,7 +52,8 @@ TypeScript and Vite, with no runtime framework. `npm test` also checks that no r
 that hasn't been taught yet. `npm run e2e` lets a browser play every room (first run
 `npx playwright install chromium`).
 
-To add a room, add an entry to `src/content/world1.ts`. See [docs/design.md](docs/design.md) for the
+To add a room, add an entry to `src/content/world1.ts` or `world2.ts`; `worlds.ts` lists the worlds and which
+room opens which game in the *Speelhal*. See [docs/design.md](docs/design.md) for the
 teaching plan and story (**spoilers!**).
 
 ## Publishing

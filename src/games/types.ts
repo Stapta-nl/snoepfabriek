@@ -1,5 +1,5 @@
-import type { Stage } from '../content/world1';
-import type { Profile } from '../core/profile';
+import type { Stage } from '../content/stage';
+import type { Brew, Profile } from '../core/profile';
 
 /** What the play screen offers to a mini game. */
 export interface GameApi {
@@ -14,8 +14,12 @@ export interface GameApi {
   hit(ch: string): number;
   /** Record a mistake: the letter that was expected and the one typed. */
   miss(expected: string, typed: string): void;
-  /** Which key to light up ('' for none). */
-  expect(ch: string): void;
+  /** False when the player chose "Zonder tijd": opponents then move on key presses only. */
+  readonly timed: boolean;
+  /** Which key to light up ('' for none). `secret`: the player should remember it, so nothing lights up. */
+  expect(ch: string, secret?: boolean): void;
+  /** Keeps a home-made lemonade. */
+  keepBrew(brew: Brew): void;
   /** `detail` holds game-specific numbers for the play data. */
   finish(won: boolean, feats?: string[], detail?: Record<string, number>): void;
 }
@@ -25,6 +29,8 @@ export interface Game {
   key(ch: string): void;
   /** Called every frame with the elapsed seconds. */
   tick(dt: number): void;
+  /** Seconds to keep looking at the end before the result; 1 if not given. */
+  readonly linger?: number;
 }
 
 export const W = 1000;

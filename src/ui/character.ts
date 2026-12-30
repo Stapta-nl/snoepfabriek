@@ -1,16 +1,37 @@
 import { COLORS, type Character } from '../content/character';
 import type { Actor } from '../content/story';
+import { animalMarkup } from './animals';
 import { markup, s } from './dom';
 
 const INK = '#2a1430';
 
-const SHAPES: Record<string, string> = {
+/** Snouts and beaks need the mouth a little lower. */
+const LOW_MOUTH = ['kat', 'hond', 'konijn', 'vos', 'panda', 'pinguin', 'uil'];
+
+const CANDIES: Record<string, string> = {
   winegum: '<path class="b" d="M-40 44Q-46-44 0-46Q46-44 40 44Q0 56-40 44Z"/>',
   spekje: '<rect class="b" x="-42" y="-42" width="84" height="92" rx="24"/><path d="M-42 26Q0 40 42 26" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="10"/>',
   beer: '<circle class="b" cx="-28" cy="-38" r="15"/><circle class="b" cx="28" cy="-38" r="15"/><path class="b" d="M-40-6Q-40-46 0-46Q40-46 40-6Q48 48 0 50Q-48 48-40-6Z"/><ellipse cy="32" rx="22" ry="13" fill="#fff" fill-opacity=".3"/>',
   ster: '<path class="b" stroke-width="16" d="M0-46L14-15L46-10L22 12L29 44L0 28L-29 44L-22 12L-46-10L-14-15Z"/>',
   lolly: '<path d="M0 40V56" stroke="#fff" stroke-width="10"/><circle class="b" r="46"/><path d="M0 0a10 10 0 1 1 14 10a26 26 0 1 1 14-34a40 40 0 0 1 8 32" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="8" stroke-linecap="round"/>',
   boon: '<path class="b" d="M-34-28Q-14-56 18-42Q48-26 40 14Q32 52-4 50Q-40 46-36 18Q-28 0-36-10Q-40-20-34-28Z"/>',
+};
+
+const BODY = '<path class="b" d="M-38-4Q-40-46 0-46Q40-46 38-4Q46 50 0 50Q-46 50-38-4Z"/>';
+const patch = (d: string, fill = '#fff', opacity = 1) => `<path d="${d}" fill="${fill}" fill-opacity="${opacity}"/>`;
+const FACE = 'M0 26Q-32 26-30-4Q-28-24-14-22Q-4-22 0-12Q4-22 14-22Q28-24 30-4Q32 26 0 26Z';
+const nose = (fill = INK) => `<path d="M-5 3H5L0 9Z" fill="${fill}" stroke="${fill}" stroke-width="3" stroke-linejoin="round"/>`;
+
+const SHAPES: Record<string, string> = {
+  ...CANDIES,
+  kat: '<path d="M34 40Q66 44 58 8" fill="none" class="b tail" stroke-width="13" stroke-linecap="round"/><path class="b" d="M-39-16L-42-62L-10-42ZM39-16L42-62L10-42Z"/>' + patch('M-34-34L-36-52L-22-43ZM34-34L36-52L22-43Z', '#ffc2d1') + BODY + nose('#ff7c9c') + '<path d="M-26 8H-48M-26 14L-46 20M26 8H48M26 14L46 20" stroke="#2a1430" stroke-width="3" stroke-linecap="round"/>',
+  hond: BODY + patch(FACE, '#fff', 0.75) + '<path class="b" d="M-28-42Q-60-44-56 4Q-52 22-38 8Q-38-20-28-42ZM28-42Q60-44 56 4Q52 22 38 8Q38-20 28-42Z"/><path d="M-28-42Q-60-44-56 4Q-52 22-38 8Q-38-20-28-42ZM28-42Q60-44 56 4Q52 22 38 8Q38-20 28-42Z" fill="#2a1430" fill-opacity=".3"/>' + nose(),
+  konijn: '<path class="b" d="M-34-34Q-44-92-24-90Q-8-88-10-40ZM34-34Q44-92 24-90Q8-88 10-40Z"/>' + patch('M-28-44Q-32-80-24-80Q-16-80-17-46ZM28-44Q32-80 24-80Q16-80 17-46Z', '#ffc2d1') + BODY + patch('M0 48Q-24 48-22 34Q-14 26 0 26Q14 26 22 34Q24 48 0 48Z', '#fff', 0.6) + nose('#ff7c9c'),
+  vos: '<path class="b" d="M30 44Q74 50 62 4Q44 12 36 26Z"/>' + patch('M62 4Q70 26 60 34Q50 24 52 9Z') + '<path class="b" d="M-40-14L-46-64L-8-42ZM40-14L46-64L8-42Z"/>' + patch('M-36-36L-39-52L-24-43ZM36-36L39-52L24-43Z', INK) + BODY + patch('M-37 6Q-20 0 0 8Q20 0 37 6Q30 40 0 42Q-30 40-37 6Z') + nose(),
+  panda: '<circle cx="-30" cy="-40" r="16" fill="#2a1430"/><circle cx="30" cy="-40" r="16" fill="#2a1430"/>' + BODY + patch(FACE) + '<ellipse cx="-16" cy="-4" rx="14" ry="17" fill="#2a1430" fill-opacity=".35" transform="rotate(18 -16 -4)"/><ellipse cx="16" cy="-4" rx="14" ry="17" fill="#2a1430" fill-opacity=".35" transform="rotate(-18 16 -4)"/>' + nose(),
+  kikker: '<circle class="b" cx="-22" cy="-40" r="19"/><circle class="b" cx="22" cy="-40" r="19"/><circle cx="-22" cy="-40" r="14" fill="#fff" fill-opacity=".85"/><circle cx="22" cy="-40" r="14" fill="#fff" fill-opacity=".85"/><path class="b" d="M-48 6Q-46-38 0-38Q46-38 48 6Q50 50 0 50Q-50 50-48 6Z"/>' + patch('M0 47Q-32 47-30 30Q0 20 30 30Q32 47 0 47Z', '#fff', 0.5) + '<circle cx="-34" cy="10" r="7" fill="#ff7c9c" fill-opacity=".7"/><circle cx="34" cy="10" r="7" fill="#ff7c9c" fill-opacity=".7"/>',
+  pinguin: '<path class="b" d="M-34-2Q-62 12-54 34Q-42 30-34 18ZM34-2Q62 12 54 34Q42 30 34 18Z"/>' + BODY + patch('M0 46Q-34 46-31 10Q-33-24-14-24Q-4-24 0-14Q4-24 14-24Q33-24 31 10Q34 46 0 46Z') + '<path d="M-9 1H9L0 12Z" fill="#ff8a3d" stroke="#2a1430" stroke-width="3" stroke-linejoin="round"/>',
+  uil: '<path class="b" d="M-38-20L-42-60L-14-44ZM38-20L42-60L14-44Z"/>' + BODY + '<circle cx="-16" cy="-4" r="18" fill="#fff"/><circle cx="16" cy="-4" r="18" fill="#fff"/>' + '<path d="M-7 5H7L0 16Z" fill="#ff8a3d" stroke="#2a1430" stroke-width="3" stroke-linejoin="round"/><path d="M-18 32Q-12 40-6 32Q0 40 6 32Q12 40 18 32" fill="none" stroke="#2a1430" stroke-opacity=".5" stroke-width="4"/>',
 };
 
 const dot = (x: number) => `<ellipse cx="${x}" cy="-9" rx="6.5" ry="10" fill="${INK}"/><circle cx="${x + 2}" cy="-13" r="2.6" fill="#fff"/>`;
@@ -39,14 +60,17 @@ const HATS: Record<string, string> = {
   helm: `<path d="M-40-26Q-42-68 0-68Q42-68 40-26Z" fill="#ff4f79" ${st}/><path d="M-8-67V-27H8V-67" fill="#fff"/><path d="M-41-28H41" ${st}/>`,
   tovenaar: `<path d="M-26-42Q-6-66 6-92Q14-66 26-42Z" fill="#7450d8" ${st}/><path d="M-40-38Q0-52 40-38Q0-30-40-38Z" fill="#7450d8" ${st}/><circle cx="4" cy="-62" r="4" fill="#ffd23f"/><circle cx="-7" cy="-51" r="3" fill="#ffd23f"/>`,
   bloem: `<g ${st}><circle cx="20" cy="-56" r="8" fill="#fff"/><circle cx="34" cy="-50" r="8" fill="#fff"/><circle cx="30" cy="-36" r="8" fill="#fff"/><circle cx="16" cy="-36" r="8" fill="#fff"/><circle cx="12" cy="-48" r="8" fill="#fff"/></g><circle cx="23" cy="-45" r="7" fill="#ffd23f"/>`,
+  lelie: `<path d="M-44-40Q0-58 44-40Q0-28-44-40Z" fill="#5cc26a" ${st}/><g fill="#ff8fb3" ${st}><path d="M0-44Q-30-50-26-70Q-8-68 0-44ZM0-44Q30-50 26-70Q8-68 0-44Z"/><path d="M0-44Q-14-64 0-80Q14-64 0-44Z"/></g>`,
+  rietje: `<path d="M-20-42L-16-72H20L24-42Z" fill="#ffd23f" ${st}/><path d="M6-72L14-92L32-88" fill="none" stroke="#ff4f79" stroke-width="7"/><path d="M-22-56H25" stroke="#fff" stroke-width="6"/>`,
   kroon: `<path d="M-28-38L-32-68L-14-54L0-76L14-54L32-68L28-38Z" fill="#ffd23f" ${st}/><circle cy="-49" r="5" fill="#ff4f79"/>`,
 };
 
 /** Hero markup, centred on 0,0 and roughly 100 units high. */
 export function heroMarkup(c: Character): string {
+  const frog = c.shape === 'kikker';
   const shine = '<path d="M-24-18Q-24-32-12-34" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="6" stroke-linecap="round"/>';
   return `<g fill="${COLORS[c.color]}" class="hero-body"><ellipse cx="-18" cy="52" rx="13" ry="8" fill="${INK}"/><ellipse cx="18" cy="52" rx="13" ry="8" fill="${INK}"/>${SHAPES[c.shape]}</g>` +
-    shine + `<g transform="translate(0 6)"><g class="eyes">${EYES[c.eyes]}</g>${MOUTHS[c.mouth]}</g><g transform="translate(0 2)">${HATS[c.hat]}</g>`;
+    (frog ? '' : shine) + `<g transform="translate(0 6)"><g transform="${frog ? 'translate(0 -36) scale(1.45 1)' : ''}"><g class="eyes">${EYES[c.eyes]}</g></g><g transform="translate(0 ${LOW_MOUTH.includes(c.shape) ? 5 : 0})">${MOUTHS[c.mouth]}</g></g><g transform="translate(0 ${frog ? -13 : 2})">${HATS[c.hat]}</g>`;
 }
 
 export function heroSvg(c: Character, cls = 'hero'): SVGSVGElement {
@@ -62,12 +86,23 @@ export const KOLOS = `<path d="M-120 110Q-150 20-104-40Q-90-124 0-124Q90-124 104
 <g class="kolos-eyes"><circle cx="-36" cy="-24" r="22" fill="#fff" ${st}/><circle cx="36" cy="-24" r="22" fill="#fff" ${st}/><circle cx="-32" cy="-18" r="9" fill="${INK}"/><circle cx="32" cy="-18" r="9" fill="${INK}"/><path d="M-66-60L-18-42M66-60L18-42" stroke="${INK}" stroke-width="10" stroke-linecap="round"/></g>
 <path d="M-50 30Q0 6 50 30Q44 64 0 62Q-44 64-50 30Z" fill="${INK}"/><path d="M-34 24L-24 42L-14 20ZM14 20L24 42L34 24Z" fill="#fff"/>`;
 
+export const GORGEL = `<path d="M-122 116Q-150 60-128 10Q-150-30-108-56Q-104-104-54-98Q-28-140 16-116Q66-134 82-88Q130-76 116-28Q148 16 126 62Q140 100 118 116Q60 134 0 124Q-60 134-122 116Z" fill="#5fd6a0" ${st}/>
+<path d="M-108-56Q-104-104-54-98Q-28-140 16-116Q66-134 82-88Q130-76 116-28Q90-52 60-34Q30-62 0-38Q-30-64-62-36Q-90-54-128 10Q-150-30-108-56Z" fill="#e9fff4"/>
+<circle cx="-86" cy="66" r="13" fill="#e9fff4" fill-opacity=".7"/><circle cx="92" cy="50" r="17" fill="#e9fff4" fill-opacity=".7"/><circle cx="68" cy="92" r="9" fill="#e9fff4" fill-opacity=".7"/>
+<path d="M-126 40Q-176 20-182 64Q-164 96-120 78ZM126 40Q176 20 182 64Q164 96 120 78Z" fill="#5fd6a0" ${st}/>
+<path d="M74-104L104-176L134-168" fill="none" stroke="#ff4f79" stroke-width="16" stroke-linejoin="round"/>
+<g class="kolos-eyes"><circle cx="-38" cy="-8" r="24" fill="#fff" ${st}/><circle cx="38" cy="-8" r="24" fill="#fff" ${st}/><circle cx="-34" cy="-2" r="10" fill="${INK}"/><circle cx="34" cy="-2" r="10" fill="${INK}"/><path d="M-66-44L-20-28M66-44L20-28" stroke="${INK}" stroke-width="10" stroke-linecap="round"/></g>
+<path d="M-56 48Q0 28 56 48Q52 96 0 96Q-52 96-56 48Z" fill="${INK}"/><path d="M-26 82Q0 66 26 82Q14 95 0 95Q-14 95-26 82Z" fill="#ff7c9c"/>`;
+
 const PORTRAITS: Record<Exclude<Actor, 'hero'>, string> = {
   spekkie: `<g fill="#ffd9e6" ${st}><rect x="-38" y="-38" width="76" height="82" rx="26"/></g><path d="M-36 8H36" stroke="#fff" stroke-width="16"/><g transform="translate(0 6)"><g class="eyes">${EYES.rond}</g>${MOUTHS.lach}</g>`,
   karamel: `<path d="M-46 54Q-40 18 0 18Q40 18 46 54Z" fill="#7a3b2e" ${st}/><circle cy="-8" r="34" fill="#e0985a" ${st}/><path d="M-36-10Q-42-54 0-52Q42-54 36-10Q22-30 0-30Q-22-30-36-10Z" fill="#7a3b2e" ${st}/><circle cy="-56" r="15" fill="#7a3b2e" ${st}/><g transform="translate(0 4)"><g class="eyes">${EYES.rond}</g>${MOUTHS.lach}</g><circle cx="-15" cy="-5" r="13" fill="none" stroke="#ffd23f" stroke-width="4"/><circle cx="15" cy="-5" r="13" fill="none" stroke="#ffd23f" stroke-width="4"/>`,
   drop: `<path d="M-40 50Q-44-34 0-36Q44-34 40 50Z" fill="#4a3f5c" ${st}/><path d="M-32-24Q-28-54 0-54Q28-54 32-24Z" fill="#2273c9" ${st}/><path d="M-40-22H40" stroke="#ffd23f" stroke-width="7"/><g transform="translate(0 6)"><circle cx="-15" cy="-6" r="11" fill="#fff"/><circle cx="15" cy="-6" r="11" fill="#fff"/>${EYES.slaperig}<path d="M-8 14H8" stroke="#fff" stroke-width="4"/></g>`,
   kolos: KOLOS,
   vlek: GREY_BLOB,
+  gorgel: GORGEL,
+  reiger: animalMarkup('reiger'),
+  kikker: heroMarkup({ shape: 'kikker', color: 'appel', eyes: 'rond', mouth: 'lach', hat: 'geen' }),
   schim: `<path d="M-30 10Q-34-44 0-46Q34-44 30 10Z" fill="#1b1230"/><path d="M-42-34Q0-54 42-34Q0-24-42-34ZM-22-38Q-18-66 0-66Q18-66 22-38Z" fill="#1b1230"/><circle cx="-10" cy="-18" r="4" fill="#fff"/><circle cx="10" cy="-18" r="4" fill="#fff"/><path d="M-56 6H42L64 24V36H-60Z" fill="#8f8a94" ${st}/><circle class="wheel" cx="-32" cy="38" r="12"/><circle class="wheel" cx="38" cy="38" r="12"/>`,
 };
 

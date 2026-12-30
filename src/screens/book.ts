@@ -1,9 +1,10 @@
 import { t } from '../content/nl';
-import { CLUES } from '../content/world1';
+import { CLUES } from '../content/worlds';
 import type { Profile } from '../core/profile';
 import { show } from '../ui/app';
 import { portrait } from '../ui/character';
-import { h } from '../ui/dom';
+import { bottleMarkup } from '../ui/bottle';
+import { h, markup, s } from '../ui/dom';
 import { mapScreen } from './map';
 
 export function bookScreen(p: Profile): void {
@@ -14,6 +15,8 @@ export function bookScreen(p: Profile): void {
     h('div', { class: 'clue-grid' }, ...Object.entries(CLUES).map(([id, c]) => p.clues.includes(id)
       ? h('div', { class: 'clue' }, h('span', { class: 'clue-icon' }, c.icon), h('div', {}, h('strong', {}, c.title), h('p', {}, c.text)))
       : h('div', { class: 'clue missing' }, h('span', { class: 'clue-icon' }, '?'), h('p', {}, t.noClue)))),
+    h('h2', {}, t.brews),
+    p.brews.length ? h('div', { class: 'bottles' }, ...[...p.brews].reverse().map((b) => h('figure', {}, s('svg', { viewBox: '-60 -95 120 180', 'aria-hidden': 'true' }, markup(bottleMarkup(b.parts))), h('figcaption', {}, b.name)))) : h('p', { class: 'small' }, t.noBrews),
     h('h2', {}, t.suspects),
     h('div', { class: 'clue-grid' }, ...t.bios.map((b) =>
       h('div', { class: 'clue' }, portrait(b.who), h('div', {}, h('strong', {}, t.speakers[b.who]), h('p', {}, b.text)))))),

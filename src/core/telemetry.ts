@@ -20,6 +20,8 @@ export interface PlayRecord {
   paceStart?: number;
   /** Letters whose key still lit up at once. */
   hinted?: string;
+  /** False when played without a clock. Missing before 0.4. */
+  timed?: boolean;
   keyboardShown: boolean;
   keys: KeyStats;
   /** Median milliseconds before pressing each letter correctly. */

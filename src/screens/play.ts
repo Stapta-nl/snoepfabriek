@@ -1,11 +1,12 @@
 import { t } from '../content/nl';
 import type { Beat } from '../content/story';
-import { CLUES, knownKeys, WORLD1, type Stage } from '../content/world1';
+import type { GameKind, Stage } from '../content/stage';
+import { CLUES, knownKeys, STAGES } from '../content/worlds';
 import { unlockAchievements } from '../core/achievements';
 import { sound } from '../core/audio';
 import { levelOf } from '../core/level';
 import { PACE_START, Pacer } from '../core/pace';
-import { applyRound, HARD_LETTER, passRoom, TEMPO, type Profile } from '../core/profile';
+import { applyRound, BREWS_KEPT, HARD_LETTER, passRoom, TEMPO, type Profile } from '../core/profile';
 import { session } from '../core/session';
 import { store } from '../core/store';
 import { dayKey, streakOf } from '../core/streak';
@@ -26,10 +27,13 @@ const LOSSES_FOR_PASSAGE = 2;
 /** After a mistake, the key lights up at once this many times. */
 const HELP_TURNS = 3;
 
+/** Games with a clock, so with a pace that adapts. */
+const PACED: GameKind[] = ['splash', 'hap', 'bellen', 'kart', 'boss'];
+
 const losses = new Map<string, number>();
-const isArcade = (stage: Stage) => !WORLD1.includes(stage);
+const isArcade = (stage: Stage) => !STAGES.includes(stage);
 const known = (p: Profile, stage: Stage) =>
-  isArcade(stage) ? WORLD1.filter((s) => p.stages[s.id]).map((s) => s.newKeys).join('') : knownKeys(stage.id);
+  isArcade(stage) ? STAGES.filter((s) => p.stages[s.id]).map((s) => s.newKeys).join('') : knownKeys(stage.id);
 
 /** Runs a room: story and practice the first time, then the game and the result. */
 export function playScreen(p: Profile, stage: Stage): void {
@@ -49,7 +53,7 @@ type Outcome = Pick<PlayRecord, 'kind' | 'outcome' | 'seconds' | 'bestCombo' | '
 function record(p: Profile, stage: Stage, recorder: Recorder, o: Outcome): void {
   telemetry.add({
     player: p.id, at: new Date().toISOString(), version: __APP_VERSION__, stage: stage.id,
-    tempo: p.tempo, keyboardShown: p.showKeyboard, ...recorder.summary(), ...o, seconds: Math.round(o.seconds),
+    tempo: p.tempo, timed: p.timed, keyboardShown: p.showKeyboard, ...recorder.summary(), ...o, seconds: Math.round(o.seconds),
   });
 }
 
@@ -71,7 +75,7 @@ function practise(p: Profile, stage: Stage): void {
     const ch = drill[i]!;
     big.textContent = ch.toUpperCase();
     big.setAttribute('data-f', fingerFor(ch));
-    tip.replaceChildren(t.practise(''), h('strong', {}, t.fingers[fingerFor(ch)]), '. ', 'fj'.includes(ch) ? t.bumps : t.homeAgain);
+    tip.replaceChildren(t.practise(''), h('strong', {}, t.fingers[fingerFor(ch)]), '. ', 'fj'.includes(ch) ? t.bumps : 'asdjkl'.includes(ch) ? t.homeAgain : t.hopBack);
     keyboard.show(ch);
     [...dots.children].forEach((d, n) => d.classList.toggle('on', n < i));
   };
@@ -99,7 +103,7 @@ function practise(p: Profile, stage: Stage): void {
 function game(p: Profile, stage: Stage): void {
   const keyboard = new Keyboard(known(p, stage), p.showKeyboard);
   const recorder = new Recorder();
-  const auto = p.tempo === 'auto';
+  const auto = p.tempo === 'auto' && p.timed && PACED.includes(stage.game);
   const paceStart = p.tempo === 'auto' ? p.paces[stage.game] || PACE_START : TEMPO[p.tempo];
   const pacer = new Pacer(paceStart, auto, [...stage.newKeys].some((c) => (p.keys[c]?.hits ?? 0) < 15));
   const hinted = [...known(p, stage)].filter((c) => !hintDelay(p.attempts[c])).join('');
@@ -114,7 +118,9 @@ function game(p: Profile, stage: Stage): void {
   const instance = GAMES[stage.game]({
     stage, profile: p,
     get tempo() { return pacer.pace; },
+    timed: p.timed,
     struggle: () => pacer.struggle(),
+    keepBrew(brew) { p.brews = [...p.brews, brew].slice(-BREWS_KEPT); p.tasted = [...new Set([...p.tasted, ...brew.parts])]; },
     nextWord: stage.words.length ? wordPicker(stage.words, p.keys) : () => '',
     hit(ch) {
       hits++;
@@ -141,16 +147,16 @@ function game(p: Profile, stage: Stage): void {
       help[expected] = HELP_TURNS;
       keyboard.show(expected);
     },
-    expect(ch) {
+    expect(ch, secret) {
       if (screen.getAttribute('data-expect') === ch && !hits) return;
-      keyboard.show(ch, help[ch] ? 0 : hintDelay(p.attempts[ch]));
+      keyboard.show(secret && !help[ch] ? '' : ch, help[ch] ? 0 : hintDelay(p.attempts[ch]));
       screen.setAttribute('data-expect', ch);
     },
     finish(won, feats = [], detail = {}) {
       if (ended) return;
       ended = true;
       const accuracy = hits + misses ? hits / (hits + misses) : 1;
-      const typing = stage.words.length > 0;
+      const typing = hits > 0 && stage.game !== 'door';
       const extra = [...feats];
       if (won && typing && misses === 0) extra.push('perfect');
       if (won && typing && !p.showKeyboard && accuracy >= 0.9) extra.push('no-peek');
@@ -180,7 +186,7 @@ function game(p: Profile, stage: Stage): void {
         levelUp: levelOf(p.sweets).level > level, streak: firstToday ? { ...streakOf(p.days, today), old: bestStreak } : undefined,
       });
       // Short pause so the last move can be seen, unless the player has already left.
-      setTimeout(() => { if (screen.isConnected) { if (firstWin && stage.outro.length) story(p, stage, stage.outro, summary); else summary(); } }, 1000);
+      setTimeout(() => { if (screen.isConnected) { if (firstWin && stage.outro.length) story(p, stage, stage.outro, summary); else summary(); } }, (instance.linger ?? 1) * 1000);
     },
   });
 
@@ -248,13 +254,15 @@ function streakLine(s: NonNullable<Summary['streak']>): string {
 
 function result(p: Profile, stage: Stage, r: Summary): void {
   const won = r.stars > 0;
-  const next = WORLD1[WORLD1.indexOf(stage) + 1];
+  const next = STAGES[STAGES.indexOf(stage) + 1];
   const arcade = isArcade(stage);
   const clue = r.clue ? CLUES[r.clue] : undefined;
   const level = levelOf(p.sweets);
   const go = (label: string, run: () => void, cls = 'btn', focus = false) => h('button', { class: cls, autofocus: focus, onclick: () => withBreak(p, run) }, label);
   const retry = () => game(p, stage);
   const onward = () => (next ? playScreen(p, next) : mapScreen(p));
+  /** Everything that has been built is finished. */
+  const theEnd = won && !arcade && !next;
   const passage = !won && !arcade && !p.stages[stage.id] && (losses.get(p.id + stage.id) ?? 0) >= LOSSES_FOR_PASSAGE;
   const takePassage = () => { passRoom(p, stage.id, stage.clue); store.save(p); onward(); };
 
@@ -264,7 +272,8 @@ function result(p: Profile, stage: Stage, r: Summary): void {
 
   show(h('main', { class: 'screen result' },
     heroSvg(p.character), h('h1', {}, won ? t.won[r.stars - 1]! : t.lost),
-    won ? h('div', { class: 'stars', 'aria-label': `${r.stars} ${t.stars}` }, ...[1, 2, 3].map((n) => h('i', { class: n <= r.stars ? 'on' : '' }, '★'))) : h('p', {}, passage ? t.passageText : t.lostText),
+    won && h('div', { class: 'stars', 'aria-label': `${r.stars} ${t.stars}` }, ...[1, 2, 3].map((n) => h('i', { class: n <= r.stars ? 'on' : '' }, '★'))),
+    (!won || theEnd) && h('p', { class: 'tip' }, theEnd ? t.theEnd : passage ? t.passageText : t.lostText),
     r.typing && h('p', { class: 'numbers' }, h('b', {}, `${Math.floor(r.accuracy * 100)}%`), ` ${t.correct}`, h('b', {}, String(r.speed)), ` ${t.speed}`),
     h('div', { class: 'gains' },
       r.typing && h('span', { class: 'level' }, h('b', {}, r.levelUp ? t.levelUp(level.level) : t.sweets(r.sweets)), h('progress', { max: level.size, value: level.into, 'aria-label': t.level(level.level) })),
@@ -279,5 +288,5 @@ function result(p: Profile, stage: Stage, r: Summary): void {
       go(arcade ? t.arcade : t.toMap, () => (arcade ? arcadeScreen(p) : mapScreen(p))),
       won && !arcade && go(t.again, retry),
       passage && go(t.passage, takePassage, 'btn primary large'),
-      won && !arcade ? next && go(t.next, onward, 'btn primary large', true) : go(t.again, retry, 'btn primary large', true))));
+      theEnd ? go(t.arcade, () => arcadeScreen(p), 'btn primary large', true) : won && !arcade ? go(t.next, onward, 'btn primary large', true) : go(t.again, retry, 'btn primary large', true))));
 }

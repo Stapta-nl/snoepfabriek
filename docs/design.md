@@ -25,12 +25,12 @@ All characters are original; other games are inspiration for the feel only.
 
 ## Worlds
 
-Only world 1 is built. The rest is the plan.
+Worlds 1 and 2 are built. The rest is the plan.
 
 | World | New letters | Mystery |
 | --- | --- | --- |
 | 1 De Donkere Fabriek | f j d k s l a | Someone who can't taste any more turned the Kolos grey |
-| 2 Het Limonademoeras | g h e i r n | Drop admits he fell asleep and lost his keys |
+| 2 Het Limonademoeras | e n, i r, g h | Drop admits he fell asleep and lost his keys |
 | 3 De Chocoladevulkaan | t u o w m | Dora once sent a taster away |
 | 4 De Suikerspinwolken | b v p c z | The taster's old diary |
 | 5 Het Droplabyrint | q x y , . | The Grey Blob is made of forgotten flavours |
@@ -39,6 +39,26 @@ Only world 1 is built. The rest is the plan.
 **The thief** is Florus Grijs, once the factory's best taster, who lost his sense of taste and hoped
 the recipe would bring it back. The spoon marked F in world 1 is his. In the end the children type
 their own recipe and invent the first flavour he can taste again.
+
+## World 2: Het Limonademoeras
+
+Made after the first children finished world 1. They asked for more different games, free choice, animals,
+and play without a clock.
+
+| Room | Game | Verb | Letters | How it works |
+| --- | --- | --- | --- | --- |
+| w2-lelies | sprong | choose | e n | Hop across lily pads: each hop offers two words; longer words carry a firefly. Cannot be lost |
+| w2-koor | koor | make music | i r | Every letter is a note in a pentatonic scale; a steady rhythm adds a voice. The fourth word of each line repeats the first from memory. Cannot be lost |
+| w2-bellen | bellen | rescue | | Animals float up in bubbles; type to free them |
+| w2-brouw | brouw | create | g h | Choose ingredients, stir with giggle spells, name the lemonade; bottles are kept in the book. Cannot be lost |
+| w2-lantaarn | lantaarn | search | | Words move a lantern over a dark picture; warmer or colder until four pieces are found. Cannot be lost |
+| w2-reiger | wie | deduce | | Who took the keys? Type the animals that do not fit the clue. Cannot be lost |
+| w2-baas | boss | dodge, jump, throw | | De Grote Gorgel, three phases |
+
+- **Choice rule:** options on screen start with different letters, and the first letter picks one. One option is always suggested.
+- **Bosses act.** They move, telegraph an attack, and typing makes the hero dodge, jump or throw. The Kauwgomkolos uses the same engine.
+- **"Met de klok" or "Op jouw beurt".** One switch per player. Opponents then move on key presses instead of a clock. Same stars and clues.
+- After world 1, three of the new games open in the Speelhal straight away, with the letters known so far.
 
 ## Keeping it going
 

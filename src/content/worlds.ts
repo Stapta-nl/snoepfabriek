@@ -1,0 +1,50 @@
+import type { Clue, GameKind, Stage } from './stage';
+import { CLUES1, WORLD1 } from './world1';
+import { CLUES2, WORLD2 } from './world2';
+
+export interface World { name: string; keys: string; stages: Stage[] }
+
+/** All worlds in order. Without rooms they are shown as still being built; the letters are the teaching plan. */
+export const WORLDS: World[] = [
+  { name: 'De Donkere Fabriek', keys: 'asdfjkl', stages: WORLD1 },
+  { name: 'Het Limonademoeras', keys: 'enirgh', stages: WORLD2 },
+  { name: 'De Chocoladevulkaan', keys: 'tuowm', stages: [] },
+  { name: 'De Suikerspinwolken', keys: 'bvpcz', stages: [] },
+  { name: 'Het Droplabyrint', keys: 'qxy,.', stages: [] },
+  { name: 'De Toren van Smaken', keys: 'ABC', stages: [] },
+];
+export const STAGES: Stage[] = WORLDS.flatMap((w) => w.stages);
+export const CLUES: Record<string, Clue> = { ...CLUES1, ...CLUES2 };
+
+export const worldOf = (stage: Stage): number => WORLDS.findIndex((w) => w.stages.includes(stage));
+
+/** All letters taught up to and including a room. */
+export function knownKeys(stageId: string): string {
+  const last = STAGES.findIndex((x) => x.id === stageId);
+  return STAGES.slice(0, last + 1).map((x) => x.newKeys).join('');
+}
+
+/** Games in the Speelhal and the room that opens each. Some new ones open right after world 1. */
+export const ARCADE: { game: GameKind; room: string }[] = [
+  { game: 'splash', room: 'w1-hal' }, { game: 'hap', room: 'w1-zuig' }, { game: 'kart', room: 'w1-race' }, { game: 'boss', room: 'w1-baas' },
+  { game: 'sprong', room: 'w1-baas' }, { game: 'koor', room: 'w1-baas' }, { game: 'lantaarn', room: 'w1-baas' },
+  { game: 'bellen', room: 'w2-bellen' }, { game: 'brouw', room: 'w2-brouw' }, { game: 'wie', room: 'w2-reiger' },
+];
+export const arcadeSource = (game: GameKind): Stage => STAGES.find((x) => x.game === game)!;
+
+const ARCADE_LENGTH: Partial<Record<GameKind, number>> = { splash: 2, hap: 4, bellen: 6 };
+/** World 1 has too few letters for many short words, so loose pairs help out. */
+const FEW_LETTERS = 7;
+
+/** A free-play room: everything that can be typed with the letters known so far. */
+export function arcadeStage(game: GameKind, title: string, reached: Stage[]): Stage {
+  const letters = [...new Set(reached.map((x) => x.newKeys).join(''))];
+  const pairs = letters.length > FEW_LETTERS ? [] : letters.flatMap((a) => letters.filter((b) => b !== a).map((b) => a + b));
+  const loose = game === 'splash' || game === 'hap' ? [...letters, ...pairs] : [];
+  const real = reached.flatMap((x) => x.words).filter((w) => w.length > 1 && (/[aei]/.test(w) || game === 'splash' || game === 'hap' || game === 'kart'));
+  const words = [...new Set([...loose, ...real])].filter((w) => w.length <= (ARCADE_LENGTH[game] ?? 99));
+  // Bosses take turns once there are more of them.
+  const rooms = reached.filter((x) => x.game === game);
+  const source = rooms[Math.floor(Math.random() * rooms.length)] ?? arcadeSource(game);
+  return { ...source, id: `arcade-${game}`, title, newKeys: '', words, intro: [], outro: [], clue: undefined, pieces: undefined };
+}

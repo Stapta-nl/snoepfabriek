@@ -1,4 +1,5 @@
 import type { Backdrop } from '../content/story';
+import { markup } from './dom';
 
 /** Illustrated sets for the story scenes, 1000 x 560. The floor starts at y = 430. */
 const gear = (x: number, y: number, r: number, fill: string, back = false) =>
@@ -9,6 +10,9 @@ const pipe = (d: string, color: string) => `<path d="${d}" fill="none" stroke="$
 const candy = (x: number, y: number, c: string) => `<circle cx="${x}" cy="${y}" r="17" fill="${c}"/><circle cx="${x - 5}" cy="${y - 6}" r="4" fill="#fff" opacity=".7"/>`;
 const room = (wall: string, floor: string, edge: string) => `<path d="M0 0H1000V560H0Z" fill="${wall}"/><path d="M0 430H1000V560H0Z" fill="${floor}"/><path d="M0 430H1000" stroke="${edge}" stroke-width="10"/>`;
 const COLORS = ['#ff4f79', '#ffd23f', '#35d6b5', '#4aa8ff', '#a77bff', '#ff8a3d'];
+
+const reeds = (xs: number[], y: number) => xs.map((x, i) => `<path d="M${x} ${y}Q${x + 6} ${y - 60} ${x + 12 - i * 4} ${y - 130 - (i % 3) * 22}" stroke="#2f7a4d" stroke-width="9" fill="none" stroke-linecap="round"/><ellipse cx="${x + 12 - i * 4}" cy="${y - 130 - (i % 3) * 22}" rx="10" ry="26" fill="#8a5230"/>`).join('');
+const swamp = (sky: string, water: string, trees: string) => `<path d="M0 0H1000V560H0Z" fill="${sky}"/><path d="M0 420V250Q60 170 130 240Q190 130 290 230Q370 160 450 250Q540 150 640 235Q740 140 820 240Q900 170 1000 250V420Z" fill="${trees}"/><path class="river" d="M-200 428Q-150 412-100 428T0 428T100 428T200 428T300 428T400 428T500 428T600 428T700 428T800 428T900 428T1000 428T1100 428T1200 428V580H-200Z" fill="${water}"/>`;
 
 const SETS: Record<Backdrop, string> = {
   hal: room('#2b6a7c', '#1b4452', '#ff8fb3') +
@@ -32,6 +36,19 @@ const SETS: Record<Backdrop, string> = {
   rivier: `<path d="M0 0H1000V560H0Z" fill="#2c2350"/><path d="M0 0H1000V90L930 170L880 80L800 210L730 90L620 140L540 60L440 190L370 80L270 130L200 60L110 200L50 90L0 150Z" fill="#1b1538"/>` +
     [[90, 330], [330, 260], [640, 290], [930, 250]].map(([x, y], i) => `<path d="M${x! - 26} ${y! + 170}L${x} ${y}L${x! + 26} ${y! + 170}Z" fill="${COLORS[i + 1]}" opacity=".5"/>`).join('') +
     `<path d="M0 420Q250 396 500 420T1000 420V560H0Z" fill="#3d3168"/><path class="river" d="M-200 488Q-150 470-100 488T0 488T100 488T200 488T300 488T400 488T500 488T600 488T700 488T800 488T900 488T1000 488T1100 488T1200 488V580H-200Z" fill="#7a3b2e"/><path d="M400 500Q520 545 640 500Q600 540 520 540T400 500Z" fill="#ff8a3d"/><path d="M455 478L590 536" stroke="#ffe0b0" stroke-width="7" stroke-linecap="round"/>`,
+  steiger: swamp('#123c4a', '#1b5c5e', '#0f3038') +
+    '<circle cx="820" cy="90" r="44" fill="#ffe9a8"/>' + reeds([40, 90, 930, 975], 440) +
+    `<path d="M150 440H1000V468H150Z" fill="#a96340"/>${Array.from({ length: 11 }, (_, i) => `<path d="M${175 + i * 78} 440V468" stroke="#6b3c20" stroke-width="5"/>`).join('')}<path d="M220 468V560M480 468V560M740 468V560" stroke="#6b3c20" stroke-width="20"/><path d="M620 440V250H720" fill="none" stroke="#6b3c20" stroke-width="13"/><path d="M720 250V276" stroke="#0b1e28" stroke-width="5"/><rect x="700" y="276" width="40" height="52" rx="10" fill="#ffd23f" class="bulb"/><path d="M250 440V400H330V440M250 420H330" stroke="#6b3c20" stroke-width="9" fill="none"/>`,
+  moeras: swamp('#1f6a63', '#2f9c86', '#17524e') + '<circle cx="180" cy="100" r="52" fill="#ffe9a8" opacity=".85"/>' + reeds([30, 80, 140, 860, 920, 970], 450) +
+    [[300, 500, 70], [690, 520, 90], [500, 478, 46]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r! * 0.24}" fill="#7ed957"/><circle cx="${x! + r! * 0.4}" cy="${y! - 10}" r="12" fill="#ff8fb3"/>`).join('') +
+    [[250, 330, 14], [420, 280, 20], [610, 320, 11], [760, 250, 17]].map(([x, y, r]) => `<circle class="bulb" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#e9fff4" stroke-width="4"/>`).join(''),
+  brouwerij: room('#4c3a63', '#33264a', '#5fd6a0') + pipe('M-20 70H400V130', '#5fd6a0') + pipe('M1020 70H620V130', '#ffd23f') +
+    `<path d="M380 130H640L610 190H410Z" fill="#8fa7ab"/><path d="M370 200H650V330Q650 410 510 410T370 330Z" fill="#c9793f"/><path d="M370 236H650" stroke="#ffd9a8" stroke-width="9"/><circle cx="510" cy="310" r="38" fill="#33264a" stroke="#ffd9a8" stroke-width="8"/><path class="needle" d="M510 310L534 290" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M420 405V432M600 405V432" stroke="#8fa7ab" stroke-width="16"/>` +
+    [[60, 240], [60, 360], [740, 240], [740, 360]].map(([x, y], r) => `<path d="M${x} ${y}H${x! + 210}" stroke="#a96340" stroke-width="13"/>${[0, 1, 2, 3].map((i) => `<path d="M${x! + 14 + i * 50} ${y! - 6}V${y! - 46}L${x! + 24 + i * 50} ${y! - 58}V${y! - 74}H${x! + 34 + i * 50}V${y! - 58}L${x! + 44 + i * 50} ${y! - 46}V${y! - 6}Z" fill="${COLORS[(i + r) % 6]}"/>`).join('')}`).join(''),
 };
 
 export const backdropMarkup = (name: Backdrop) => SETS[name];
+
+/** A set behind a mini game, wider than the field, with its floor at height `floor`. */
+export const behind = (name: Backdrop, floor: number, cls = 'behind') =>
+  markup(SETS[name], { transform: `translate(-150 ${floor - 556}) scale(1.3)`, class: cls });

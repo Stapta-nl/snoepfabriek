@@ -38,7 +38,7 @@ export function wordLabel(text: string, x: number, y: number, size: number) {
   const el = s('text', { x, y, class: 'word', 'font-size': size }, typed, next, rest);
   const update = (pos: number) => {
     typed.textContent = text.slice(0, pos);
-    next.textContent = text.slice(pos, pos + 1);
+    next.textContent = text.slice(pos, pos + 1).replace(' ', '␣');
     rest.textContent = text.slice(pos + 1);
   };
   update(0);

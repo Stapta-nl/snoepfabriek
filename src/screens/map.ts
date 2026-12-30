@@ -1,14 +1,15 @@
 import { t } from '../content/nl';
-import { WORLD1, WORLDS } from '../content/world1';
+import { STAGES, worldOf, WORLDS } from '../content/worlds';
 import { levelOf } from '../core/level';
 import { exportProfile, type Profile, type Tempo } from '../core/profile';
 import { store } from '../core/store';
 import { dayKey, streakOf } from '../core/streak';
 import { telemetry } from '../core/telemetry';
 import { show } from '../ui/app';
+import { backdropMarkup } from '../ui/backdrops';
 import { heroSvg } from '../ui/character';
-import { h, modal, s } from '../ui/dom';
-import { arcadeScreen, ICONS, openGames } from './arcade';
+import { h, markup, modal, s } from '../ui/dom';
+import { arcadeScreen, clockChoice, ICONS, openGames } from './arcade';
 import { bookScreen } from './book';
 import { createScreen } from './create';
 import { homeScreen, totalStars } from './home';
@@ -63,19 +64,24 @@ function streakInfo(p: Profile): void {
   ], [{ label: t.ok, primary: true }]);
 }
 
-export function mapScreen(p: Profile): void {
-  const reached = WORLD1.findIndex((st) => !p.stages[st.id]);
-  const here = reached < 0 ? WORLD1.length - 1 : reached;
+/** Shows a world; without `world`, the one where the player is now. */
+export function mapScreen(p: Profile, world?: number): void {
+  const current = STAGES.find((st) => !p.stages[st.id]) ?? STAGES.at(-1)!;
+  const furthest = worldOf(current);
+  const shown = world ?? furthest;
+  const rooms = WORLDS[shown]!.stages;
+  // In a world that is finished, the hero waits at the last room.
+  const here = shown === furthest ? rooms.indexOf(current) : rooms.length - 1;
   const title = h('h2');
   const goal = h('p');
-  const describe = (i: number) => { title.textContent = WORLD1[i]!.title; goal.textContent = WORLD1[i]!.goal; };
+  const describe = (i: number) => { title.textContent = rooms[i]!.title; goal.textContent = rooms[i]!.goal; };
   describe(here);
-  const path = WORLD1.map(({ at }, i) => {
+  const path = rooms.map(({ at }, i) => {
     if (!i) return `M${at[0]} ${at[1]}`;
-    const from = WORLD1[i - 1]!.at, mid = (from[0] + at[0]) / 2;
+    const from = rooms[i - 1]!.at, mid = (from[0] + at[0]) / 2;
     return `C${mid} ${from[1]} ${mid} ${at[1]} ${at[0]} ${at[1]}`;
   }).join('');
-  const shards = p.stages['w1-baas']?.stars ? 1 : 0;
+  const shards = WORLDS.filter((w) => p.stages[w.stages.at(-1)?.id ?? '']?.stars).length;
   const streak = streakOf(p.days, dayKey(new Date()));
   const { level, into, size } = levelOf(p.sweets);
 
@@ -92,9 +98,9 @@ export function mapScreen(p: Profile): void {
         h('button', { class: 'btn', onclick: () => trophyScreen(p) }, t.trophies),
         h('button', { class: 'btn', onclick: () => settings(p) }, t.settings),
         h('button', { class: 'btn quiet', onclick: homeScreen }, t.switchPlayer))),
-    h('div', { class: 'land' }, factory(shards > 0 ? WORLD1.length : here),
+    h('div', { class: 'land' }, shown === 0 ? factory(p.stages[rooms.at(-1)!.id] ? rooms.length : here, rooms.length) : s('svg', { viewBox: '0 0 1000 560', preserveAspectRatio: 'xMidYMid slice', class: 'skyline', 'aria-hidden': 'true' }, markup(backdropMarkup('moeras'))),
       s('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none', class: 'route' }, s('path', { d: path }), s('path', { d: path, class: 'dash' })),
-      ...WORLD1.map((st, i) => {
+      ...rooms.map((st, i) => {
         const open = i <= here, stars = p.stages[st.id]?.stars ?? 0;
         return h('button', {
           class: `node ${st.game}${i === here ? ' here' : ''}${stars ? ' done' : ''}`, style: `left:${st.at[0]}%;top:${st.at[1]}%`,
@@ -103,15 +109,16 @@ export function mapScreen(p: Profile): void {
         }, i === here && heroSvg(p.character), h('span', { class: 'disc' }, open ? ICONS[st.game] : '🔒'),
           h('span', { class: 'node-stars' }, '★'.repeat(stars), h('i', {}, '★'.repeat(3 - stars))));
       })),
-    h('footer', { class: 'info' }, h('div', { class: 'goal' }, title, goal),
-      h('div', { class: 'worlds' }, h('span', { class: 'small' }, t.soon), h('ol', {}, ...WORLDS.map((w, i) =>
-        h('li', { class: i ? '' : 'open' }, `${i ? '🔒' : '★'} ${w.name}`)))))));
+    h('footer', { class: 'info' }, h('div', { class: 'goal' }, title, goal), clockChoice(p),
+      h('nav', { class: 'worlds', 'aria-label': t.world }, ...WORLDS.map((w, i) =>
+        h('button', { class: i === shown ? 'open' : '', disabled: i > furthest, 'aria-current': i === shown, onclick: () => mapScreen(p, i) }, `${i > furthest ? '🔒' : '★'} ${w.name}`)),
+        furthest === 1 && h('span', { class: 'small' }, t.soon)))));
 }
 
 /** Factory skyline; a window lights up for every room that has been restored. */
-function factory(lit: number): SVGSVGElement {
+function factory(lit: number, rooms: number): SVGSVGElement {
   const windows = Array.from({ length: 24 }, (_, i) => s('rect', {
-    x: 40 + i * 40 + (i % 3) * 4, y: 190 + (i * 53) % 90, width: 20, height: 28, rx: 8, class: i % WORLD1.length < lit ? 'lit' : 'dark',
+    x: 40 + i * 40 + (i % 3) * 4, y: 190 + (i * 53) % 90, width: 20, height: 28, rx: 8, class: i % rooms < lit ? 'lit' : 'dark',
   }));
   return s('svg', { viewBox: '0 0 1000 420', preserveAspectRatio: 'xMidYMax slice', class: 'skyline', 'aria-hidden': 'true' },
     s('circle', { cx: 655, cy: 66, r: 38, class: 'moon' }),
