@@ -33,7 +33,9 @@ export function boss(api: GameApi): Game {
   };
 
   function nextWord(): void {
-    word = new TypedWord(api.nextWord());
+    // Fast bursts use strong fingers only.
+    const burst = dizzy ? api.stage.burst : undefined;
+    word = new TypedWord(burst ? burst[Math.floor(Math.random() * burst.length)]! : api.nextWord());
     if (!dizzy) {
       // Angrier below half health.
       total = left = ((5 + 1.5 * word.text.length) * (hp < HP / 2 ? 0.8 : 1)) / api.tempo;
@@ -94,6 +96,7 @@ export function boss(api: GameApi): Game {
         lives--;
         life.update(lives);
         sound.hurt();
+        api.struggle();
         jolt(kolos, 'strike');
         jolt(hero, 'hurt');
         if (lives <= 0) { over = true; return api.finish(false, [], { livesLeft: 0, bossHealth: Math.round((hp / HP) * 100) }); }

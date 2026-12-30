@@ -24,7 +24,7 @@ export function kartRace(api: GameApi): Game {
   const racer = (c: Character, lane: number, fill: string, speed: number): Racer => {
     const el = s('g', {}, markup(`<g transform="translate(-4 -22) scale(.62)">${heroMarkup(c)}</g>${kart(fill)}`));
     set(el, { transform: `translate(200 ${LANE_Y[lane]})` });
-    return { at: 0, speed: speed * api.tempo, slowed: 0, el, place: 0 };
+    return { at: 0, speed, slowed: 0, el, place: 0 };
   };
   // Letters per second at normal tempo.
   const others = [racer(rivals[0]!, 0, '#ff8a3d', 1.3), racer(rivals[1]!, 1, '#4aa8ff', 1.1), racer(rivals[2]!, 3, '#35d6b5', 0.85)];
@@ -93,7 +93,7 @@ export function kartRace(api: GameApi): Game {
         r.slowed = Math.max(0, r.slowed - dt);
         // Rivals wait a little when far ahead, so the race stays exciting.
         const pace = r.at - me.at > 18 ? 0.55 : 1;
-        r.at += r.speed * dt * pace * (r.slowed ? 0.3 : 1);
+        r.at += r.speed * api.tempo * dt * pace * (r.slowed ? 0.3 : 1);
       }
       shown += (me.at - shown) * Math.min(1, dt * 6);
       racers.forEach((r, i) => {

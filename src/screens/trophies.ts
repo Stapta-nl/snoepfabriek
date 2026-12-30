@@ -1,6 +1,6 @@
 import { t } from '../content/nl';
 import { WORLDS } from '../content/world1';
-import { ACHIEVEMENTS, isMastered } from '../core/achievements';
+import { ACHIEVEMENTS } from '../core/achievements';
 import type { Profile } from '../core/profile';
 import { show } from '../ui/app';
 import { h } from '../ui/dom';
@@ -15,9 +15,11 @@ export function trophyScreen(p: Profile): void {
     h('h2', {}, t.keysTitle), h('p', {}, t.keysHelp),
     h('div', { class: 'mastery' }, ...[...WORLDS[0]!.keys].map((ch) => {
       const k = p.keys[ch] ?? { hits: 0, misses: 0 };
-      const accuracy = k.hits ? k.hits / (k.hits + k.misses) : 0;
-      return h('div', { class: 'cap', style: `--fill:${Math.round(accuracy * Math.min(1, k.hits / 30) * 100)}%` },
-        h('b', {}, ch.toUpperCase()), h('small', {}, isMastered(p, ch) ? '★' : k.hits ? `${Math.round(accuracy * 100)}%` : '–'));
+      // Recent tries say more than old ones.
+      const recent = p.attempts[ch];
+      const accuracy = recent ? (recent.split('1').length - 1) / recent.length : k.hits ? k.hits / (k.hits + k.misses) : 0;
+      return h('div', { class: 'cap', style: `--fill:${p.mastered.includes(ch) ? 100 : Math.round(accuracy * Math.min(1, k.hits / 30) * 100)}%` },
+        h('b', {}, ch.toUpperCase()), h('small', {}, p.mastered.includes(ch) ? '★' : k.hits ? `${Math.round(accuracy * 100)}%` : '–'));
     })),
     h('div', { class: 'trophies' }, ...ACHIEVEMENTS.map((a) => {
       const got = p.achievements.includes(a.id), value = got ? a.goal : Math.min(a.goal, a.value(p));

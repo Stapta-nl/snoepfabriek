@@ -105,6 +105,7 @@ export function hap(api: GameApi): Game {
           c.el.remove();
           lives--;
           sound.hurt();
+          api.struggle();
           refresh();
         }
       }

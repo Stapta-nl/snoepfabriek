@@ -43,6 +43,24 @@ export function suggested<T extends { word: TypedWord }>(targets: T[]): T | unde
   return targets.find((t) => t.word.pos > 0) ?? targets[0];
 }
 
+/** The latest attempts per letter, oldest first: "1" right, "0" wrong. */
+export type Attempts = Record<string, string>;
+export const ATTEMPTS_KEPT = 30;
+
+const share = (list: string) => list.split('1').length - 1;
+/** Judged on recent tries only, so a hard start never counts against a child for long. */
+export const masters = (list = '') => list.length >= ATTEMPTS_KEPT && share(list) >= 28;
+
+/**
+ * How long to wait before lighting up a key: at once while learning, later once the letter
+ * goes well, so that it is remembered instead of looked up.
+ */
+export function hintDelay(list = ''): number {
+  if (masters(list)) return 2500;
+  const last = list.slice(-20);
+  return last.length === 20 && share(last) >= 18 ? 1500 : 0;
+}
+
 export type KeyStats = Record<string, { hits: number; misses: number }>;
 
 export function missRate(stats: KeyStats, ch: string): number {
@@ -53,7 +71,16 @@ export function missRate(stats: KeyStats, ch: string): number {
 
 /** Endless words, leaning towards letters the player often gets wrong. */
 export function wordPicker(words: string[], stats: KeyStats, rng: () => number = Math.random): () => string {
-  const weights = words.map((w) => 1 + 5 * Math.max(...[...w].map((c) => missRate(stats, c))));
+  const letters = words.join('');
+  const times = (c: string) => letters.split(c).length - 1;
+  const average = letters.length / new Set(letters).size;
+  // Letters that are rare in the list (J, F) get extra turns, so every finger keeps practising.
+  const rarity = (w: string) => Math.max(...[...w].map((c) => Math.min(4, Math.max(1, average / times(c)))));
+  const weights = words.map((w) => {
+    // Words that lean on one finger ("kaas") come up less, also when that finger makes mistakes.
+    if (w.length > 2 && [...w].some((c) => (w.split(c).length - 1) / w.length >= 0.4)) return 0.35;
+    return rarity(w) * (1 + 5 * Math.max(...[...w].map((c) => missRate(stats, c))));
+  });
   const recent: string[] = [];
   // Tiny lists get no memory, otherwise two letters would simply alternate.
   const memory = Math.min(4, Math.floor(words.length / 3));

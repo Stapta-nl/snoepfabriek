@@ -1,6 +1,6 @@
 import type { Tempo } from '../core/profile';
 import type { Finger } from '../core/typing';
-import type { Speaker } from './world1';
+import type { Actor } from './story';
 
 /** All interface text. For another language: make a copy with the same shape. Story text is in world1.ts. */
 export const t = {
@@ -15,9 +15,28 @@ export const t = {
   book: 'Speurdersboek', trophies: 'Prijzenkast', hero: 'Mijn held', settings: 'Instellingen', play: 'Spelen',
   clues: 'Aanwijzingen', suspects: 'Wie is wie?', noClue: 'Nog niet gevonden',
   keysTitle: 'Jouw letters', keysHelp: 'Hoe voller de toets, hoe beter je hem kent. Een ster betekent: meester!',
-  tempo: 'Tempo', tempos: { rustig: 'Rustig', stoer: 'Stoer', turbo: 'Turbo' } satisfies Record<Tempo, string>,
+  tempo: 'Tempo', tempoHelp: 'Bij “Vanzelf” past de snelheid zich aan jou aan.', tempos: { auto: 'Vanzelf', rustig: 'Rustig', stoer: 'Stoer', turbo: 'Turbo' } satisfies Record<Tempo, string>,
   keyboard: 'Toetsenbord in beeld', sound: 'Geluid', on: 'Aan', off: 'Uit',
   download: 'Speler opslaan als bestand', downloadHelp: 'Zet het bestand op een andere computer en kies daar “Speler inladen”.',
+  breaksOn: 'Beweegpauzes',
+  arcade: 'Speelhal', arcadeHelp: 'Speel wat je wilt, zo vaak als je wilt. Elke keer andere woorden!', arcadeLocked: 'Vind dit spel eerst in het avontuur', surprise: 'Verras me',
+  games: { splash: 'Verfgevecht', hap: 'Snoephappen', kart: 'Snoepkart', boss: 'Kolos kietelen', door: '' },
+  level: (n: number) => `Snoepniveau ${n}`, sweets: (n: number) => `+${n} snoepjes`, levelUp: (n: number) => `Hoera! Snoepniveau ${n}!`,
+  streak: 'Dagreeks', days: (n: number) => (n === 1 ? '1 dag' : `${n} dagen`), record: (n: number) => `Record: ${n === 1 ? '1 dag' : `${n} dagen`}`,
+  spare: (n: number) => `Reservesnoepjes: ${'🍬'.repeat(n) || 'geen'}`, streakHelp: 'Eén spel per dag is genoeg. Een dag gemist? Dan redt een reservesnoepje je reeks.',
+  streakGo: (n: number) => `Dag ${n}! Je reeks is veilig voor vandaag.`, streakSaved: (n: number) => `Dag ${n}! Je reservesnoepje heeft je reeks gered.`,
+  streakNew: (best: number) => `Fijn dat je er weer bent! Dag 1 van een nieuwe reeks. Je record is ${best} dagen.`,
+  week: ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'],
+  passage: 'Geheime gang', passageText: 'Hé, een geheime gang! Ga je mee? Deze kamer kun je later nog winnen.',
+  mastered: (l: string) => `Je bent nu meester van de ${l}!`, tamed: (l: string) => `De ${l} ging eerst vaak mis. Nu bijna altijd goed!`,
+  breakTitle: 'Beweegpauze!', breakIntro: 'Even bewegen! Zorg voor genoeg ruimte.', breakGo: 'Doe mee', breakSkip: 'Nu even niet', breakDone: 'Lekker! Ga weer zitten.',
+  enough: 'Je hebt vandaag al veel gespeeld. Je reeks is veilig!', enoughStop: 'Klaar voor vandaag', enoughMore: 'Nog even spelen',
+  posture: [
+    { who: 'spekkie', text: 'Mijn schouders smelten als chocola. Die van jou ook?' },
+    { who: 'drop', text: 'Mijn voeten slapen. Staan die van jou op de grond?' },
+    { who: 'karamel', text: 'Laat je polsen zweven, als een wolk suikerspin.' },
+  ] as { who: Actor; text: string }[],
+  healthHelp: 'Doet typen pijn, of tintelen de vingers? Stop dan. Gaat het niet over, vraag het dan aan de huisarts.',
   parents: 'Voor ouders', telemetry: 'Speelgegevens downloaden',
   telemetryHelp: 'Scores, fouten en speeltijd van alle spelers op deze computer, zonder namen. Er wordt niets verstuurd: jij kiest met wie je het bestand deelt.',
   fun: 'Hoe leuk was dit?', funOptions: ['Saai', 'Oké', 'Geweldig'], thanks: 'Dank je wel!', version: 'Versie',
@@ -32,12 +51,13 @@ export const t = {
   correct: 'goed', speed: 'letters per minuut', again: 'Nog een keer', foundClue: 'Aanwijzing gevonden', newTrophy: 'Nieuwe prijs', newHat: 'Nieuw voor je held!',
   starHelp: 'Tip: bij 95% goed krijg je drie sterren. Snelheid telt niet mee.',
   power: 'SPATIE!', you: 'Jij', grey: 'Vlek', mega: 'MEGAPLONS!', dizzy: 'DUIZELIG!', boost: 'TURBO!', gum: 'KAUWGOM!',
-  doorHints: ['Dat is het niet. Lees je aanwijzingen nog eens goed.', 'Je zoekt een boot. Een hele smalle!', 'Hij leest hetzelfde van voor naar achter: K A _ A K.'],
+  doorStart: 'Weet je het niet? Raad maar! De kleuren helpen je.', doorLetters: 'Deze letters kunnen erin zitten:', doorLetter: 'Een gouden letter! Die is cadeau.',
+  doorMarks: { right: 'goede letter, goede plek', moved: 'goede letter, andere plek', wrong: 'zit er niet (vaker) in' },
   fingers: { lp: 'linkerpink', lr: 'linkerringvinger', lm: 'linkermiddelvinger', li: 'linkerwijsvinger', ri: 'rechterwijsvinger', rm: 'rechtermiddelvinger', rr: 'rechterringvinger', rp: 'rechterpink', th: 'duim' } satisfies Record<Finger, string>,
-  speakers: { spekkie: 'Spekkie', karamel: 'Dora Karamel', drop: 'Drop', kolos: 'Kauwgomkolos', briefje: 'Briefje' } satisfies Record<Speaker, string>,
+  speakers: { spekkie: 'Spekkie', karamel: 'Dora Karamel', drop: 'Drop', kolos: 'Kauwgomkolos', vlek: 'Grijze Vlek', schim: '???' } satisfies Record<Exclude<Actor, 'hero'>, string>,
   bios: [
     { who: 'karamel', text: 'Directeur. Heel streng voor snoep, heel lief voor mensen. Zij ontdekte de diefstal.' },
     { who: 'drop', text: 'Nachtwaker. Zegt dat hij wakker was. Of toch niet?' },
     { who: 'spekkie', text: 'Jouw beste maatje. Van spek, en altijd in voor avontuur.' },
-  ] as { who: Speaker; text: string }[],
+  ] as { who: 'karamel' | 'drop' | 'spekkie'; text: string }[],
 };

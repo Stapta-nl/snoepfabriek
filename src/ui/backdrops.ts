@@ -1,0 +1,37 @@
+import type { Backdrop } from '../content/story';
+
+/** Illustrated sets for the story scenes, 1000 x 560. The floor starts at y = 430. */
+const gear = (x: number, y: number, r: number, fill: string, back = false) =>
+  `<g transform="translate(${x} ${y})"><g class="gear${back ? ' back' : ''}"><circle r="${r}" fill="none" stroke="${fill}" stroke-width="${r * 0.55}"/>${Array.from({ length: 8 }, (_, i) => `<rect x="${-r * 0.17}" y="${-r * 1.5}" width="${r * 0.34}" height="${r * 0.5}" rx="3" fill="${fill}" transform="rotate(${i * 45})"/>`).join('')}</g></g>`;
+const lamp = (x: number, drop: number) =>
+  `<path d="M${x} 0V${drop}" stroke="#0b1e28" stroke-width="6"/><path class="beam" d="M${x - 26} ${drop + 30}L${x - 110} 430H${x + 110}L${x + 26} ${drop + 30}Z" fill="#ffd23f" opacity=".13"/><path d="M${x - 36} ${drop + 34}Q${x} ${drop - 26} ${x + 36} ${drop + 34}Z" fill="#ff4f79"/><circle class="bulb" cx="${x}" cy="${drop + 36}" r="10" fill="#ffe9a8"/>`;
+const pipe = (d: string, color: string) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="30"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="7"/>`;
+const candy = (x: number, y: number, c: string) => `<circle cx="${x}" cy="${y}" r="17" fill="${c}"/><circle cx="${x - 5}" cy="${y - 6}" r="4" fill="#fff" opacity=".7"/>`;
+const room = (wall: string, floor: string, edge: string) => `<path d="M0 0H1000V560H0Z" fill="${wall}"/><path d="M0 430H1000V560H0Z" fill="${floor}"/><path d="M0 430H1000" stroke="${edge}" stroke-width="10"/>`;
+const COLORS = ['#ff4f79', '#ffd23f', '#35d6b5', '#4aa8ff', '#a77bff', '#ff8a3d'];
+
+const SETS: Record<Backdrop, string> = {
+  hal: room('#2b6a7c', '#1b4452', '#ff8fb3') +
+    Array.from({ length: 10 }, (_, i) => `<path d="M${i * 110 - 30} 435L${i * 130 - 130} 560H${i * 130 - 65}L${i * 110 + 25} 435Z" fill="#225766"/>`).join('') +
+    [150, 500, 850].map((x) => `<path d="M${x - 62} 300V150Q${x} 60 ${x + 62} 150V300Z" fill="#122c38" stroke="#ffe0ea" stroke-width="9"/><path d="M${x} 105V300M${x - 62} 200H${x + 62}" stroke="#ffe0ea" stroke-width="6"/>`).join('') +
+    '<circle cx="526" cy="150" r="22" fill="#ffe9a8"/>' + lamp(325, 40) + lamp(675, 40) +
+    `<path d="M880 430L892 370H958L970 430Z" fill="#ff4f79"/><circle cx="925" cy="325" r="54" fill="#cfeef0" opacity=".35"/>${COLORS.map((c, i) => candy(897 + (i % 3) * 28, 340 + (i > 2 ? -26 : 4), c)).join('')}<path d="M890 278H960L950 262H900Z" fill="#ff4f79"/>`,
+  machine: room('#39406f', '#262b50', '#ffd23f') + pipe('M-20 90H260V190H420', '#35d6b5') + pipe('M1020 70H820V170H700', '#ff8a3d') +
+    gear(120, 270, 44, '#565f9c') + gear(208, 320, 28, '#6d77b8', true) +
+    `<path d="M400 110H720L650 210H470Z" fill="#ff8fb3"/><rect x="440" y="206" width="240" height="190" rx="26" fill="#ff4f79"/><circle cx="560" cy="290" r="52" fill="#262b50" stroke="#ffd23f" stroke-width="9"/><path class="needle" d="M560 290L592 262" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M530 390H590V432H530Z" fill="#262b50"/>` +
+    [455, 480, 640, 665].map((x, i) => `<circle class="bulb" cx="${x}" cy="372" r="8" fill="${COLORS[i + 1]}"/>`).join('') +
+    Array.from({ length: 13 }, (_, i) => candy(790 + (i % 7) * 29 + (i > 6 ? 14 : 0), 420 - Math.floor(i / 7) * 25, COLORS[i % 6]!)).join(''),
+  siroop: room('#5a2d55', '#3d1d3b', '#ff8fb3') + pipe('M-20 60H1020', '#7d4377') +
+    [140, 390, 640, 890].map((x, i) => `<path d="M${x} 60V150" stroke="#7d4377" stroke-width="22"/><rect x="${x - 82}" y="170" width="164" height="230" rx="34" fill="#8c4d84"/><path d="M${x - 82} 220Q${x - 40} ${200 + (i % 2) * 30} ${x} 220T${x + 82} 220V366Q${x + 82} 400 ${x + 48} 400H${x - 48}Q${x - 82} 400 ${x - 82} 366Z" fill="${COLORS[i]}"/><path d="M${x - 60} 200V330" stroke="#fff" stroke-opacity=".3" stroke-width="10" stroke-linecap="round"/><circle class="drip" cx="${x + 34}" cy="400" r="11" fill="${COLORS[i]}"/>`).join('') +
+    '<ellipse cx="280" cy="500" rx="150" ry="22" fill="#ff4f79" opacity=".55"/><ellipse cx="730" cy="520" rx="190" ry="24" fill="#35d6b5" opacity=".4"/>',
+  band: room('#8a4b2f', '#5c2f1e', '#ffd23f') + gear(90, 120, 52, '#a96340') + gear(205, 80, 32, '#c27a52', true) + gear(900, 140, 60, '#a96340', true) +
+    [220, 330].map((y, r) => `<rect x="-20" y="${y}" width="1040" height="26" rx="13" fill="#3a1c12"/><g class="belt-row${r ? ' back' : ''}">${Array.from({ length: 12 }, (_, i) => `<rect x="${i * 120 - 120}" y="${y - 42}" width="54" height="42" rx="9" fill="${COLORS[(i + r) % 6]}"/><path d="M${i * 120 - 93} ${y - 42}V${y}" stroke="#fff" stroke-width="7" opacity=".7"/>`).join('')}</g>`).join('') + lamp(500, 20),
+  deur: room('#37505a', '#22343c', '#8fa7ab') +
+    Array.from({ length: 28 }, (_, i) => `<rect x="${(i % 7) * 156 - (Math.floor(i / 7) % 2) * 78}" y="${Math.floor(i / 7) * 106 + 6}" width="146" height="96" rx="12" fill="#416069"/>`).join('') +
+    `<path d="M600 432V190Q720 50 840 190V432Z" fill="#8a5230" stroke="#ffd23f" stroke-width="14"/><path d="M680 150V432M760 150V432" stroke="#6b3c20" stroke-width="7"/><path d="M604 230H836M604 370H836" stroke="#ffd23f" stroke-width="11"/><rect x="668" y="266" width="104" height="70" rx="13" fill="#122c38" stroke="#ffd23f" stroke-width="6"/><text x="720" y="315" text-anchor="middle" font-size="36" fill="#35d6b5" font-family="Lilita One">?????</text>` + lamp(280, 30),
+  rivier: `<path d="M0 0H1000V560H0Z" fill="#2c2350"/><path d="M0 0H1000V90L930 170L880 80L800 210L730 90L620 140L540 60L440 190L370 80L270 130L200 60L110 200L50 90L0 150Z" fill="#1b1538"/>` +
+    [[90, 330], [330, 260], [640, 290], [930, 250]].map(([x, y], i) => `<path d="M${x! - 26} ${y! + 170}L${x} ${y}L${x! + 26} ${y! + 170}Z" fill="${COLORS[i + 1]}" opacity=".5"/>`).join('') +
+    `<path d="M0 420Q250 396 500 420T1000 420V560H0Z" fill="#3d3168"/><path class="river" d="M-200 488Q-150 470-100 488T0 488T100 488T200 488T300 488T400 488T500 488T600 488T700 488T800 488T900 488T1000 488T1100 488T1200 488V580H-200Z" fill="#7a3b2e"/><path d="M400 500Q520 545 640 500Q600 540 520 540T400 500Z" fill="#ff8a3d"/><path d="M455 478L590 536" stroke="#ffe0b0" stroke-width="7" stroke-linecap="round"/>`,
+};
+
+export const backdropMarkup = (name: Backdrop) => SETS[name];

@@ -1,34 +1,50 @@
 import { t } from '../content/nl';
+import type { Beat } from '../content/story';
 import { CLUES, knownKeys, WORLD1, type Stage } from '../content/world1';
 import { unlockAchievements } from '../core/achievements';
 import { sound } from '../core/audio';
-import { applyRound, TEMPO, type Profile } from '../core/profile';
+import { levelOf } from '../core/level';
+import { PACE_START, Pacer } from '../core/pace';
+import { applyRound, HARD_LETTER, passRoom, TEMPO, type Profile } from '../core/profile';
+import { session } from '../core/session';
 import { store } from '../core/store';
+import { dayKey, streakOf } from '../core/streak';
 import { Recorder, telemetry, type PlayRecord } from '../core/telemetry';
-import { fingerFor, starsFor, wordPicker } from '../core/typing';
+import { fingerFor, hintDelay, starsFor, wordPicker } from '../core/typing';
 import { GAMES } from '../games';
 import { show } from '../ui/app';
 import { heroSvg } from '../ui/character';
-import { dialogue } from '../ui/dialogue';
 import { h, modal } from '../ui/dom';
 import { Keyboard } from '../ui/keyboard';
+import { playScene } from '../ui/scene';
+import { arcadeScreen } from './arcade';
+import { withBreak } from './break';
 import { mapScreen } from './map';
 
-/** Runs a room: story, practising new letters, the game, and the result. */
-export function playScreen(p: Profile, stage: Stage, replay = false): void {
-  if (replay) return game(p, stage);
-  const afterStory = () => (stage.newKeys ? practise(p, stage) : game(p, stage));
-  story(p, stage.title, stage.intro, afterStory);
+/** After this many losses in a row the secret passage opens. */
+const LOSSES_FOR_PASSAGE = 2;
+/** After a mistake, the key lights up at once this many times. */
+const HELP_TURNS = 3;
+
+const losses = new Map<string, number>();
+const isArcade = (stage: Stage) => !WORLD1.includes(stage);
+const known = (p: Profile, stage: Stage) =>
+  isArcade(stage) ? WORLD1.filter((s) => p.stages[s.id]).map((s) => s.newKeys).join('') : knownKeys(stage.id);
+
+/** Runs a room: story and practice the first time, then the game and the result. */
+export function playScreen(p: Profile, stage: Stage): void {
+  if (isArcade(stage) || p.stages[stage.id]) return game(p, stage);
+  story(p, stage, stage.intro, () => (stage.newKeys ? practise(p, stage) : game(p, stage)));
 }
 
-function story(p: Profile, title: string, lines: Stage['intro'], done: () => void): void {
-  const d = dialogue(lines, done);
-  show(h('main', { class: 'screen story' }, h('h1', {}, title), heroSvg(p.character), d.el), { onKey: d.onKey });
+function story(p: Profile, stage: Stage, beats: Beat[], done: () => void): void {
+  const scene = playScene(stage.scene, beats, p.character, done);
+  show(h('main', { class: 'screen story' }, h('h1', { class: 'visually-hidden' }, stage.title), scene.el), { onKey: scene.onKey, onLeave: scene.stop });
 }
 
 const letterKey = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
 
-type Outcome = Pick<PlayRecord, 'kind' | 'outcome' | 'seconds' | 'bestCombo' | 'detail'>;
+type Outcome = Pick<PlayRecord, 'kind' | 'outcome' | 'seconds' | 'bestCombo' | 'detail'> & Partial<PlayRecord>;
 
 function record(p: Profile, stage: Stage, recorder: Recorder, o: Outcome): void {
   telemetry.add({
@@ -37,10 +53,12 @@ function record(p: Profile, stage: Stage, recorder: Recorder, o: Outcome): void 
   });
 }
 
-/** Each new letter three times in a row, then a short mix. */
+/** Each new letter three times in a row, then mixed with letters that are already known. */
 function practise(p: Profile, stage: Stage): void {
   const fresh = [...stage.newKeys];
-  const drill = [...fresh.flatMap((c) => [c, c, c]), ...(fresh.length > 1 ? [...fresh, ...fresh] : [])];
+  const all = [...knownKeys(stage.id)].filter((c) => fresh.length > 1 || !fresh.includes(c));
+  const mix = Array.from({ length: 4 }, (_, i) => [fresh[i % fresh.length]!, all[Math.floor(Math.random() * all.length)]!]).flat();
+  const drill = [...fresh.flatMap((c) => [c, c, c]), ...mix];
   const keyboard = new Keyboard(knownKeys(stage.id), true);
   const big = h('div', { class: 'bigkey' });
   const tip = h('p', { class: 'tip', 'aria-live': 'polite' });
@@ -72,26 +90,40 @@ function practise(p: Profile, stage: Stage): void {
       else game(p, stage);
     },
     onLeave() {
+      session.practised(Math.min(clock(), 120));
       record(p, stage, recorder, { kind: 'practice', outcome: i >= drill.length ? 'won' : 'quit', seconds: clock(), bestCombo: 0, detail: {} });
     },
   });
 }
 
 function game(p: Profile, stage: Stage): void {
-  const keyboard = new Keyboard(knownKeys(stage.id), p.showKeyboard);
+  const keyboard = new Keyboard(known(p, stage), p.showKeyboard);
   const recorder = new Recorder();
+  const auto = p.tempo === 'auto';
+  const paceStart = p.tempo === 'auto' ? p.paces[stage.game] || PACE_START : TEMPO[p.tempo];
+  const pacer = new Pacer(paceStart, auto, [...stage.newKeys].some((c) => (p.keys[c]?.hits ?? 0) < 15));
+  const hinted = [...known(p, stage)].filter((c) => !hintDelay(p.attempts[c])).join('');
+  const help: Record<string, number> = {};
   const comboEl = h('span', { class: 'combo' });
-  let combo = 0, bestCombo = 0, hits = 0, misses = 0, time = 0;
+  let combo = 0, bestCombo = 0, hits = 0, misses = 0, time = 0, lastKey = 0, afterMiss = true;
   let paused = false, ended = false, frame = 0, last = performance.now();
+  const paceData = () => ({ pace: Math.round(pacer.pace * 100) / 100, paceStart: Math.round(paceStart * 100) / 100, hinted });
 
   // Games ask for their first key while being created, so the screen must exist already.
   const screen = h('main', { class: 'screen play' });
   const instance = GAMES[stage.game]({
-    stage, profile: p, tempo: TEMPO[p.tempo],
+    stage, profile: p,
+    get tempo() { return pacer.pace; },
+    struggle: () => pacer.struggle(),
     nextWord: stage.words.length ? wordPicker(stage.words, p.keys) : () => '',
     hit(ch) {
       hits++;
       recorder.hit(ch, time);
+      // The first letter and the one after a mistake say nothing about speed.
+      pacer.hit(afterMiss ? Infinity : time - lastKey);
+      lastKey = time;
+      afterMiss = false;
+      if (help[ch]) help[ch]--;
       bestCombo = Math.max(bestCombo, ++combo);
       sound.hit(combo);
       comboEl.textContent = combo >= 5 ? `${t.combo} ${combo}` : '';
@@ -100,13 +132,18 @@ function game(p: Profile, stage: Stage): void {
     miss(expected, typed) {
       misses++;
       recorder.miss(expected, typed, time);
+      pacer.miss();
+      afterMiss = true;
       combo = 0;
       comboEl.textContent = '';
       sound.miss();
       keyboard.miss(typed);
+      help[expected] = HELP_TURNS;
+      keyboard.show(expected);
     },
     expect(ch) {
-      keyboard.show(ch);
+      if (screen.getAttribute('data-expect') === ch && !hits) return;
+      keyboard.show(ch, help[ch] ? 0 : hintDelay(p.attempts[ch]));
       screen.setAttribute('data-expect', ch);
     },
     finish(won, feats = [], detail = {}) {
@@ -117,21 +154,33 @@ function game(p: Profile, stage: Stage): void {
       const extra = [...feats];
       if (won && typing && misses === 0) extra.push('perfect');
       if (won && typing && !p.showKeyboard && accuracy >= 0.9) extra.push('no-peek');
-      const speed = time > 0 && typing ? Math.round((hits / time) * 60) : 0;
-      record(p, stage, recorder, { kind: 'game', outcome: won ? 'won' : 'lost', seconds: time, bestCombo, detail });
-      const now = new Date();
+      if (!won) pacer.struggle();
+      if (auto && typing) p.paces[stage.game] = pacer.pace;
+      losses.set(p.id + stage.id, won ? 0 : (losses.get(p.id + stage.id) ?? 0) + 1);
+      session.played(time);
+      record(p, stage, recorder, { kind: 'game', outcome: won ? 'won' : 'lost', seconds: time, bestCombo, detail, ...paceData() });
+
+      const today = dayKey(new Date());
+      const firstToday = !p.days.includes(today);
+      const bestStreak = streakOf(p.days, today).best;
       const firstClue = won && stage.clue && !p.clues.includes(stage.clue) ? stage.clue : undefined;
+      const firstWin = won && !p.stages[stage.id]?.stars;
+      const level = levelOf(p.sweets).level;
+      const speed = time > 0 && typing ? Math.round((hits / time) * 60) : 0;
       const stars = starsFor(won, accuracy);
-      applyRound(p, {
-        stageId: stage.id, stars, accuracy, speed, bestCombo, keys: recorder.keys, feats: extra, clue: won ? stage.clue : undefined,
-        day: `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`,
+      const mastered = applyRound(p, {
+        stageId: stage.id, stars, accuracy, speed, bestCombo, keys: recorder.keys, attempts: recorder.attempts,
+        clean: recorder.clean, feats: extra, clue: won ? stage.clue : undefined, day: today,
       });
       const fresh = unlockAchievements(p);
       store.save(p);
       if (won) sound.win(); else sound.lose();
-      const summary = () => result(p, stage, { stars, accuracy, speed, typing, clue: firstClue, fresh });
+      const summary = () => result(p, stage, {
+        stars, accuracy, speed, typing: typing && hits > 0, clue: firstClue, fresh, mastered, sweets: recorder.clean,
+        levelUp: levelOf(p.sweets).level > level, streak: firstToday ? { ...streakOf(p.days, today), old: bestStreak } : undefined,
+      });
       // Short pause so the last move can be seen, unless the player has already left.
-      setTimeout(() => { if (screen.isConnected) { if (won) story(p, stage.title, stage.outro, summary); else summary(); } }, 1000);
+      setTimeout(() => { if (screen.isConnected) { if (firstWin && stage.outro.length) story(p, stage, stage.outro, summary); else summary(); } }, 1000);
     },
   });
 
@@ -139,7 +188,7 @@ function game(p: Profile, stage: Stage): void {
   const recordQuit = () => {
     if (ended || time < 3) return;
     ended = true;
-    record(p, stage, recorder, { kind: 'game', outcome: 'quit', seconds: time, bestCombo, detail: {} });
+    record(p, stage, recorder, { kind: 'game', outcome: 'quit', seconds: time, bestCombo, detail: {}, ...paceData() });
   };
 
   const pauseGame = () => {
@@ -187,28 +236,48 @@ function game(p: Profile, stage: Stage): void {
 interface Summary {
   stars: number; accuracy: number; speed: number; typing: boolean; clue?: string;
   fresh: ReturnType<typeof unlockAchievements>;
+  mastered: string[]; sweets: number; levelUp: boolean;
+  /** Only after the first game of the day. */
+  streak?: ReturnType<typeof streakOf> & { old: number };
+}
+
+function streakLine(s: NonNullable<Summary['streak']>): string {
+  if (s.current === 1 && s.old > 1) return t.streakNew(s.old);
+  return s.saved ? t.streakSaved(s.current) : t.streakGo(s.current);
 }
 
 function result(p: Profile, stage: Stage, r: Summary): void {
   const won = r.stars > 0;
   const next = WORLD1[WORLD1.indexOf(stage) + 1];
+  const arcade = isArcade(stage);
   const clue = r.clue ? CLUES[r.clue] : undefined;
+  const level = levelOf(p.sweets);
+  const go = (label: string, run: () => void, cls = 'btn', focus = false) => h('button', { class: cls, autofocus: focus, onclick: () => withBreak(p, run) }, label);
   const retry = () => game(p, stage);
-  const proceed = () => (won && next ? playScreen(p, next) : mapScreen(p));
+  const onward = () => (next ? playScreen(p, next) : mapScreen(p));
+  const passage = !won && !arcade && !p.stages[stage.id] && (losses.get(p.id + stage.id) ?? 0) >= LOSSES_FOR_PASSAGE;
+  const takePassage = () => { passRoom(p, stage.id, stage.clue); store.save(p); onward(); };
+
   const fun = h('div', { class: 'fun' }, h('span', {}, t.fun), ...['🥱', '🙂', '🤩'].map((face, i) =>
     h('button', { 'aria-label': t.funOptions[i], title: t.funOptions[i], onclick: () => { telemetry.rate(p.id, i + 1); fun.replaceChildren(t.thanks); } }, face)));
+  const letters = r.mastered.map((ch) => (p.keys[ch]!.misses >= HARD_LETTER ? t.tamed : t.mastered)(ch.toUpperCase()));
+
   show(h('main', { class: 'screen result' },
     heroSvg(p.character), h('h1', {}, won ? t.won[r.stars - 1]! : t.lost),
-    won ? h('div', { class: 'stars', 'aria-label': `${r.stars} ${t.stars}` }, ...[1, 2, 3].map((n) => h('i', { class: n <= r.stars ? 'on' : '' }, '★'))) : h('p', {}, t.lostText),
+    won ? h('div', { class: 'stars', 'aria-label': `${r.stars} ${t.stars}` }, ...[1, 2, 3].map((n) => h('i', { class: n <= r.stars ? 'on' : '' }, '★'))) : h('p', {}, passage ? t.passageText : t.lostText),
     r.typing && h('p', { class: 'numbers' }, h('b', {}, `${Math.floor(r.accuracy * 100)}%`), ` ${t.correct}`, h('b', {}, String(r.speed)), ` ${t.speed}`),
-    won && r.stars < 3 && h('p', { class: 'small' }, t.starHelp),
+    h('div', { class: 'gains' },
+      r.typing && h('span', { class: 'level' }, h('b', {}, r.levelUp ? t.levelUp(level.level) : t.sweets(r.sweets)), h('progress', { max: level.size, value: level.into, 'aria-label': t.level(level.level) })),
+      r.streak && h('span', { class: 'streak-line' }, `🔥 ${streakLine(r.streak)}`),
+      ...letters.map((line) => h('span', { class: 'streak-line' }, `👑 ${line}`))),
     h('div', { class: 'finds' },
       clue && h('div', { class: 'clue' }, h('span', { class: 'clue-icon' }, clue.icon), h('div', {}, h('small', {}, t.foundClue), h('strong', {}, clue.title), h('p', {}, clue.text))),
       ...r.fresh.map((a) => h('div', { class: 'trophy got' }, h('span', { class: 'clue-icon' }, a.icon),
         h('div', {}, h('small', {}, t.newTrophy), h('strong', {}, a.title), h('p', {}, a.hat ? t.newHat : a.text))))),
     fun,
     h('div', { class: 'row' },
-      h('button', { class: 'btn', onclick: () => mapScreen(p) }, t.toMap),
-      won && h('button', { class: 'btn', onclick: retry }, t.again),
-      (!won || next) && h('button', { class: 'btn primary large', autofocus: true, onclick: won ? proceed : retry }, won ? t.next : t.again))));
+      go(arcade ? t.arcade : t.toMap, () => (arcade ? arcadeScreen(p) : mapScreen(p))),
+      won && !arcade && go(t.again, retry),
+      passage && go(t.passage, takePassage, 'btn primary large'),
+      won && !arcade ? next && go(t.next, onward, 'btn primary large', true) : go(t.again, retry, 'btn primary large', true))));
 }

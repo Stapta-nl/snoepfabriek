@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest';
 import { DEFAULT_CHARACTER } from '../src/content/character';
 import { unlockAchievements } from '../src/core/achievements';
-import { applyRound, exportProfile, importProfile, newProfile, type RoundResult } from '../src/core/profile';
-import { chooseTarget, starsFor, TypedWord, wordPicker } from '../src/core/typing';
+import { applyRound, exportProfile, importProfile, newProfile, parseProfile, passRoom, type RoundResult } from '../src/core/profile';
+import { markGuess } from '../src/core/riddle';
+import { chooseTarget, hintDelay, starsFor, TypedWord, wordPicker } from '../src/core/typing';
 
 const round = (over: Partial<RoundResult> = {}): RoundResult => ({
-  stageId: 'w1-hal', stars: 2, accuracy: 0.9, speed: 40, bestCombo: 8, keys: { f: { hits: 9, misses: 1 } }, feats: [], day: '2026-1-1', ...over,
+  stageId: 'w1-hal', stars: 2, accuracy: 0.9, speed: 40, bestCombo: 8, keys: { f: { hits: 9, misses: 1 } }, attempts: {}, clean: 9, feats: [], day: '2026-1-1', ...over,
 });
 
 test('a word only advances on the right letter', () => {
@@ -66,7 +67,41 @@ test('import rejects other files and cleans up odd values', () => {
     id: 'x', name: 'A'.repeat(99), character: { shape: '<script>', color: 'munt' }, tempo: 'constructor', stages: { a: { stars: 99 } }, keys: { f: { hits: 'x', misses: -4 } } } }))!;
   expect(p.name).toHaveLength(14);
   expect(p.character).toEqual({ ...DEFAULT_CHARACTER, color: 'munt' });
-  expect(p.tempo).toBe('rustig');
+  expect(p.tempo).toBe('auto');
   expect(p.stages.a!.stars).toBe(3);
   expect(p.keys.f).toEqual({ hits: 0, misses: 0 });
+});
+
+test('saves from before 0.3 keep their progress and get the automatic pace', () => {
+  const p = parseProfile({ id: 'x', name: 'Oud', tempo: 'stoer', stages: { 'w1-hal': { stars: 3, accuracy: 1, plays: 2 } },
+    keys: { f: { hits: 60, misses: 1 }, j: { hits: 60, misses: 30 } } })!;
+  expect(p).toMatchObject({ tempo: 'auto', paces: { kart: 1 }, sweets: 120, mastered: ['f'], stages: { 'w1-hal': { stars: 3 } } });
+  expect(parseProfile({ ...p, tempo: 'stoer' })!.tempo).toBe('stoer');
+});
+
+test('mastery looks at recent tries, is never lost, and rewards hard letters', () => {
+  const p = newProfile('Test', DEFAULT_CHARACTER);
+  applyRound(p, round({ keys: { k: { hits: 5, misses: 40 } }, attempts: { k: '0'.repeat(40) } }));
+  expect(applyRound(p, round({ attempts: { k: '1'.repeat(30) } }))).toEqual(['k']);
+  expect(p.feats).toContain('letter-tamer');
+  applyRound(p, round({ attempts: { k: '0'.repeat(30) } }));
+  expect(p.mastered).toEqual(['k']);
+  expect([hintDelay(''), hintDelay('1'.repeat(20)), hintDelay('1'.repeat(30))]).toEqual([0, 1500, 2500]);
+});
+
+test('a passed room is open but not won, and winning it later is a comeback', () => {
+  const p = newProfile('Test', DEFAULT_CHARACTER);
+  applyRound(p, round({ stars: 0 }));
+  passRoom(p, 'w1-hal', 'spoor');
+  expect(unlockAchievements(p)).toEqual([]);
+  expect(p.clues).toEqual(['spoor']);
+  applyRound(p, round());
+  expect(p.feats).toContain('comeback');
+  expect(p.stages['w1-hal']!.stars).toBe(2);
+});
+
+test('riddle marks handle double letters', () => {
+  expect(markGuess('kaaak', 'kajak')).toEqual(['right', 'right', 'wrong', 'right', 'right']);
+  expect(markGuess('jakka', 'kajak')).toEqual(['moved', 'right', 'moved', 'moved', 'moved']);
+  expect(markGuess('kkkkk', 'kajak')).toEqual(['right', 'wrong', 'wrong', 'wrong', 'right']);
 });

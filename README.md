@@ -23,6 +23,13 @@ It needs a physical keyboard.
 Progress is saved in that browser only. To move to another computer: *Instellingen → Speler opslaan
 als bestand*, then *Speler inladen* on the start screen there.
 
+## Healthy playing
+
+The game suggests a short movement break every six minutes or so, and stopping after about twenty minutes.
+Feet on the floor or on a box, shoulders loose, wrists straight. If typing hurts or fingers tingle, stop, and
+ask a doctor if it doesn't go away. The game can't see fingers or eyes: watch whether the index fingers go back
+to F and J.
+
 ## Play data
 
 *Instellingen → Voor ouders → Speelgegevens downloaden* saves scores, mistakes, play time and ratings of

@@ -1,5 +1,5 @@
 import { COLORS, type Character } from '../content/character';
-import type { Speaker } from '../content/world1';
+import type { Actor } from '../content/story';
 import { markup, s } from './dom';
 
 const INK = '#2a1430';
@@ -46,7 +46,7 @@ const HATS: Record<string, string> = {
 export function heroMarkup(c: Character): string {
   const shine = '<path d="M-24-18Q-24-32-12-34" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="6" stroke-linecap="round"/>';
   return `<g fill="${COLORS[c.color]}" class="hero-body"><ellipse cx="-18" cy="52" rx="13" ry="8" fill="${INK}"/><ellipse cx="18" cy="52" rx="13" ry="8" fill="${INK}"/>${SHAPES[c.shape]}</g>` +
-    shine + `<g transform="translate(0 6)">${EYES[c.eyes]}${MOUTHS[c.mouth]}</g><g transform="translate(0 2)">${HATS[c.hat]}</g>`;
+    shine + `<g transform="translate(0 6)"><g class="eyes">${EYES[c.eyes]}</g>${MOUTHS[c.mouth]}</g><g transform="translate(0 2)">${HATS[c.hat]}</g>`;
 }
 
 export function heroSvg(c: Character, cls = 'hero'): SVGSVGElement {
@@ -62,14 +62,23 @@ export const KOLOS = `<path d="M-120 110Q-150 20-104-40Q-90-124 0-124Q90-124 104
 <g class="kolos-eyes"><circle cx="-36" cy="-24" r="22" fill="#fff" ${st}/><circle cx="36" cy="-24" r="22" fill="#fff" ${st}/><circle cx="-32" cy="-18" r="9" fill="${INK}"/><circle cx="32" cy="-18" r="9" fill="${INK}"/><path d="M-66-60L-18-42M66-60L18-42" stroke="${INK}" stroke-width="10" stroke-linecap="round"/></g>
 <path d="M-50 30Q0 6 50 30Q44 64 0 62Q-44 64-50 30Z" fill="${INK}"/><path d="M-34 24L-24 42L-14 20ZM14 20L24 42L34 24Z" fill="#fff"/>`;
 
-const PORTRAITS: Record<Speaker, string> = {
-  spekkie: `<g fill="#ffd9e6" ${st}><rect x="-38" y="-38" width="76" height="82" rx="26"/></g><path d="M-36 8H36" stroke="#fff" stroke-width="16"/><g transform="translate(0 6)">${EYES.rond}${MOUTHS.lach}</g>`,
-  karamel: `<path d="M-46 54Q-40 18 0 18Q40 18 46 54Z" fill="#7a3b2e" ${st}/><circle cy="-8" r="34" fill="#e0985a" ${st}/><path d="M-36-10Q-42-54 0-52Q42-54 36-10Q22-30 0-30Q-22-30-36-10Z" fill="#7a3b2e" ${st}/><circle cy="-56" r="15" fill="#7a3b2e" ${st}/><g transform="translate(0 4)">${EYES.rond}${MOUTHS.lach}</g><circle cx="-15" cy="-5" r="13" fill="none" stroke="#ffd23f" stroke-width="4"/><circle cx="15" cy="-5" r="13" fill="none" stroke="#ffd23f" stroke-width="4"/>`,
+const PORTRAITS: Record<Exclude<Actor, 'hero'>, string> = {
+  spekkie: `<g fill="#ffd9e6" ${st}><rect x="-38" y="-38" width="76" height="82" rx="26"/></g><path d="M-36 8H36" stroke="#fff" stroke-width="16"/><g transform="translate(0 6)"><g class="eyes">${EYES.rond}</g>${MOUTHS.lach}</g>`,
+  karamel: `<path d="M-46 54Q-40 18 0 18Q40 18 46 54Z" fill="#7a3b2e" ${st}/><circle cy="-8" r="34" fill="#e0985a" ${st}/><path d="M-36-10Q-42-54 0-52Q42-54 36-10Q22-30 0-30Q-22-30-36-10Z" fill="#7a3b2e" ${st}/><circle cy="-56" r="15" fill="#7a3b2e" ${st}/><g transform="translate(0 4)"><g class="eyes">${EYES.rond}</g>${MOUTHS.lach}</g><circle cx="-15" cy="-5" r="13" fill="none" stroke="#ffd23f" stroke-width="4"/><circle cx="15" cy="-5" r="13" fill="none" stroke="#ffd23f" stroke-width="4"/>`,
   drop: `<path d="M-40 50Q-44-34 0-36Q44-34 40 50Z" fill="#4a3f5c" ${st}/><path d="M-32-24Q-28-54 0-54Q28-54 32-24Z" fill="#2273c9" ${st}/><path d="M-40-22H40" stroke="#ffd23f" stroke-width="7"/><g transform="translate(0 6)"><circle cx="-15" cy="-6" r="11" fill="#fff"/><circle cx="15" cy="-6" r="11" fill="#fff"/>${EYES.slaperig}<path d="M-8 14H8" stroke="#fff" stroke-width="4"/></g>`,
-  kolos: `<g transform="scale(.36)">${KOLOS}</g>`,
-  briefje: `<path d="M-34-44H34V48H-34Z" fill="#fff6dc" ${st}/>`,
+  kolos: KOLOS,
+  vlek: GREY_BLOB,
+  schim: `<path d="M-30 10Q-34-44 0-46Q34-44 30 10Z" fill="#1b1230"/><path d="M-42-34Q0-54 42-34Q0-24-42-34ZM-22-38Q-18-66 0-66Q18-66 22-38Z" fill="#1b1230"/><circle cx="-10" cy="-18" r="4" fill="#fff"/><circle cx="10" cy="-18" r="4" fill="#fff"/><path d="M-56 6H42L64 24V36H-60Z" fill="#8f8a94" ${st}/><circle class="wheel" cx="-32" cy="38" r="12"/><circle class="wheel" cx="38" cy="38" r="12"/>`,
 };
 
-export function portrait(who: Speaker): SVGSVGElement {
+export const actorMarkup = (who: Actor, hero: Character) => (who === 'hero' ? heroMarkup(hero) : PORTRAITS[who]);
+
+/** The hero with arms, for showing movements. Shoulders are the turning points. */
+export function moverMarkup(body: string, color: string): string {
+  const arm = (side: 1 | -1) => `<g transform="translate(${side * 34} 2) scale(${side} 1)"><g class="arm"><path d="M0 0L34 26" stroke="${INK}" stroke-width="20" stroke-linecap="round"/><path d="M0 0L34 26" stroke="${color}" stroke-width="12" stroke-linecap="round"/></g></g>`;
+  return arm(-1) + arm(1) + body;
+}
+
+export function portrait(who: 'karamel' | 'drop' | 'spekkie'): SVGSVGElement {
   return s('svg', { viewBox: '-64 -74 128 132', class: 'portrait', 'aria-hidden': 'true' }, markup(PORTRAITS[who]));
 }

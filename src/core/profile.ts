@@ -1,8 +1,10 @@
 import { CHARACTER_OPTIONS, DEFAULT_CHARACTER, type Character } from '../content/character';
-import type { KeyStats } from './typing';
+import { ATTEMPTS_KEPT, masters, type Attempts, type KeyStats } from './typing';
 
-export type Tempo = 'rustig' | 'stoer' | 'turbo';
-export const TEMPO: Record<Tempo, number> = { rustig: 0.6, stoer: 1, turbo: 1.6 };
+export type FixedTempo = 'rustig' | 'stoer' | 'turbo';
+/** "auto" follows the child, see pace.ts. */
+export type Tempo = 'auto' | FixedTempo;
+export const TEMPO: Record<FixedTempo, number> = { rustig: 0.6, stoer: 1, turbo: 1.6 };
 
 export interface StageRecord { stars: number; accuracy: number; plays: number }
 
@@ -11,13 +13,26 @@ export interface Profile {
   name: string;
   character: Character;
   tempo: Tempo;
+  /** Last automatic pace per mini game. */
+  paces: Record<string, number>;
   showKeyboard: boolean;
+  breaksOn: boolean;
+  /** Movement breaks finished. */
+  breaks: number;
   updatedAt: string;
   stages: Record<string, StageRecord>;
   clues: string[];
   /** One-off feats, e.g. "kart-first"; achievements are derived from these. */
   feats: string[];
   keys: KeyStats;
+  attempts: Attempts;
+  /** Letters once mastered; never taken away. */
+  mastered: string[];
+  sweets: number;
+  /** Rooms that were ever lost, for the comeback prize. */
+  lost: string[];
+  /** Breaks per day, to suggest stopping in time: [day, breaks]. */
+  breaksToday: [string, number];
   bestCombo: number;
   bestSpeed: number;
   days: string[];
@@ -29,9 +44,9 @@ export const NAME_MAX = 14;
 export function newProfile(name: string, character: Character): Profile {
   return {
     id: `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
-    name: name.trim().slice(0, NAME_MAX), character, tempo: 'rustig', showKeyboard: true,
+    name: name.trim().slice(0, NAME_MAX), character, tempo: 'auto', paces: {}, showKeyboard: true, breaksOn: true, breaks: 0,
     updatedAt: new Date().toISOString(), stages: {}, clues: [], feats: [], keys: {},
-    bestCombo: 0, bestSpeed: 0, days: [], achievements: [],
+    attempts: {}, mastered: [], sweets: 0, lost: [], breaksToday: ['', 0], bestCombo: 0, bestSpeed: 0, days: [], achievements: [],
   };
 }
 
@@ -60,13 +75,29 @@ export function parseProfile(raw: unknown): Profile | null {
   for (const [ch, s] of Object.entries(isObj(raw.keys) ? raw.keys : {})) {
     if (isObj(s) && ch.length === 1) keys[ch] = { hits: count(s.hits), misses: count(s.misses) };
   }
+  const attempts: Attempts = {};
+  for (const [ch, list] of Object.entries(isObj(raw.attempts) ? raw.attempts : {})) {
+    if (ch.length === 1 && typeof list === 'string' && /^[01]*$/.test(list)) attempts[ch] = list.slice(-ATTEMPTS_KEPT);
+  }
+  const hits = Object.values(keys).reduce((n, k) => n + k.hits, 0);
+  // Older saves only have lifetime totals.
+  const mastered = Array.isArray(raw.mastered) ? strings(raw.mastered)
+    : Object.entries(keys).filter(([, k]) => k.hits >= 30 && k.hits / (k.hits + k.misses) >= 0.95).map(([ch]) => ch);
+  const paces: Profile['paces'] = {};
+  for (const [game, pace] of Object.entries(isObj(raw.paces) ? raw.paces : {})) paces[game] = count(pace, 10);
+  const tempo = typeof raw.tempo === 'string' && (raw.tempo === 'auto' || Object.hasOwn(TEMPO, raw.tempo)) ? (raw.tempo as Tempo) : 'auto';
+  // Saves from before the automatic pace: switch over, starting from the tempo that was chosen.
+  const old = !isObj(raw.paces) && tempo !== 'auto';
+  if (old) for (const game of ['splash', 'hap', 'kart', 'boss']) paces[game] = TEMPO[tempo];
   const date = typeof raw.updatedAt === 'string' && !Number.isNaN(Date.parse(raw.updatedAt));
   return {
     id: raw.id, name: raw.name.trim().slice(0, NAME_MAX), character,
-    tempo: typeof raw.tempo === 'string' && Object.hasOwn(TEMPO, raw.tempo) ? (raw.tempo as Tempo) : 'rustig',
-    showKeyboard: raw.showKeyboard !== false,
+    tempo: old ? 'auto' : tempo, paces,
+    showKeyboard: raw.showKeyboard !== false, breaksOn: raw.breaksOn !== false, breaks: count(raw.breaks),
     updatedAt: date ? (raw.updatedAt as string) : new Date(0).toISOString(),
     stages, clues: strings(raw.clues), feats: strings(raw.feats), keys,
+    attempts, mastered, sweets: typeof raw.sweets === 'number' ? count(raw.sweets) : hits, lost: strings(raw.lost),
+    breaksToday: Array.isArray(raw.breaksToday) && typeof raw.breaksToday[0] === 'string' ? [raw.breaksToday[0], count(raw.breaksToday[1])] : ['', 0],
     bestCombo: count(raw.bestCombo), bestSpeed: count(raw.bestSpeed),
     days: strings(raw.days), achievements: strings(raw.achievements),
   };
@@ -87,6 +118,9 @@ export function importProfile(text: string): Profile | null {
   }
 }
 
+/** This many mistakes make a letter a hard one. */
+export const HARD_LETTER = 8;
+
 export interface RoundResult {
   stageId: string;
   stars: number;
@@ -94,21 +128,34 @@ export interface RoundResult {
   speed: number;
   bestCombo: number;
   keys: KeyStats;
+  attempts: Attempts;
+  clean: number;
   feats: string[];
   clue?: string;
   day: string;
 }
 
-/** Adds one finished round to the profile. Best scores never go down. */
-export function applyRound(p: Profile, r: RoundResult): void {
+/** Adds one finished round to the profile and returns newly mastered letters. Best scores never go down. */
+export function applyRound(p: Profile, r: RoundResult): string[] {
   for (const [ch, s] of Object.entries(r.keys)) {
     const total = (p.keys[ch] ??= { hits: 0, misses: 0 });
     total.hits += s.hits;
     total.misses += s.misses;
   }
+  for (const [ch, list] of Object.entries(r.attempts)) p.attempts[ch] = ((p.attempts[ch] ?? '') + list).slice(-ATTEMPTS_KEPT);
+  const fresh = Object.keys(r.attempts).filter((ch) => !p.mastered.includes(ch) && masters(p.attempts[ch]));
+  p.mastered.push(...fresh);
+  const feats = [...r.feats];
+  if (fresh.some((ch) => p.keys[ch]!.misses >= HARD_LETTER)) feats.push('letter-tamer');
+  p.sweets += r.clean;
   p.bestCombo = Math.max(p.bestCombo, r.bestCombo);
   if (!p.days.includes(r.day)) p.days.push(r.day);
-  if (r.stars === 0) return;
+  if (r.stars === 0) {
+    if (!p.lost.includes(r.stageId)) p.lost.push(r.stageId);
+    p.feats = [...new Set([...p.feats, ...feats])];
+    return fresh;
+  }
+  if (p.lost.includes(r.stageId)) feats.push('comeback');
   const old = p.stages[r.stageId];
   p.stages[r.stageId] = {
     stars: Math.max(old?.stars ?? 0, r.stars),
@@ -116,6 +163,13 @@ export function applyRound(p: Profile, r: RoundResult): void {
     plays: (old?.plays ?? 0) + 1,
   };
   p.bestSpeed = Math.max(p.bestSpeed, r.speed);
-  p.feats = [...new Set([...p.feats, ...r.feats])];
+  p.feats = [...new Set([...p.feats, ...feats])];
   if (r.clue && !p.clues.includes(r.clue)) p.clues.push(r.clue);
+  return fresh;
+}
+
+/** Opens a room without winning it, so that nobody gets stuck. */
+export function passRoom(p: Profile, stageId: string, clue?: string): void {
+  p.stages[stageId] ??= { stars: 0, accuracy: 0, plays: 0 };
+  if (clue && !p.clues.includes(clue)) p.clues.push(clue);
 }
