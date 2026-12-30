@@ -4,6 +4,7 @@ import { FIRST_NAMES, INGREDIENTS, LAST_NAMES, SPELLS } from '../src/content/bre
 import { CHARACTER_OPTIONS } from '../src/content/character';
 import { MAX_LINE } from '../src/content/story';
 import { ARCADE, arcadeStage, CLUES, knownKeys, STAGES, WORLDS } from '../src/content/worlds';
+import { DOES, FILLINGS, HORN, MORE_FILLINGS, RIBBONS, WHERE, WHO } from '../src/content/volcano';
 import { ACHIEVEMENTS } from '../src/core/achievements';
 import { mix } from '../src/ui/bottle';
 import { heroMarkup } from '../src/ui/character';
@@ -13,9 +14,12 @@ const onlyKnown = (words: string[], room: string) => {
 };
 
 test('every room only uses letters that were already taught', () => {
-  for (const stage of STAGES) onlyKnown([...stage.words, ...(stage.boss?.burst ?? []), stage.password ?? ''], stage.id);
+  for (const stage of STAGES) onlyKnown([...stage.words, ...(stage.boss?.burst ?? []), ...(stage.boss?.shields ?? []), stage.password ?? ''], stage.id);
   onlyKnown([...Object.keys(INGREDIENTS), ...SPELLS, ...FIRST_NAMES, ...LAST_NAMES], 'w2-brouw');
   onlyKnown(ANIMALS, 'w2-reiger');
+  onlyKnown([HORN], 'w3-trein');
+  onlyKnown([...Object.keys(FILLINGS), ...MORE_FILLINGS, ...RIBBONS], 'w3-bonbon');
+  onlyKnown([...Object.keys(WHO), ...Object.keys(DOES), ...Object.keys(WHERE)], 'w3-theater');
 });
 
 test('every world teaches exactly the letters it promises', () => {
@@ -29,6 +33,17 @@ test('references exist and ids are unique', () => {
   expect(new Set(STAGES.map((x) => x.id)).size).toBe(STAGES.length);
   expect(new Set(ACHIEVEMENTS.map((x) => x.id)).size).toBe(ACHIEVEMENTS.length);
   for (const stage of STAGES) expect(new Set(stage.words).size, stage.id).toBe(stage.words.length);
+});
+
+test('the answer to a riddle is not given away in an earlier room', () => {
+  for (const stage of STAGES) if (stage.password) {
+    for (const x of STAGES.slice(0, STAGES.indexOf(stage))) expect(x.words, x.id).not.toContain(stage.password);
+  }
+  expect(Object.keys(FILLINGS)).not.toContain('honing');
+});
+
+test('free play knows words with only an O or U', () => {
+  expect(arcadeStage('sprong', '', STAGES).words).toEqual(expect.arrayContaining(['mol', 'hut']));
 });
 
 test('every character option can be drawn', () => {
@@ -49,7 +64,7 @@ test('free play offers variety with known letters only', () => {
     const from = STAGES.findIndex((x) => x.id === room) + 1;
     for (const count of [from, STAGES.length]) {
       const { words } = arcadeStage(game, '', STAGES.slice(0, count));
-      if (game !== 'brouw' && game !== 'wie') expect(words.length, game).toBeGreaterThanOrEqual(4);
+      if (game !== 'brouw' && game !== 'wie' && game !== 'theater') expect(words.length, game).toBeGreaterThanOrEqual(4);
       onlyKnown(words, STAGES[count - 1]!.id);
       expect(words).not.toContain('kajak');
     }

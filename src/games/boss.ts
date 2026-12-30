@@ -3,7 +3,7 @@ import type { Attack } from '../content/stage';
 import { sound } from '../core/audio';
 import { TypedWord } from '../core/typing';
 import { behind } from '../ui/backdrops';
-import { GORGEL, heroMarkup, KOLOS } from '../ui/character';
+import { DRAAK, GORGEL, heroMarkup, KOLOS } from '../ui/character';
 import { markup, s, set, wordLabel } from '../ui/dom';
 import { Choices, differentWords, type Option } from './choices';
 import { floatText, hearts, jolt, moveTo, pick } from './fx';
@@ -15,7 +15,9 @@ const THROWS = 2, ROUNDS = 3;
 /** Dizziness ends after a number of letters instead of a time, because racing brings mistakes and tense hands. */
 const DIZZY_LETTERS = 12;
 /** Without a clock: this many mistakes in one escape and the attack lands, but costs no heart. */
-const SLIPS = 4;
+const SLIPS = 4, SHIELD_SLIPS = 6;
+/** Seconds to breathe out while the fire hits the finished shield. */
+const REST = 1.5;
 const PADS = [100, 262, 424], PAD_Y = 340;
 const PLACES = [[650, 235], [785, 205], [865, 245], [715, 215]] as const;
 
@@ -24,7 +26,7 @@ interface Spot extends Option { pad: number }
 /** The boss moves about and shows what he is going to do; every word is a dodge, a jump or a throw. */
 export function boss(api: GameApi): Game {
   const fight = api.stage.boss!;
-  const look = markup(fight.who === 'gorgel' ? GORGEL : KOLOS);
+  const look = markup({ gorgel: GORGEL, kolos: KOLOS, draak: DRAAK }[fight.who]);
   // The animated groups carry no transform of their own, because an animation would replace it.
   const body = s('g', {}, s('g', { transform: 'scale(.82)' }, look));
   const bossBox = s('g', { class: 'hopper slow' }, body);
@@ -33,6 +35,7 @@ export function boss(api: GameApi): Game {
   const heroBox = s('g', { class: 'hopper' }, heroBody);
   const pads = PADS.map((x) => s('ellipse', { cx: x, cy: PAD_Y, rx: 72, ry: 19, class: fight.who === 'gorgel' ? 'leaf' : 'leaf biscuit' }));
   const warning = s('g', { class: 'warning-mark' }, s('ellipse', { rx: 78, ry: 23 }), s('text', { y: -14, 'font-size': 44 }, '!'));
+  const shield = s('g');
   const effects = s('g');
   const life = hearts(LIVES, 40, 40);
   const hpBar = s('rect', { x: 520, y: 24, width: 440, height: 22, rx: 11, fill: '#ff4f79' });
@@ -40,14 +43,16 @@ export function boss(api: GameApi): Game {
   const timer = s('rect', { x: 330, y: 384, width: 340, height: 10, rx: 5, fill: '#ffd23f' });
   const words = s('g');
   const water = fight.who === 'gorgel' ? 'swamp-water' : 'choco';
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `field ${fight.who === 'gorgel' ? 'swamp' : ''}` },
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `field ${fight.who === 'gorgel' ? 'swamp' : fight.who === 'draak' ? 'volcano' : ''}` },
     behind(api.stage.scene, 332), s('path', { d: 'M-900 330Q-625 312-500 330T-250 330T0 330T250 330T500 330T750 330T1000 330T1250 330T1500 330T1900 330V500H-900Z', class: water }),
-    ...pads, warning, bossBox, heroBox, effects, life.el, s('rect', { x: 520, y: 24, width: 440, height: 22, rx: 11, class: 'track' }), hpBar, timerTrack, timer, words);
+    ...pads, warning, bossBox, heroBox, shield, effects, life.el, s('rect', { x: 520, y: 24, width: 440, height: 22, rx: 11, class: 'track' }), hpBar, timerTrack, timer, words);
 
   const choices = new Choices<Spot>(api);
   let hp = fight.health, lives = LIVES, pad = 1, place = 0;
-  let mode: 'attack' | 'throw' | 'dizzy' = 'attack', attack: Attack = 'spit';
-  let throws = 0, round = 0, burst = 0, slips = 0, left = 0, total = 1, last = '', over = false;
+  let mode: 'attack' | 'throw' | 'dizzy' | 'rest' = 'attack', attack: Attack = 'spit';
+  let throws = 0, round = 0, burst = 0, slips = 0, left = 0, total = 1, last = '', over = false, rest = 0;
+  /** The first sentence of a fight gets reading time: its clock starts at the first good letter. */
+  let waiting = false, sentences = 0;
 
   const phase = () => Math.min(fight.phases.length - 1, Math.floor((1 - hp / fight.health) * fight.phases.length));
   const at = () => PLACES[place]!;
@@ -77,6 +82,11 @@ export function boss(api: GameApi): Game {
         { transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${-x}px,${290 - y}px) rotate(-360deg)`, offset: 0.55 },
         { transform: `translate(${-x - 250}px,${290 - y}px) rotate(-460deg)`, offset: 0.7 }, { transform: `translate(${1250 - x}px,0) rotate(0)`, offset: 0.71 }, { transform: 'translate(0,0) rotate(0)' },
       ], { duration: 1000 });
+    } else if (attack === 'swoop') {
+      const [x, y] = at();
+      body.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${-x + 200}px,${225 - y}px) rotate(-14deg)`, offset: 0.45 }, { transform: `translate(${-x - 260}px,${120 - y}px)`, offset: 0.7 }, { transform: `translate(${1250 - x}px,0)`, offset: 0.71 }, { transform: 'translate(0,0)' }], { duration: 1100 });
+    } else if (attack === 'breath') {
+      [0, 1, 2, 3, 4].forEach((i) => setTimeout(() => { if (el.isConnected) fly(s('text', { 'font-size': 62 }, '🔥'), at(), [PADS[pad]! + (lands ? 0 : 92), PAD_Y - 40 - (i % 3) * 26], 20); }, i * 170));
     } else {
       fly(s('path', { d: 'M-90 40Q-80-60 10-62Q70-50 40-22Q20-34 6-14Q0 20 90 40Z', class: 'wave' }), [at()[0], PAD_Y - 10], [-140, PAD_Y - 10], 0);
     }
@@ -85,6 +95,12 @@ export function boss(api: GameApi): Game {
 
   function clock(seconds: number): void {
     total = left = seconds / api.tempo;
+  }
+
+  /** One block of ice in front of the hero for every finished word. */
+  function block(): void {
+    const n = shield.childElementCount;
+    shield.append(s('g', { transform: `translate(${PADS[pad]! + 78} ${PAD_Y - 14 - n * 40})` }, s('rect', { x: -26, y: -20, width: 52, height: 38, rx: 9, class: 'ice pop-in' })));
   }
 
   /** One word on a plate at the bottom. */
@@ -99,8 +115,11 @@ export function boss(api: GameApi): Game {
 
   function next(): void {
     words.replaceChildren();
+    shield.replaceChildren();
+    waiting = false;
     slips = 0;
     warning.classList.remove('show');
+    pads.forEach((x) => x.classList.remove('hot'));
     body.classList.toggle('dizzy', mode === 'dizzy');
     timer.classList.toggle('off', !api.timed || mode === 'dizzy');
     timerTrack.classList.toggle('off', !api.timed || mode === 'dizzy');
@@ -114,9 +133,17 @@ export function boss(api: GameApi): Game {
     attack = pick(options.length > 1 ? options.filter((a) => a !== last) : options);
     last = attack;
     jolt(look, 'pulse-once');
+    if (attack === 'breath') {
+      const spot = plate(pick(fight.shields!), 'plate jump');
+      pads.forEach((x) => x.classList.add('hot'));
+      floatText(el, t.bossBreath, 500, 290);
+      clock(6 + 1.6 * spot.word.text.length);
+      waiting = !sentences++;
+      return choices.set([spot]);
+    }
     if (attack !== 'spit') {
       const spot = plate(api.nextWord(), 'plate jump');
-      floatText(el, attack === 'roll' ? t.bossRoll : t.bossWave, PADS[pad]!, 210);
+      floatText(el, attack === 'roll' ? t.bossRoll : attack === 'swoop' ? t.bossSwoop : t.bossWave, PADS[pad]!, 210);
       clock(3 + 1.3 * spot.word.text.length);
       return choices.set([spot]);
     }
@@ -149,7 +176,7 @@ export function boss(api: GameApi): Game {
 
   /** From escaping to throwing, and round again until he is dizzy. */
   function advance(): void {
-    if (mode === 'attack') { mode = 'throw'; throws = 0; }
+    if (mode === 'attack' || mode === 'rest') { mode = 'throw'; throws = 0; }
     else if (mode === 'throw' && ++throws >= THROWS) {
       if (++round >= ROUNDS) {
         round = burst = 0;
@@ -164,8 +191,14 @@ export function boss(api: GameApi): Game {
 
   /** Too late, or too many mistakes without a clock. */
   function caught(costs: boolean): void {
-    strike(true, pad);
-    if (costs) {
+    const spot = choices.items[0]!;
+    // Half a shield is good enough to keep the heart.
+    const half = attack === 'breath' && costs && shield.childElementCount * 2 >= spot.word.text.split(' ').length;
+    strike(!half, pad);
+    if (half) {
+      api.struggle();
+      floatText(el, t.bossClose, 500, 200);
+    } else if (costs) {
       lives--;
       life.update(lives);
       api.struggle();
@@ -182,10 +215,15 @@ export function boss(api: GameApi): Game {
   return {
     el,
     key(ch) {
-      if (over || ch === ' ') return;
-      const { done, missed } = choices.key(ch);
+      if (over || mode === 'rest') return;
+      // Only the sentences have spaces. A wrong or forgotten one is no mistake: the word gives a nudge.
+      const space = choices.items.some((o) => o.word.pos > 0 && o.word.next === ' ');
+      if (space !== (ch === ' ')) { if (space) jolt(choices.items[0]!.el, 'pulse-once'); return; }
+      const { done, missed, hit } = choices.key(ch);
+      if (hit) waiting = false;
+      if (attack === 'breath' && mode === 'attack' && (ch === ' ' || done)) { block(); sound.pop(); }
       if (missed) {
-        if (!api.timed && mode === 'attack' && ++slips >= SLIPS) caught(false);
+        if (!api.timed && mode === 'attack' && ++slips >= (attack === 'breath' ? SHIELD_SLIPS : SLIPS)) caught(false);
         return;
       }
       if (mode === 'dizzy') {
@@ -200,19 +238,32 @@ export function boss(api: GameApi): Game {
         jolt(heroBody, 'toss');
         sound.pop();
         const [x, y] = at();
-        fly(s('text', { 'font-size': 44 }, pick(['🍬', '🍭', '🍩', '🧁'])), [PADS[pad]!, PAD_Y - 60], [x, y], 130);
+        fly(s('text', { 'font-size': 44 }, pick(fight.who === 'draak' ? ['🧊', '🍦', '🍨', '🍧'] : ['🍬', '🍭', '🍩', '🧁'])), [PADS[pad]!, PAD_Y - 60], [x, y], 130);
         hurtBoss(DAMAGE);
         if (over) return;
         return advance();
       }
       const from = pad;
-      jolt(heroBody, 'leap');
+      if (attack === 'breath') {
+        // The fire melts on the ice; nothing to type for a moment, so the hands can relax.
+        strike(false, from);
+        floatText(el, t.bossShield, PADS[pad]! + 80, 200);
+        words.replaceChildren();
+        choices.items = [];
+        api.expect('');
+        mode = 'rest';
+        rest = REST;
+        return;
+      }
+      jolt(heroBody, attack === 'swoop' ? 'dip' : 'leap');
       if (attack === 'spit') { pad = done.pad; moveTo(heroBox, PADS[pad]!, PAD_Y - 56); }
       strike(false, from);
       advance();
     },
     tick(dt) {
-      if (over || !api.timed || mode === 'dizzy') return;
+      if (over) return;
+      if (mode === 'rest') { if ((rest -= dt) <= 0) advance(); return; }
+      if (!api.timed || mode === 'dizzy' || waiting) return;
       left -= dt;
       set(timer, { width: Math.max(0, left / total) * 340 });
       if (left > 0) return;

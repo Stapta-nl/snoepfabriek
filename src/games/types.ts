@@ -18,6 +18,8 @@ export interface GameApi {
   readonly timed: boolean;
   /** Which key to light up ('' for none). `secret`: the player should remember it, so nothing lights up. */
   expect(ch: string, secret?: boolean): void;
+  /** Shows where the first keys of several options are, without saying which one is right. */
+  offer(keys: string): void;
   /** Keeps a home-made lemonade. */
   keepBrew(brew: Brew): void;
   /** `detail` holds game-specific numbers for the play data. */

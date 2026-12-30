@@ -1,20 +1,23 @@
 import type { Clue, GameKind, Stage } from './stage';
 import { CLUES1, WORLD1 } from './world1';
 import { CLUES2, WORLD2 } from './world2';
+import { CLUES3, WORLD3 } from './world3';
+import type { Backdrop } from './story';
 
-export interface World { name: string; keys: string; stages: Stage[] }
+/** `map`: the picture behind the rooms; the factory has its own. */
+export interface World { name: string; keys: string; stages: Stage[]; map?: Backdrop }
 
 /** All worlds in order. Without rooms they are shown as still being built; the letters are the teaching plan. */
 export const WORLDS: World[] = [
   { name: 'De Donkere Fabriek', keys: 'asdfjkl', stages: WORLD1 },
-  { name: 'Het Limonademoeras', keys: 'enirgh', stages: WORLD2 },
-  { name: 'De Chocoladevulkaan', keys: 'tuowm', stages: [] },
+  { name: 'Het Limonademoeras', keys: 'enirgh', stages: WORLD2, map: 'moeras' },
+  { name: 'De Chocoladevulkaan', keys: 'tuowm', stages: WORLD3, map: 'vulkaan' },
   { name: 'De Suikerspinwolken', keys: 'bvpcz', stages: [] },
   { name: 'Het Droplabyrint', keys: 'qxy,.', stages: [] },
   { name: 'De Toren van Smaken', keys: 'ABC', stages: [] },
 ];
 export const STAGES: Stage[] = WORLDS.flatMap((w) => w.stages);
-export const CLUES: Record<string, Clue> = { ...CLUES1, ...CLUES2 };
+export const CLUES: Record<string, Clue> = { ...CLUES1, ...CLUES2, ...CLUES3 };
 
 export const worldOf = (stage: Stage): number => WORLDS.findIndex((w) => w.stages.includes(stage));
 
@@ -29,10 +32,11 @@ export const ARCADE: { game: GameKind; room: string }[] = [
   { game: 'splash', room: 'w1-hal' }, { game: 'hap', room: 'w1-zuig' }, { game: 'kart', room: 'w1-race' }, { game: 'boss', room: 'w1-baas' },
   { game: 'sprong', room: 'w1-baas' }, { game: 'koor', room: 'w1-baas' }, { game: 'lantaarn', room: 'w1-baas' },
   { game: 'bellen', room: 'w2-bellen' }, { game: 'brouw', room: 'w2-brouw' }, { game: 'wie', room: 'w2-reiger' },
+  { game: 'trein', room: 'w3-trein' }, { game: 'bonbon', room: 'w3-bonbon' }, { game: 'theater', room: 'w3-theater' },
 ];
 export const arcadeSource = (game: GameKind): Stage => STAGES.find((x) => x.game === game)!;
 
-const ARCADE_LENGTH: Partial<Record<GameKind, number>> = { splash: 2, hap: 4, bellen: 6 };
+const ARCADE_LENGTH: Partial<Record<GameKind, number>> = { splash: 2, hap: 4, bellen: 6, trein: 7 };
 /** World 1 has too few letters for many short words, so loose pairs help out. */
 const FEW_LETTERS = 7;
 
@@ -41,7 +45,7 @@ export function arcadeStage(game: GameKind, title: string, reached: Stage[]): St
   const letters = [...new Set(reached.map((x) => x.newKeys).join(''))];
   const pairs = letters.length > FEW_LETTERS ? [] : letters.flatMap((a) => letters.filter((b) => b !== a).map((b) => a + b));
   const loose = game === 'splash' || game === 'hap' ? [...letters, ...pairs] : [];
-  const real = reached.flatMap((x) => x.words).filter((w) => w.length > 1 && (/[aei]/.test(w) || game === 'splash' || game === 'hap' || game === 'kart'));
+  const real = reached.flatMap((x) => x.words).filter((w) => w.length > 1 && (/[aeiou]/.test(w) || game === 'splash' || game === 'hap' || game === 'kart'));
   const words = [...new Set([...loose, ...real])].filter((w) => w.length <= (ARCADE_LENGTH[game] ?? 99));
   // Bosses take turns once there are more of them.
   const rooms = reached.filter((x) => x.game === game);

@@ -13,13 +13,17 @@ import { H, W, type Game, type GameApi } from './types';
 const LANES = 6, LIVES = 5, POWER = 6, TOP = 96, GROUND = 430;
 /** Without a clock: how many hang in the air, and how far they move per finished word and per mistake. */
 const WAITING = 3, STEP = 1 / 8, SLIP = 1 / 16;
+/** Part of the way in which a bonbon flies from the crater to its lane. */
+const SPREAD = 0.06;
 const PALETTE = Object.values(COLORS);
 
 interface Candy { word: TypedWord; lane: number; x: number; /** From 0 (just appeared) to 1 (gone). */ way: number; speed: number; el: SVGGElement; update(pos: number): void }
 
 /** Falling sweets to eat, or (`rescue`) animals in rising bubbles to free. */
 export function hap(api: GameApi, rescue = false): Game {
-  const goal = rescue ? 14 : 24;
+  const goal = rescue ? 14 : api.stage.target ?? 24;
+  /** The bonbon rain: sweets shoot out of the crater and spread to their lanes. */
+  const rain = !rescue && api.stage.scene === 'vulkaan';
   const height = (way: number) => (rescue ? 350 - way * 270 : TOP + way * (GROUND - TOP));
   const HERO = { x: 500, y: rescue ? 442 : 405 };
   const hero = markup(heroMarkup(api.profile.character));
@@ -29,7 +33,7 @@ export function hap(api: GameApi, rescue = false): Game {
   const count = s('text', { x: 960, y: 50, class: 'big right', 'font-size': 40 });
   const meter = s('rect', { x: 400, y: 24, width: 0, height: 22, rx: 11, fill: '#ffd23f' });
   const ready = s('text', { x: 500, y: 82, class: 'big ready', 'font-size': 32 }, t.power);
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `field${rescue ? ' swamp' : ''}` }, rescue && behind('moeras', 452),
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `field${rescue ? ' swamp' : rain ? ' volcano' : ''}` }, rescue && behind('moeras', 452), rain && behind('vulkaan', 452),
     s('path', { d: 'M-900 452H1900V500H-900Z', class: rescue ? 'swamp-water' : 'ground' }), s('path', { d: 'M-900 452H1900', class: rescue ? 'bank-line' : 'ground-line' }),
     layer, heroBox, life.el, count, s('rect', { x: 400, y: 24, width: 200, height: 22, rx: 11, class: 'track' }), meter, ready);
 
@@ -50,7 +54,7 @@ export function hap(api: GameApi, rescue = false): Game {
       s('rect', { x: -half, y: -30, width: half * 2, height: 60, rx: 28, fill }),
       s('rect', { x: -half + 9, y: -22, width: half * 2 - 18, height: 44, rx: 21, class: 'label' }), label.el);
     layer.append(g);
-    candies.push({ word, lane, x: 100 + lane * 160, way: 0, speed: api.tempo / (rescue ? 9 + 2 * word.text.length : 7 + 1.8 * word.text.length), el: g, update: label.update });
+    candies.push({ word, lane, x: 100 + lane * 160, way: rain && !api.timed ? SPREAD : 0, speed: api.tempo / (rescue ? 9 + 2 * word.text.length : 7 + 1.8 * word.text.length), el: g, update: label.update });
   }
 
   function eat(c: Candy): void {
@@ -86,7 +90,8 @@ export function hap(api: GameApi, rescue = false): Game {
   /** Draws everything in its place and takes away what got lost. */
   function drop(): void {
     for (const c of [...candies]) {
-      moveTo(c.el, c.x, height(c.way));
+      const spread = rain ? Math.min(1, c.way / SPREAD) : 1;
+      moveTo(c.el, 500 + (c.x - 500) * spread, height(c.way), spread < 1 ? ` scale(${0.4 + 0.6 * spread})` : '');
       if (c.way < 1) continue;
       candies = candies.filter((o) => o !== c);
       c.el.remove();
@@ -131,6 +136,8 @@ export function hap(api: GameApi, rescue = false): Game {
       wait -= dt;
       if (wait <= 0 || (candies.length < 2 && wait > 0.5)) {
         if (wait > 0) wait = 0.5;
+        // One at a time out of the crater, so that every word can be read.
+        else if (rain && candies.some((c) => c.way < SPREAD)) wait = 0.2;
         else {
           spawn();
           const size = candies.at(-1)?.word.text.length ?? 1;

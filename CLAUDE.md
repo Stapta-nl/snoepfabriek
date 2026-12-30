@@ -9,7 +9,7 @@ are, what is next and what to watch out for.
 
 - `npm run dev`: play locally
 - `npm test`: unit and content tests (seconds)
-- `npm run e2e`: builds, then a browser plays every room (about a minute). Run it after changing games, screens or saving
+- `npm run e2e`: builds, then a browser plays every room (two to three minutes; add `-- --workers=4` on a quick computer). Run it after changing games, screens or saving
 - `npm run look -- <room>`: a simulated beginner plays one room; prints the result and screenshot paths
 - `npm run telemetry -- <file>`: summarise a play data download
 
