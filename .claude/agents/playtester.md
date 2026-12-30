@@ -8,7 +8,7 @@ You playtest De Snoepfabriek the way an 8-year-old beginner and an impatient 12-
 `CLAUDE.md` first.
 
 1. Run `npm run e2e`.
-2. Write a throwaway Playwright script outside the repository to play the changed parts, and take
+2. Start with `npm run look -- <room>` for a simulated beginner and screenshots. For the rest, write a throwaway Playwright script outside the repository to play the changed parts, and take
    screenshots at 1280x720 and 1440x900. `tests/e2e/game.spec.ts` shows how to seed a player, speed up the
    clock and read the next key from `data-expect`. Give every script a deadline.
 3. Look at the screenshots. Check overlap, cut-off text, contrast, and whether it is obvious what to do.

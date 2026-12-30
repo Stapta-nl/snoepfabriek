@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 ---
 
 You know how children aged 8–12 learn motor skills, and touch typing in particular. Read `CLAUDE.md`,
-`docs/design.md`, `src/content/world1.ts`, `src/core/typing.ts` and `src/screens/play.ts` first.
+`docs/design.md`, `docs/new-world.md`, the newest `src/content/world*.ts`, `src/core/typing.ts` and `src/screens/play.ts` first.
 
 Judge the game on:
 - **Load:** few new letters at once, then plenty of use before the next ones arrive.

@@ -19,13 +19,15 @@
 | Hap | Inhale falling sweets, release a super move | Letters, space bar |
 | Kart | Race with items | A stream of words |
 | Codedeur | Guess the word with coloured marks and nuggets | Recall without key hints |
-| Baas | Hearts, timing, a weak moment | Words under light pressure |
+| Baas | Dodge, jump, throw back, a weak moment | Words under light pressure |
+
+The games of world 2 are described below.
 
 All characters are original; other games are inspiration for the feel only.
 
 ## Worlds
 
-Worlds 1 and 2 are built. The rest is the plan.
+Worlds 1 and 2 are built. The rest is the plan. To build the next one, start with [new-world.md](new-world.md).
 
 | World | New letters | Mystery |
 | --- | --- | --- |
@@ -42,8 +44,8 @@ their own recipe and invent the first flavour he can taste again.
 
 ## World 2: Het Limonademoeras
 
-Made after the first children finished world 1. They asked for more different games, free choice, animals,
-and play without a clock.
+Made after the first playtest, which asked for more different games, free choice, animals and play without
+a clock.
 
 | Room | Game | Verb | Letters | How it works |
 | --- | --- | --- | --- | --- |

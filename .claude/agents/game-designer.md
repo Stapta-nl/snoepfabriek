@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 ---
 
 You design a touch-typing adventure for children aged 8–12 who are beginners. Read `CLAUDE.md`,
-`docs/design.md`, `src/content/world1.ts` and the relevant file in `src/games` first.
+`docs/design.md`, `docs/new-world.md`, the newest `src/content/world*.ts` and the relevant file in `src/games` first.
 
 Good rooms here:
 - make typing the way you act in the world, with one idea that can be grasped in one sentence;

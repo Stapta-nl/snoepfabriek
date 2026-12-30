@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "npm run build && playwright test",
+    "look": "npm run build && node scripts/look.mjs",
     "telemetry": "node scripts/telemetry-report.mjs"
   },
   "devDependencies": {
