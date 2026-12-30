@@ -21,7 +21,7 @@ function tone(freq: number, length: number, type: OscillatorType, volume: number
 const tune = (notes: number[], step: number) => notes.forEach((n, i) => tone(n, step * 1.8, 'triangle', 0.14, i * step));
 
 /** Everyone babbles at their own pitch. */
-const VOICES: Record<string, number> = { hero: 420, spekkie: 560, karamel: 330, drop: 190, kolos: 95, vlek: 130, schim: 150, gorgel: 105, reiger: 480, kikker: 240 };
+const VOICES: Record<string, number> = { hero: 420, spekkie: 560, karamel: 330, drop: 190, kolos: 95, vlek: 130, schim: 150, gorgel: 105, reiger: 480, kikker: 240, mol: 280, draak: 100 };
 
 export const sound = {
   talk: (who: string) => tone((VOICES[who] ?? 300) * (0.9 + Math.random() * 0.25), 0.05, 'triangle', 0.07),
@@ -35,6 +35,9 @@ export const sound = {
     tone(freq, 0.34, 'triangle', 0.15);
     if (voices > 1) tone(freq * 1.5, 0.3, 'sine', 0.06);
   },
+  /** Two notes at once, like a steam train. */
+  horn: () => [330, 415].forEach((f) => { tone(f, 0.16, 'square', 0.05); tone(f, 0.4, 'square', 0.05, 0.2); }),
+  laugh: () => [520, 470, 520, 440, 490].forEach((f, i) => tone(f, 0.09, 'triangle', 0.11, i * 0.1, 0.8)),
   splash: () => tone(520, 0.2, 'sine', 0.14, 0, 0.3),
   miss: () => tone(150, 0.12, 'sine', 0.14, 0, 0.7),
   pop: () => tone(300, 0.14, 'sine', 0.2, 0, 2.6),

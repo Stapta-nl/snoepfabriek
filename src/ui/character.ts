@@ -62,6 +62,8 @@ const HATS: Record<string, string> = {
   bloem: `<g ${st}><circle cx="20" cy="-56" r="8" fill="#fff"/><circle cx="34" cy="-50" r="8" fill="#fff"/><circle cx="30" cy="-36" r="8" fill="#fff"/><circle cx="16" cy="-36" r="8" fill="#fff"/><circle cx="12" cy="-48" r="8" fill="#fff"/></g><circle cx="23" cy="-45" r="7" fill="#ffd23f"/>`,
   lelie: `<path d="M-44-40Q0-58 44-40Q0-28-44-40Z" fill="#5cc26a" ${st}/><g fill="#ff8fb3" ${st}><path d="M0-44Q-30-50-26-70Q-8-68 0-44ZM0-44Q30-50 26-70Q8-68 0-44Z"/><path d="M0-44Q-14-64 0-80Q14-64 0-44Z"/></g>`,
   rietje: `<path d="M-20-42L-16-72H20L24-42Z" fill="#ffd23f" ${st}/><path d="M6-72L14-92L32-88" fill="none" stroke="#ff4f79" stroke-width="7"/><path d="M-22-56H25" stroke="#fff" stroke-width="6"/>`,
+  mijnlamp: `<path d="M-34-34Q-34-70 0-70Q34-70 34-34Z" fill="#ffd23f" ${st}/><path d="M-42-34H42" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><circle cy="-53" r="17" fill="#ffe9a8" fill-opacity=".5"/><circle cy="-53" r="10" fill="#fff" ${st}/>`,
+  ijsje: `<path d="M-22-52L6-94L24-52Z" fill="#e0985a" ${st}/><path d="M-12-66L16-60M-4-78L20-66M14-76L-8-56" stroke="#8a5230" stroke-width="3"/><path d="M-32-40Q-36-60-14-58Q0-66 16-58Q36-60 32-40Q26-28 18-38Q10-22 0-38Q-10-26-16-38Q-26-28-32-40Z" fill="#ff8fb3" ${st}/>`,
   kroon: `<path d="M-28-38L-32-68L-14-54L0-76L14-54L32-68L28-38Z" fill="#ffd23f" ${st}/><circle cy="-49" r="5" fill="#ff4f79"/>`,
 };
 
@@ -94,7 +96,23 @@ export const GORGEL = `<path d="M-122 116Q-150 60-128 10Q-150-30-108-56Q-104-104
 <g class="kolos-eyes"><circle cx="-38" cy="-8" r="24" fill="#fff" ${st}/><circle cx="38" cy="-8" r="24" fill="#fff" ${st}/><circle cx="-34" cy="-2" r="10" fill="${INK}"/><circle cx="34" cy="-2" r="10" fill="${INK}"/><path d="M-66-44L-20-28M66-44L20-28" stroke="${INK}" stroke-width="10" stroke-linecap="round"/></g>
 <path d="M-56 48Q0 28 56 48Q52 96 0 96Q-52 96-56 48Z" fill="${INK}"/><path d="M-26 82Q0 66 26 82Q14 95 0 95Q-14 95-26 82Z" fill="#ff7c9c"/>`;
 
-const PORTRAITS: Record<Exclude<Actor, 'hero'>, string> = {
+/** A friendly fondue pot of a dragon, with a lid for a hat. */
+export const DRAAK = `<path d="M-96-6Q-190-96-196 0Q-172-14-164 14Q-144 0-132 26Q-112 14-92 34ZM96-6Q190-96 196 0Q172-14 164 14Q144 0 132 26Q112 14 92 34Z" fill="#ff5f8a" ${st}/>
+<path d="M-120 110Q-146 10-104-50Q-70-104 0-104Q70-104 104-50Q146 10 120 110Q60 132 0 122Q-60 132-120 110Z" fill="#ff9a3d" ${st}/>
+<path d="M-70 116Q-84 40 0 36Q84 40 70 116Q0 130-70 116Z" fill="#ffc2d1"/>
+<path d="M-108-44Q-80-106 0-106Q80-106 108-44Q104-18 90-30Q80-52 66-34Q58-4 44-30Q30-56 14-40Q2-16-12-42Q-30-60-44-36Q-56-10-68-36Q-82-52-92-28Q-106-20-108-44Z" fill="#8a3b22"/>
+<path d="M-62-98Q-50-126 0-126Q50-126 62-98Q0-84-62-98Z" fill="#35d6b5" ${st}/><circle cy="-134" r="12" fill="#ffd23f" ${st}/>
+<path d="M-78-92L-104-140L-58-108ZM78-92L104-140L58-108Z" fill="#ffd23f" ${st}/>
+<g class="kolos-eyes"><circle cx="-40" cy="-8" r="22" fill="#fff" ${st}/><circle cx="40" cy="-8" r="22" fill="#fff" ${st}/><circle cx="-36" cy="-2" r="10" fill="${INK}"/><circle cx="36" cy="-2" r="10" fill="${INK}"/><path d="M-64-34L-26-42M64-34L26-42" stroke="${INK}" stroke-width="9" stroke-linecap="round"/></g>
+<circle cx="-13" cy="30" r="5" fill="${INK}"/><circle cx="13" cy="30" r="5" fill="${INK}"/>
+<path d="M-50 50Q0 34 50 50Q46 94 0 94Q-46 94-50 50Z" fill="${INK}"/><path d="M-26 82Q0 60 26 82Q14 92 0 92Q-14 92-26 82Z" fill="#ff4f3d"/><path d="M-36 50L-28 62L-20 48ZM20 48L28 62L36 50Z" fill="#fff"/>`;
+
+export const MOL = `<path d="M-42 48Q-50-42 0-44Q50-42 42 48Q0 58-42 48Z" fill="#84609c" ${st}/><path d="M-26 50Q-30 16 0 14Q30 16 26 50Q0 56-26 50Z" fill="#c9a8dc"/>
+<path d="M-40 14Q-66 14-62 34Q-52 44-38 32ZM40 14Q66 14 62 34Q52 44 38 32Z" fill="#ff9db5" ${st}/><path d="M-60 30L-68 36M-54 37L-58 45M60 30L68 36M54 37L58 45" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+<circle cx="-16" cy="-10" r="13" fill="#fff" ${st}/><circle cx="16" cy="-10" r="13" fill="#fff" ${st}/><path d="M-3-10H3" stroke="${INK}" stroke-width="4"/><g class="eyes"><circle cx="-15" cy="-9" r="5" fill="${INK}"/><circle cx="15" cy="-9" r="5" fill="${INK}"/></g>
+<ellipse cy="6" rx="11" ry="8" fill="#ff7c9c" ${st}/>${line('M-9 20Q0 28 9 20')}${HATS.mijnlamp}`;
+
+export const PORTRAITS: Record<Exclude<Actor, 'hero'>, string> = {
   spekkie: `<g fill="#ffd9e6" ${st}><rect x="-38" y="-38" width="76" height="82" rx="26"/></g><path d="M-36 8H36" stroke="#fff" stroke-width="16"/><g transform="translate(0 6)"><g class="eyes">${EYES.rond}</g>${MOUTHS.lach}</g>`,
   karamel: `<path d="M-46 54Q-40 18 0 18Q40 18 46 54Z" fill="#7a3b2e" ${st}/><circle cy="-8" r="34" fill="#e0985a" ${st}/><path d="M-36-10Q-42-54 0-52Q42-54 36-10Q22-30 0-30Q-22-30-36-10Z" fill="#7a3b2e" ${st}/><circle cy="-56" r="15" fill="#7a3b2e" ${st}/><g transform="translate(0 4)"><g class="eyes">${EYES.rond}</g>${MOUTHS.lach}</g><circle cx="-15" cy="-5" r="13" fill="none" stroke="#ffd23f" stroke-width="4"/><circle cx="15" cy="-5" r="13" fill="none" stroke="#ffd23f" stroke-width="4"/>`,
   drop: `<path d="M-40 50Q-44-34 0-36Q44-34 40 50Z" fill="#4a3f5c" ${st}/><path d="M-32-24Q-28-54 0-54Q28-54 32-24Z" fill="#2273c9" ${st}/><path d="M-40-22H40" stroke="#ffd23f" stroke-width="7"/><g transform="translate(0 6)"><circle cx="-15" cy="-6" r="11" fill="#fff"/><circle cx="15" cy="-6" r="11" fill="#fff"/>${EYES.slaperig}<path d="M-8 14H8" stroke="#fff" stroke-width="4"/></g>`,
@@ -103,6 +121,8 @@ const PORTRAITS: Record<Exclude<Actor, 'hero'>, string> = {
   gorgel: GORGEL,
   reiger: animalMarkup('reiger'),
   kikker: heroMarkup({ shape: 'kikker', color: 'appel', eyes: 'rond', mouth: 'lach', hat: 'geen' }),
+  mol: MOL,
+  draak: DRAAK,
   schim: `<path d="M-30 10Q-34-44 0-46Q34-44 30 10Z" fill="#1b1230"/><path d="M-42-34Q0-54 42-34Q0-24-42-34ZM-22-38Q-18-66 0-66Q18-66 22-38Z" fill="#1b1230"/><circle cx="-10" cy="-18" r="4" fill="#fff"/><circle cx="10" cy="-18" r="4" fill="#fff"/><path d="M-56 6H42L64 24V36H-60Z" fill="#8f8a94" ${st}/><circle class="wheel" cx="-32" cy="38" r="12"/><circle class="wheel" cx="38" cy="38" r="12"/>`,
 };
 

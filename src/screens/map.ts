@@ -98,7 +98,7 @@ export function mapScreen(p: Profile, world?: number): void {
         h('button', { class: 'btn', onclick: () => trophyScreen(p) }, t.trophies),
         h('button', { class: 'btn', onclick: () => settings(p) }, t.settings),
         h('button', { class: 'btn quiet', onclick: homeScreen }, t.switchPlayer))),
-    h('div', { class: 'land' }, shown === 0 ? factory(p.stages[rooms.at(-1)!.id] ? rooms.length : here, rooms.length) : s('svg', { viewBox: '0 0 1000 560', preserveAspectRatio: 'xMidYMid slice', class: 'skyline', 'aria-hidden': 'true' }, markup(backdropMarkup('moeras'))),
+    h('div', { class: 'land' }, shown === 0 ? factory(p.stages[rooms.at(-1)!.id] ? rooms.length : here, rooms.length) : s('svg', { viewBox: '0 0 1000 560', preserveAspectRatio: 'xMidYMid slice', class: 'skyline', 'aria-hidden': 'true' }, markup(backdropMarkup(WORLDS[shown]!.map!))),
       s('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none', class: 'route' }, s('path', { d: path }), s('path', { d: path, class: 'dash' })),
       ...rooms.map((st, i) => {
         const open = i <= here, stars = p.stages[st.id]?.stars ?? 0;
@@ -112,7 +112,7 @@ export function mapScreen(p: Profile, world?: number): void {
     h('footer', { class: 'info' }, h('div', { class: 'goal' }, title, goal), clockChoice(p),
       h('nav', { class: 'worlds', 'aria-label': t.world }, ...WORLDS.map((w, i) =>
         h('button', { class: i === shown ? 'open' : '', disabled: i > furthest, 'aria-current': i === shown, onclick: () => mapScreen(p, i) }, `${i > furthest ? '🔒' : '★'} ${w.name}`)),
-        furthest === 1 && h('span', { class: 'small' }, t.soon)))));
+        !WORLDS[furthest + 1]?.stages.length && h('span', { class: 'small' }, t.soon)))));
 }
 
 /** Factory skyline; a window lights up for every room that has been restored. */

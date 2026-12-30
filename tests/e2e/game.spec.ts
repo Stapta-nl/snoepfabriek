@@ -6,7 +6,11 @@ import { expect, test as base, type Page } from '@playwright/test';
 /** Plays the built dist/index.html, the same file that is published. */
 const URL = pathToFileURL(resolve('dist/index.html')).href;
 const ROOMS = ['w1-hal', 'w1-zuig', 'w1-siroop', 'w1-race', 'w1-deur', 'w1-baas',
-  'w2-lelies', 'w2-koor', 'w2-bellen', 'w2-brouw', 'w2-lantaarn', 'w2-reiger', 'w2-baas'];
+  'w2-lelies', 'w2-koor', 'w2-bellen', 'w2-brouw', 'w2-lantaarn', 'w2-reiger', 'w2-baas',
+  'w3-trein', 'w3-regen', 'w3-bonbon', 'w3-mijn', 'w3-theater', 'w3-deur', 'w3-baas'];
+/** Riddles need thinking, so they have their own tests. */
+const RIDDLES = ['w1-deur', 'w2-reiger', 'w3-deur'];
+const WORLD_NAMES = ['De Donkere Fabriek', 'Het Limonademoeras', 'De Chocoladevulkaan'];
 const CLUES = ['spoor', 'spiegel', 'peddel', 'letters'];
 /** Game clock speed-up. Frames are capped at 0.1 s, so more than 6 gains nothing. */
 const FAST = 6;
@@ -54,15 +58,16 @@ async function play(page: Page): Promise<void> {
 }
 
 for (const [i, room] of ROOMS.entries()) {
-  if (room === 'w1-deur' || room === 'w2-reiger') continue;
+  if (RIDDLES.includes(room)) continue;
   test(`${room} can be won`, async ({ page }) => {
     await openMap(page, i);
     await page.locator('.node.here').click();
     await play(page);
     await expect(page.locator('.stars .on')).toHaveCount(3);
     await page.getByRole('button', { name: 'Naar de kaart' }).click();
-    if (room === 'w1-baas') await page.getByRole('button', { name: 'De Donkere Fabriek' }).click();
-    await expect(page.locator('.node').nth(i < 6 ? i : i - 6)).toHaveClass(/done/);
+    // After a boss the map shows the next world.
+    if (room.endsWith('-baas')) await page.getByRole('button', { name: WORLD_NAMES[Number(room[1]) - 1] }).click();
+    await expect(page.locator('.node').nth(i - ROOMS.findIndex((r) => r.startsWith(room.slice(0, 2))))).toHaveClass(/done/);
   });
 }
 
@@ -96,7 +101,7 @@ for (const [game, done] of [['splash', 6], ['hap', 6], ['kart', 6], ['boss', 13]
   });
 }
 
-for (const [game, done] of [['sprong', 6], ['koor', 6], ['lantaarn', 6], ['brouw', 13]] as const) {
+for (const [game, done] of [['sprong', 6], ['koor', 6], ['lantaarn', 6], ['brouw', 13], ['trein', 20], ['bonbon', 20], ['theater', 20]] as const) {
   test(`${game} can be played freely`, async ({ page }) => {
     await openMap(page, done);
     await page.getByRole('button', { name: 'Speelhal' }).click();
@@ -105,6 +110,41 @@ for (const [game, done] of [['sprong', 6], ['koor', 6], ['lantaarn', 6], ['brouw
     await expect(page.locator('.stars .on')).toHaveCount(3);
   });
 }
+
+test('the dragon can be beaten without a clock, sentences and all', async ({ page }) => {
+  await openMap(page, 19, { timed: false });
+  await page.locator('.node.here').click();
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+});
+
+test('the tasting room opens with what the clues have in common', async ({ page }) => {
+  await openMap(page, 18, { clues: ['kaartje', 'gezoem', 'bon'] });
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect(page.locator('.door .clue')).toHaveCount(3);
+  await page.keyboard.type('wortel');
+  await expect(page.locator('.hint')).toContainText('goudgeel');
+  await expect(page.locator('.slots.shake')).toHaveCount(0);
+  await page.keyboard.type('honing');
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+});
+
+test('a wrong tin in the bonbon bar costs nothing and is not a typing mistake', async ({ page }) => {
+  await openMap(page, 15);
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  // After a while the right tin gives itself away; then take another one.
+  await expect(page.locator('.nudge')).toHaveCount(1, { timeout: 10_000 });
+  const wrong = await page.evaluate(() => [...document.querySelectorAll('.field g > .jar:not(.now) .word')].map((x) => x.textContent!)[0]!);
+  await page.keyboard.type(wrong);
+  await expect(page.locator('.turned')).toHaveCount(1);
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+  await expect(page.locator('.finds')).not.toContainText('Topkelner');
+});
 
 test('a home-made lemonade is kept in the book', async ({ page }) => {
   await openMap(page, 13, { brews: [{ name: 'gekke kikker', parts: ['kaas', 'ijs'] }] });
@@ -156,7 +196,7 @@ test('losing opens a secret passage, and later a movement break', async ({ page 
 test('free play works for a game that was found, and keeps the streak', async ({ page }) => {
   await openMap(page, 2);
   await page.getByRole('button', { name: 'Speelhal' }).click();
-  await expect(page.locator('.cabinet:disabled')).toHaveCount(8);
+  await expect(page.locator('.cabinet:disabled')).toHaveCount(11);
   await page.locator('.cabinet.hap').click();
   await play(page);
   await expect(page.locator('.stars .on')).toHaveCount(3);

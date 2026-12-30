@@ -7,11 +7,11 @@ import { actorMarkup } from './character';
 import { h, markup, s } from './dom';
 
 const W = 1000, H = 560, FLOOR = 455;
-const SCALE: Record<Actor, number> = { hero: 1.5, spekkie: 1.05, karamel: 1.55, drop: 1.45, kolos: 1.05, vlek: 1.5, schim: 1.3, gorgel: 1.05, reiger: 1.7, kikker: 1.5 };
+const SCALE: Record<Actor, number> = { hero: 1.5, spekkie: 1.05, karamel: 1.55, drop: 1.45, kolos: 1.05, vlek: 1.5, schim: 1.3, gorgel: 1.05, reiger: 1.7, kikker: 1.5, mol: 1.45, draak: 1.05 };
 /** Height above the floor point where the speech bubble starts. */
-const HEAD: Record<Actor, number> = { hero: 215, spekkie: 125, karamel: 200, drop: 165, kolos: 290, vlek: 120, schim: 150, gorgel: 290, reiger: 215, kikker: 160 };
+const HEAD: Record<Actor, number> = { hero: 215, spekkie: 125, karamel: 200, drop: 165, kolos: 290, vlek: 120, schim: 150, gorgel: 290, reiger: 215, kikker: 160, mol: 180, draak: 290 };
 /** Feet of the drawing, so that everybody stands on the floor. */
-const FEET: Record<Actor, number> = { hero: 58, spekkie: 44, karamel: 54, drop: 50, kolos: 124, vlek: 30, schim: 48, gorgel: 124, reiger: 60, kikker: 58 };
+const FEET: Record<Actor, number> = { hero: 58, spekkie: 44, karamel: 54, drop: 50, kolos: 124, vlek: 30, schim: 48, gorgel: 124, reiger: 60, kikker: 58, mol: 54, draak: 124 };
 const LETTER_MS = 26;
 const SILENT_MS = 1100;
 

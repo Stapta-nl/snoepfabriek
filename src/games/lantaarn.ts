@@ -2,7 +2,7 @@ import { t } from '../content/nl';
 import type { Backdrop } from '../content/story';
 import { sound } from '../core/audio';
 import { behind } from '../ui/backdrops';
-import { actorMarkup, heroMarkup } from '../ui/character';
+import { actorMarkup, heroMarkup, PORTRAITS } from '../ui/character';
 import { markup, s, wordLabel } from '../ui/dom';
 import { Choices, differentWords, type Option } from './choices';
 import { floatText, jolt, moveTo, pick, shuffled } from './fx';
@@ -12,6 +12,9 @@ const SPOTS = Array.from({ length: 12 }, (_, i) => ({ x: 130 + (i % 4) * 245 + (
 const VISIBLE = 5, REACH = 135;
 const TREASURES = ['🍭', '🧁', '🍩', '🍪', '🍫', '🍓', '🔔', '🎁'];
 
+/** The photo from the mine: Dora, and somebody whose face is gone. */
+const photo = () => s('g', { transform: 'translate(500 250)' }, markup(`<g transform="rotate(-4)"><rect x="-190" y="-150" width="380" height="300" rx="12" fill="#fff6dc" stroke="#2a1430" stroke-width="5"/><rect x="-168" y="-128" width="336" height="230" fill="#ffc2a0"/><g transform="translate(-82 34) scale(1.25)">${PORTRAITS.karamel}</g><g transform="translate(84 34) scale(1.25)"><path d="M-46 54Q-40 18 0 18Q40 18 46 54Z" fill="#4aa8ff" stroke="#2a1430" stroke-width="4"/><path d="M-22 54V24H22V54Z" fill="#fff"/><path d="M-34-12Q-30-44 0-42Q32-46 34-8Q22 4 26 16Q6 28-4 20Q-26 28-24 8Q-40 4-34-12Z" fill="#fff6dc"/><path d="M44 50V6" stroke="#8fa7ab" stroke-width="6" stroke-linecap="round"/><ellipse cx="44" cy="-4" rx="9" ry="13" fill="#d9e6ea" stroke="#2a1430" stroke-width="3"/></g><path d="M-168-20L-60 10L20-40L168-10M-40-128L-20 10L10 102" stroke="#2a1430" stroke-opacity=".25" stroke-width="3" fill="none"/></g>`, { class: 'pop-in' }));
+
 interface Spot extends Option { i: number; box: SVGGElement }
 
 /** Search a dark picture with a lantern. Its glow tells how close the next find is. */
@@ -20,7 +23,7 @@ export function lantaarn(api: GameApi): Game {
   const pieces = story ?? shuffled(TREASURES).slice(0, 4);
   const hidden = new Map(shuffled(SPOTS.map((_, i) => i)).slice(0, pieces.length).map((spot, n) => [spot, pieces[n]!]));
   const visited = new Set<number>();
-  const set: Backdrop = story ? 'steiger' : pick(['hal', 'machine', 'siroop', 'band', 'steiger', 'moeras', 'brouwerij'] as const);
+  const set: Backdrop = story ? api.stage.scene : pick(['hal', 'machine', 'siroop', 'band', 'steiger', 'moeras', 'brouwerij', 'vulkaan', 'mijn'] as const);
 
   // The dark layer has a hole for every place that was lit.
   const id = `dark${Math.random().toString(36).slice(2)}`;
@@ -28,7 +31,8 @@ export function lantaarn(api: GameApi): Game {
   const mask = s('mask', { id }, s('rect', { x: -900, width: 2800, height: H, fill: '#fff' }), holes);
   const dark = s('rect', { x: -900, width: 2800, height: H, fill: '#06121a', mask: `url(#${id})`, class: 'darkness' });
   const picture = s('g', {}, behind(set, 424, ''));
-  if (story) picture.append(markup(actorMarkup('drop', api.profile.character), { transform: 'translate(760 360) scale(1.5)' }), markup(actorMarkup('reiger', api.profile.character), { transform: 'translate(330 358) scale(1.3)' }), s('text', { x: 820, y: 270, 'font-size': 60 }, '💤'));
+  if (story && set === 'mijn') picture.append(markup(actorMarkup('mol', api.profile.character), { transform: 'translate(760 366) scale(1.4)', class: 'asleep' }), s('text', { x: 820, y: 270, 'font-size': 60 }, '💤'), s('text', { x: 300, y: 400, 'font-size': 90 }, '⛏️'));
+  else if (story) picture.append(markup(actorMarkup('drop', api.profile.character), { transform: 'translate(760 360) scale(1.5)' }), markup(actorMarkup('reiger', api.profile.character), { transform: 'translate(330 358) scale(1.3)' }), s('text', { x: 820, y: 270, 'font-size': 60 }, '💤'));
   const finds = s('g');
   const words = s('g');
   const glow = s('circle', { r: 58, class: 'lamp-glow' });
@@ -91,6 +95,12 @@ export function lantaarn(api: GameApi): Game {
         words.replaceChildren();
         dark.classList.add('gone');
         jolt(hero, 'sing');
+        if (set === 'mijn' && story) {
+          tell(t.lampPhoto);
+          lamp.remove();
+          el.querySelectorAll('.float-text').forEach((x) => x.remove());
+          finds.replaceChildren(photo());
+        }
         return api.finish(true, [], { spots: visited.size });
       }
       const warmth = heat(done.i);

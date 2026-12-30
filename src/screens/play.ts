@@ -152,9 +152,14 @@ function game(p: Profile, stage: Stage): void {
       keyboard.show(secret && !help[ch] ? '' : ch, help[ch] ? 0 : hintDelay(p.attempts[ch]));
       screen.setAttribute('data-expect', ch);
     },
+    offer(keys) {
+      keyboard.show(keys);
+      screen.setAttribute('data-expect', '');
+    },
     finish(won, feats = [], detail = {}) {
       if (ended) return;
       ended = true;
+      keyboard.show('');
       const accuracy = hits + misses ? hits / (hits + misses) : 1;
       const typing = hits > 0 && stage.game !== 'door';
       const extra = [...feats];
@@ -268,7 +273,7 @@ function result(p: Profile, stage: Stage, r: Summary): void {
 
   const fun = h('div', { class: 'fun' }, h('span', {}, t.fun), ...['🥱', '🙂', '🤩'].map((face, i) =>
     h('button', { 'aria-label': t.funOptions[i], title: t.funOptions[i], onclick: () => { telemetry.rate(p.id, i + 1); fun.replaceChildren(t.thanks); } }, face)));
-  const letters = r.mastered.map((ch) => (p.keys[ch]!.misses >= HARD_LETTER ? t.tamed : t.mastered)(ch.toUpperCase()));
+  const letters = r.mastered.map((ch) => (p.keys[ch]!.misses >= HARD_LETTER ? t.tamed : t.mastered)(ch === ' ' ? t.spaceBar : ch.toUpperCase()));
 
   show(h('main', { class: 'screen result' },
     heroSvg(p.character), h('h1', {}, won ? t.won[r.stars - 1]! : t.lost),

@@ -8,7 +8,9 @@ export function show(el: HTMLElement, hooks: ScreenHooks = {}): void {
   current.onLeave?.();
   current = hooks;
   root.replaceChildren(el);
-  el.querySelector<HTMLElement>('[autofocus]')?.focus();
+  // A new screen always opens at the top, also when its main button is further down.
+  el.querySelector<HTMLElement>('[autofocus]')?.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
 }
 
 window.addEventListener('keydown', (e) => {

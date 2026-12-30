@@ -5,7 +5,7 @@ export const CHARACTER_OPTIONS: Record<keyof Character, string[]> = {
   color: ['framboos', 'sinaas', 'citroen', 'appel', 'munt', 'bosbes', 'druif', 'cacao'],
   eyes: ['rond', 'blij', 'stoer', 'slaperig', 'knipoog'],
   mouth: ['lach', 'grijns', 'oeps', 'tong', 'tand'],
-  hat: ['geen', 'pet', 'koksmuts', 'strik', 'detective', 'helm', 'tovenaar', 'bloem', 'kroon', 'lelie', 'rietje'],
+  hat: ['geen', 'pet', 'koksmuts', 'strik', 'detective', 'helm', 'tovenaar', 'bloem', 'kroon', 'lelie', 'rietje', 'mijnlamp', 'ijsje'],
 };
 
 export const DEFAULT_CHARACTER: Character = { shape: 'winegum', color: 'framboos', eyes: 'rond', mouth: 'lach', hat: 'geen' };

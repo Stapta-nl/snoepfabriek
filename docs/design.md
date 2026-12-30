@@ -21,13 +21,13 @@
 | Codedeur | Guess the word with coloured marks and nuggets | Recall without key hints |
 | Baas | Dodge, jump, throw back, a weak moment | Words under light pressure |
 
-The games of world 2 are described below.
+The games of worlds 2 and 3 are described below.
 
 All characters are original; other games are inspiration for the feel only.
 
 ## Worlds
 
-Worlds 1 and 2 are built. The rest is the plan. To build the next one, start with [new-world.md](new-world.md).
+Worlds 1, 2 and 3 are built. The rest is the plan. To build the next one, start with [new-world.md](new-world.md).
 
 | World | New letters | Mystery |
 | --- | --- | --- |
@@ -61,6 +61,26 @@ a clock.
 - **Bosses act.** They move, telegraph an attack, and typing makes the hero dodge, jump or throw. The Kauwgomkolos uses the same engine.
 - **"Met de klok" or "Op jouw beurt".** One switch per player. Opponents then move on key presses instead of a clock. Same stars and clues.
 - After world 1, three of the new games open in the Speelhal straight away, with the letters known so far.
+
+## World 3: De Chocoladevulkaan
+
+Designed before children had played world 2, so it keeps to what worked and has no room with new letters and a clock.
+
+| Room | Game | Verb | Letters | How it works |
+| --- | --- | --- | --- | --- |
+| w3-trein | trein | build | t u | Every letter is a sleeper. At each switch two words lead to two animals; the chosen one rides along after `tuut`. Cannot be lost |
+| w3-regen | hap | catch | | Bonbons shoot out of the crater: whole words, 16 to eat |
+| w3-bonbon | bonbon | serve | o w | An animal thinks of two pictures; find the word on one of three tins. The last guest lets the child decide. Cannot be lost |
+| w3-mijn | lantaarn | search | m | Five scraps make one photo: Dora and somebody without a face. Cannot be lost |
+| w3-theater | theater | make sentences | | Who, what and where make a silly sentence that is acted out. Cannot be lost |
+| w3-deur | door | deduce | | The taster's favourite flavour: *honing*, from a ticket, a bee and a receipt |
+| w3-baas | boss | dodge, duck, shield, cool down | | De Fonduedraak has a burning mouth; throw ice. Against fire, type a short sentence |
+
+- **Story:** Dora sent her taster away when he could no longer taste, and never asked his name. Spekkie answers her the way he answered Drop: telling is good, and now they look for him together.
+- **Reading first in the bar.** The picture is the task, so the first keys of all three tins light up: where they are, not which one is right. After 4 seconds, two wrong first letters or one wrong tin, the right one wiggles. A wrong tin only shows what is in it.
+- **The space bar** is part of a sentence. A forgotten or wrong space is no mistake; the word gives a nudge and the key moves.
+- **Sentences under fire** get more time per letter than words, the first one waits for the first letter, half a shield saves the heart, and a finished shield gives 1.5 seconds of rest.
+- **Finger load:** no words with M next to U or N next to U (one finger jumping two rows). `wow` ties only two of the five ribbons, because it is all ring fingers. The theatre pauses 3 seconds after an act.
 
 ## Keeping it going
 

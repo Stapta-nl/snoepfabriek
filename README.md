@@ -52,7 +52,7 @@ TypeScript and Vite, with no runtime framework. `npm test` also checks that no r
 that hasn't been taught yet. `npm run e2e` lets a browser play every room (first run
 `npx playwright install chromium`).
 
-To add a room, add an entry to `src/content/world1.ts` or `world2.ts`; `worlds.ts` lists the worlds and which
+To add a room, add an entry to `src/content/world*.ts`; `worlds.ts` lists the worlds and which
 room opens which game in the *Speelhal*. See [docs/design.md](docs/design.md) for the
 teaching plan and story, and [docs/new-world.md](docs/new-world.md) for building the next world (**spoilers!**).
 
