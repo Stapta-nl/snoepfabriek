@@ -5,6 +5,7 @@ import { CHARACTER_OPTIONS } from '../src/content/character';
 import { MAX_LINE } from '../src/content/story';
 import { ARCADE, arcadeStage, CLUES, knownKeys, STAGES, WORLDS } from '../src/content/worlds';
 import { ACHIEVEMENTS } from '../src/core/achievements';
+import { mix } from '../src/ui/bottle';
 import { heroMarkup } from '../src/ui/character';
 
 const onlyKnown = (words: string[], room: string) => {
@@ -67,4 +68,9 @@ test('the questions about the animals always leave only the culprit', () => {
     }
     expect(left).toEqual([thief]);
   }
+});
+
+test('a lemonade always has a bright colour of its own', () => {
+  expect(mix(Object.keys(INGREDIENTS))).toMatch(/^hsl\(\d+ 78% 62%\)$/);
+  expect(mix(['gras', 'sla'])).not.toBe(mix(['kersen', 'gelei']));
 });

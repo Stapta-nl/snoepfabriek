@@ -1,11 +1,16 @@
 import { INGREDIENTS } from '../content/brew';
 
-/** The average colour of the ingredients; unknown ones are ignored. */
+/** The mixed colour of the ingredients, always bright: grey and brown are what the thief left behind. */
 export function mix(parts: string[]): string {
   const colors = parts.flatMap((p) => (Object.hasOwn(INGREDIENTS, p) ? [INGREDIENTS[p]!.color] : []));
   if (!colors.length) return '#cfeef0';
-  const channel = (i: number) => Math.round(colors.reduce((n, c) => n + parseInt(c.slice(i, i + 2), 16), 0) / colors.length);
-  return `rgb(${channel(1)} ${channel(3)} ${channel(5)})`;
+  let x = 0, y = 0;
+  for (const c of colors) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as [number, number, number];
+    x += r - (g + b) / 2;
+    y += (Math.sqrt(3) / 2) * (g - b);
+  }
+  return `hsl(${Math.round((Math.atan2(y, x) * 180) / Math.PI + 360) % 360} 78% 62%)`;
 }
 
 /** A bottle around 0,0, about 150 high. */
