@@ -1,4 +1,5 @@
 import { CHARACTER_OPTIONS, FIRST_OPTIONS, PART_LEVELS, type Character } from '../content/character';
+import { t } from '../content/nl';
 import { ACHIEVEMENTS, type Achievement } from './achievements';
 import { levelOf } from './level';
 import type { Profile } from './profile';
@@ -10,6 +11,8 @@ export type Lock = { level: number } | { prize: Achievement };
 type Owner = Pick<Profile, 'character' | 'achievements' | 'sweets' | 'seen'>;
 
 export const partId = ({ kind, option }: Part) => `${kind}-${option}`;
+/** What the player calls a part. */
+export const partName = ({ kind, option }: Part) => t.partNames[kind]?.[option] ?? option;
 export const PARTS: Part[] = (Object.keys(CHARACTER_OPTIONS) as PartKind[]).flatMap((kind) => CHARACTER_OPTIONS[kind].map((option) => ({ kind, option })));
 
 /** The part a prize opens, if any. */

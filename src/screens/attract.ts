@@ -23,7 +23,7 @@ const READ = 3.5;
 const GENTLE = 0.45;
 /** Seconds the game stands still after taking over, or until the next letter. */
 const HOLD = 3;
-/** Seconds that "Nu ben jij!" stays. */
+/** Seconds that "Nu jij!" stays. */
 const WELCOME = 5;
 /** Seconds without a key before the demo goes on by itself, while playing and on the end screen. */
 const AWAY = 20, AWAY_END = 40;

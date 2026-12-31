@@ -1,5 +1,6 @@
 import type { Tempo } from '../core/profile';
 import type { Finger } from '../core/typing';
+import type { Character } from './character';
 import type { Actor } from './story';
 
 /** All interface text. For another language: make a copy with the same shape. Story text is in world*.ts. */
@@ -7,12 +8,12 @@ export const t = {
   title: 'De Snoepfabriek', subtitle: 'en het gestolen recept',
   /** Opening screen: captions have at most 70 characters. */
   demo: {
-    tag: 'Demo', join: 'Druk op een letter en speel mee!', yours: 'Nu ben jij!', go: 'Typ de letter die oplicht. Rustig aan!',
+    tag: 'Demo', join: 'Druk op een letter en speel mee!', yours: 'Nu jij!', go: 'Druk op de toets die oplicht. Rustig aan!',
     own: 'Speel met je eigen held', home: 'Beginscherm', all: (n: number) => `Alle spelers (${n})`, watch: '▶ Probeer de demo',
     done: 'Goed gedaan!', doneText: 'Met je eigen held bewaar je sterren en vind je aanwijzingen.', more: 'Nog een spel', make: 'Maak je eigen held',
     magic: 'Typ een letter en je verft de vloer!',
     keys: 'Kijk onderaan: de toets én de vinger lichten op.',
-    mistake: 'Foutje? Geeft niks! Goed typen telt, snel zijn niet.',
+    mistake: 'Foutje? Geeft niks! Goed typen telt, snelheid niet.',
     kart: 'Elke goede letter geeft gas!',
     gold: 'Een gouden woord! Zonder fout krijg je een verrassing.',
     clock: 'Met de klok of op jouw beurt? Jij kiest hoe je speelt.',
@@ -66,7 +67,7 @@ export const t = {
   overview: {
     open: 'Speelgegevens bekijken', openHelp: 'Bekijk hoe het gaat en download de gegevens als je wilt.',
     pick: 'Speler', unknown: 'Verwijderde speler', example: 'Voorbeeld',
-    noData: (n: string) => `Van ${n} zijn er nog geen speelgegevens. Dit is een voorbeeld met verzonnen cijfers. Speel een spel, dan staan hier de echte.`,
+    noData: (n: string) => `Van ${n} zijn er nog geen speelgegevens. Dit is een voorbeeld met verzonnen cijfers. Na het eerste spel staan hier de echte cijfers.`,
     period: (from: string, to: string) => (from === to ? `Gespeeld op ${from}.` : `Gespeeld van ${from} tot en met ${to}.`),
     days: (n: number) => (n === 1 ? 'dag gespeeld' : 'dagen gespeeld'), minutes: (n: number) => (n === 1 ? 'minuut in totaal' : 'minuten in totaal'), rounds: (n: number) => (n === 1 ? 'spel gespeeld' : 'spellen gespeeld'),
     minute: (n: string) => `${n} min`, percent: (n: number) => `${n}%`,
@@ -74,29 +75,29 @@ export const t = {
     time: 'Speeltijd per dag', timeUnit: 'Minuten',
     timeTake: (days: number, n: number) => { const time = n === 1 ? '1 minuut' : `${n} minuten`; return days === 1 ? `In deze twee weken 1 dag gespeeld: ${time}.` : `In deze twee weken ${days} dagen gespeeld, gemiddeld ${time} per speeldag.`; },
     right: 'Hoeveel gaat er goed?', rightUnit: 'Goede toetsen', presses: 'Aantal toetsen',
-    rightHelp: (min: number) => `Van elke 100 toetsen: hoeveel waren er goed? Dagen met minder dan ${min} toetsen en raadsels tellen niet mee.`,
-    twoStars: 'De stippellijn staat bij 85%: vanaf daar krijgt je kind twee sterren.',
+    rightHelp: (min: number) => `Van elke 100 toetsen: hoeveel waren er goed? Raadsels, oefeningen en dagen met minder dan ${min} toetsen tellen niet mee.`,
+    twoStars: 'De stippellijn staat bij 85%. Haalt je kind dat in een spel, dan zijn dat twee sterren.',
     rightFew: 'Na een paar speeldagen zie je hier een lijn.', rightOne: (n: number) => `Tot nu toe is ${n}% van de toetsen goed. Na nog een speeldag zie je hier een lijn.`,
     rightEarly: 'Nog te kort gespeeld om te zien of er iets verandert.',
     trend: {
       up: (a: number, b: number) => `Er gaat steeds meer goed: eerst ${a}%, de laatste dagen ${b}%.`,
       same: (_: number, b: number) => `Het blijft ongeveer gelijk: de laatste dagen is ${b}% goed.`,
-      down: (a: number, b: number) => `De laatste dagen gaat er iets minder goed: van ${a}% naar ${b}%. Dat kan gewoon door een moeilijker spel komen.`,
+      down: (a: number, b: number) => `De laatste dagen gaat er iets minder goed: van ${a}% naar ${b}%. Dat kan gewoon komen doordat de spellen moeilijker worden.`,
     },
-    newLetters: (l: string) => `Er kwamen ook nieuwe letters bij: ${l}.`,
+    newLetters: (l: string) => `Nieuw bij de letters: ${l}.`,
     letters: 'Hoe gaat het per letter?', letter: 'Letter',
     lettersHelp: (n: number) => `Dit gaat over de laatste keren dat een letter voorkwam. Het percentage verschijnt vanaf ${n} keer.`,
     bands: ['Nog oefenen (onder 85%)', 'Gaat goed (85 tot 95%)', 'Gaat heel goed (95% of meer)'], few: 'Nog te weinig getypt', unseen: 'Nog niet getypt',
-    strong: (l: string) => `Gaat heel goed: ${l}.`, weak: (l: string) => `Nog even oefenen: ${l}. Het spel laat die letters vanzelf vaker terugkomen.`, middle: 'De meeste letters gaan al goed.', lettersFew: 'Er is nog te weinig getypt om iets over losse letters te zeggen.',
+    strong: (l: string) => `Gaat heel goed: ${l}.`, weak: (l: string) => `Nog even oefenen: ${l}. Lastige letters komen in het spel vanzelf vaker terug.`, middle: 'De meeste letters gaan al goed.', lettersFew: 'Er is nog te weinig getypt om iets over losse letters te zeggen.',
     keyTip: (l: string, n: number, of: number) => `${l}: ${n} van de ${of} goed`,
     mixups: 'Vaak verwisseld', mixup: (a: string, b: string) => `${b} in plaats van ${a}`, times: (n: number) => `${n} keer`,
-    mixupWhy: { neighbour: 'Deze toetsen liggen naast elkaar.', mirror: 'Deze toetsen horen bij dezelfde vinger, maar elk bij een andere hand.', finger: 'Deze toetsen horen bij dezelfde vinger.' }, noMixups: 'Er zijn geen letters die steeds verwisseld worden.',
+    mixupWhy: { neighbour: 'Deze toetsen liggen naast elkaar.', mirror: 'Deze toetsen horen bij dezelfde vinger, maar elk bij een andere hand.', finger: 'Deze toetsen horen bij dezelfde vinger.' }, noMixups: 'Er zijn geen letters die vaak verwisseld worden.',
     games: 'Welke spellen, en hoe leuk?', game: 'Spel', otherGame: 'Ander spel', door: 'De codedeur', played: 'Gespeeld', stopped: 'Eerder gestopt',
     gamesHelp: 'De gezichtjes kiest je kind zelf na een spel.', noRating: 'nog niet gekozen',
-    gamesTake: (g: string, n: number) => `Het vaakst gespeeld: ${g} (${n} keer).`, funTake: (g: string, n: number) => `Het vaakst “geweldig”: ${g} (${n} keer).`, moreGames: (n: number) => `En nog ${n} andere in de tabel.`,
+    gamesTake: (g: string, n: number) => `Het vaakst gespeeld: ${g} (${n} keer).`, funTake: (g: string, n: number) => `Het vaakst “geweldig”: ${g} (${n} keer).`, moreGames: (n: number) => `En nog ${n === 1 ? '1 ander spel' : `${n} andere spellen`} in de tabel.`,
     file: 'Wat staat er in het bestand?',
-    fileHelp: 'Alles van hierboven, per gespeeld spel. En ook: het tempo, de instellingen en hoe snel een letter kwam. Snelheid is geen doel: goed typen gaat voor.',
-    fileMax: (n: string) => `Het bestand bewaart de laatste ${n} rondes van alle spelers samen.`,
+    fileHelp: 'Alles wat hierboven staat, per keer dat er gespeeld is. En ook het tempo, de instellingen en hoe snel elke letter getypt werd. Snelheid is geen doel: goed typen gaat voor.',
+    fileMax: (n: string) => `In het bestand staan hooguit de laatste ${n} spellen en oefeningen van alle spelers samen.`,
     called: (n: string, code: string) => `${n} heet in het bestand “${code}”.`, raw: 'Bekijk het hele bestand', empty: 'Er is nog niets om te downloaden. Het voorbeeld komt niet in het bestand.',
   },
   fun: 'Hoe leuk was dit?', funOptions: ['Saai', 'Oké', 'Geweldig'], thanks: 'Dank je wel!', version: 'Versie',
@@ -124,8 +125,15 @@ export const t = {
   // Changing the hero
   newMark: 'Nieuw', newForYou: (names: string) => `Nieuw voor jou: ${names}.`, heroHelp: 'Kies wie je wilt zijn. Wisselen mag altijd!',
   lockLevel: (n: number) => `Niveau ${n}`, lockPrize: 'Prijs', lockShort: (name: string) => `${name}, nog op slot`,
-  lockedLevel: (name: string, n: number) => `🔒 ${name}: krijg je bij snoepniveau ${n}. Elke goede letter is een snoepje!`,
-  lockedPrize: (name: string, title: string, how: string) => `🔒 ${name}: hoort bij de prijs “${title}”. ${how}`,
+  /** Names of parts that read badly by their id. A part that is not here is called by its id. */
+  partNames: {
+    shape: { pinguin: 'pinguïn' }, color: { sinaas: 'sinaasappel' },
+    eyes: { rond: 'ronde ogen', blij: 'blije ogen', stoer: 'stoere ogen', slaperig: 'slaperige ogen' },
+    mouth: { lach: 'lachende mond', oeps: 'verbaasde mond', tong: 'tong uit de mond', tand: 'mond met tand' },
+    hat: { geen: 'niets op je hoofd', detective: 'speurdershoed', tovenaar: 'tovenaarshoed' }, extra: { geen: 'niets erbij' },
+  } as Partial<Record<keyof Character, Record<string, string>>>,
+  lockedLevel: (name: string, n: number) => `🔒 ${name}: krijg je bij snoepniveau ${n}. Elke letter die meteen goed is, geeft een snoepje!`,
+  lockedPrize: (name: string, title: string, how: string) => `🔒 ${name}: krijg je bij de prijs “${title}”. ${how}`,
   newPart: (name: string) => `Voor je held: ${name}`, partLevel: (n: number) => `Verdiend met snoepniveau ${n}`,
   fingers: { lp: 'linkerpink', lr: 'linkerringvinger', lm: 'linkermiddelvinger', li: 'linkerwijsvinger', ri: 'rechterwijsvinger', rm: 'rechtermiddelvinger', rr: 'rechterringvinger', rp: 'rechterpink', th: 'duim' } satisfies Record<Finger, string>,
   speakers: { spekkie: 'Spekkie', karamel: 'Dora Karamel', drop: 'Drop', kolos: 'Kauwgomkolos', vlek: 'Grijze Vlek', schim: '???', gorgel: 'De Grote Gorgel', reiger: 'Reiger', kikker: 'Kikker', mol: 'Mol', draak: 'De Fonduedraak' } satisfies Record<Exclude<Actor, 'hero'>, string>,

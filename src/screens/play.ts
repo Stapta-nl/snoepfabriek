@@ -6,7 +6,7 @@ import { unlockAchievements } from '../core/achievements';
 import { sound } from '../core/audio';
 import { levelOf } from '../core/level';
 import { PACE_START, Pacer } from '../core/pace';
-import { openParts, partOf, type Part } from '../core/parts';
+import { openParts, partName, partOf, type Part } from '../core/parts';
 import { applyRound, BREWS_KEPT, HARD_LETTER, passRoom, TEMPO, type Profile } from '../core/profile';
 import { session } from '../core/session';
 import { store } from '../core/store';
@@ -241,9 +241,9 @@ function result(p: Profile, stage: Stage, r: Summary): void {
     h('div', { class: 'finds' },
       clue && h('div', { class: 'clue' }, h('span', { class: 'clue-icon' }, clue.icon), h('div', {}, h('small', {}, t.foundClue), h('strong', {}, clue.title), h('p', {}, clue.text))),
       ...r.fresh.map((a) => h('div', { class: 'trophy got' }, h('span', { class: 'clue-icon' }, a.icon),
-        h('div', {}, h('small', {}, t.newTrophy), h('strong', {}, a.title), h('p', {}, partOf(a) ? t.newPart(partOf(a)!.option) : a.text)))),
+        h('div', {}, h('small', {}, t.newTrophy), h('strong', {}, a.title), h('p', {}, partOf(a) ? t.newPart(partName(partOf(a)!)) : a.text)))),
       ...r.parts.map(({ kind, option }) => h('div', { class: 'trophy got' }, heroSvg({ ...p.character, [kind]: option }),
-        h('div', {}, h('small', {}, t.newHat), h('strong', {}, option), h('p', {}, t.partLevel(level.level)))))),
+        h('div', {}, h('small', {}, t.newHat), h('strong', {}, partName({ kind, option })), h('p', {}, t.partLevel(level.level)))))),
     fun,
     h('div', { class: 'row' },
       go(arcade ? t.arcade : t.toMap, () => (arcade ? arcadeScreen(p) : mapScreen(p))),

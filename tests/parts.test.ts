@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { CHARACTER_OPTIONS, DEFAULT_CHARACTER, FIRST_OPTIONS, PART_LEVELS, type Character } from '../src/content/character';
 import { lockOf, markSeen, newParts, openParts, partId, partOf, PARTS } from '../src/core/parts';
+import { t } from '../src/content/nl';
 import { ACHIEVEMENTS } from '../src/core/achievements';
 import { exportProfile, importProfile, newProfile, parseProfile } from '../src/core/profile';
 import { heroMarkup } from '../src/ui/character';
@@ -60,4 +61,8 @@ test('a hero someone wears stays valid, and odd values are dropped', () => {
   expect(parseProfile({ ...old, seen: 'shape-robot' })!.seen).not.toContain('shape-robot');
   markSeen(p);
   expect(importProfile(exportProfile(p))).toEqual(p);
+});
+
+test('part names in Dutch belong to parts that exist', () => {
+  for (const [kind, names] of Object.entries(t.partNames)) for (const option of Object.keys(names)) expect(CHARACTER_OPTIONS[kind as keyof typeof CHARACTER_OPTIONS]).toContain(option);
 });

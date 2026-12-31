@@ -60,6 +60,8 @@ test('looking without saving clears the marks but keeps the hero', async ({ page
   await openMap(page, { sweets: 1000, achievements: ['kart'] });
   await page.getByRole('button', { name: 'Mijn held' }).click();
   await expect(page.locator('.option .new-mark')).toHaveCount(6);
+  await page.locator('[data-id="hat-ijsje"]').hover();
+  await expect(page.getByRole('status')).toContainText('IJsje: krijg je bij de prijs');
   await page.locator('[data-id="shape-eenhoorn"]').click();
   await page.getByRole('button', { name: 'Terug' }).click();
   await expect(page.locator('.who .new-mark')).toHaveCount(0);

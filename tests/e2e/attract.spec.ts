@@ -83,7 +83,7 @@ for (const game of GAMES) {
     await page.waitForTimeout(700);
     await join(page);
     await showing(page, game, 'you');
-    await expect(page.locator('.demo-say p')).toHaveText('Nu ben jij!');
+    await expect(page.locator('.demo-say p')).toHaveText('Nu jij!');
     await expect(page.locator('.play')).toBeVisible();
     await expect(page.locator('.player', { hasText: 'Testje' })).toBeVisible();
     expect(await sounds(page)).toBe(1);

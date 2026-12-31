@@ -1,7 +1,7 @@
 import { CHARACTER_OPTIONS, COLORS, DEFAULT_CHARACTER, type Character } from '../content/character';
 import { t } from '../content/nl';
 import { levelOf } from '../core/level';
-import { lockOf, markSeen, newParts, partId, type Lock, type Part } from '../core/parts';
+import { lockOf, markSeen, newParts, partId, partName, type Lock, type Part } from '../core/parts';
 import { NAME_MAX, newProfile, type Profile } from '../core/profile';
 import { store } from '../core/store';
 import { show } from '../ui/app';
@@ -17,10 +17,10 @@ export function createScreen(existing?: Profile): void {
   const fresh = existing ? newParts(existing) : [];
   if (existing) { markSeen(existing); store.save(existing); }
   const isNew = (part: Part) => fresh.some((x) => partId(x) === partId(part));
-  const tip = fresh.length ? t.newForYou(fresh.map((x) => x.option).join(', ')) : t.heroHelp;
+  const tip = fresh.length ? t.newForYou(fresh.map(partName).join(', ')) : t.heroHelp;
   const hint = h('p', { class: 'hero-hint', role: 'status' }, tip);
-  const howTo = (option: string, lock: Lock) => {
-    const name = option[0]!.toUpperCase() + option.slice(1);
+  const howTo = (called: string, lock: Lock) => {
+    const name = called.replace(/^ij|^./, (start) => start.toUpperCase());
     return 'level' in lock ? t.lockedLevel(name, lock.level) : t.lockedPrize(name, lock.prize.title, lock.prize.text);
   };
   const stage = h('div', { class: 'podium' });
@@ -36,13 +36,14 @@ export function createScreen(existing?: Profile): void {
       ...CHARACTER_OPTIONS[part].map((option) => {
         const lock = lockOf({ kind: part, option }, existing);
         const mark = isNew({ kind: part, option });
+        const called = partName({ kind: part, option });
         const chosen = character[part] === option;
-        const describe = () => { hint.textContent = lock ? howTo(option, lock) : tip; };
+        const describe = () => { hint.textContent = lock ? howTo(called, lock) : tip; };
         return h('button', {
           type: 'button', class: `option${part === 'color' ? ' swatch' : ''}`, 'data-id': partId({ kind: part, option }),
           // Tab goes from group to group, the arrow keys go through the options.
           tabindex: chosen ? 0 : -1, autofocus: !!existing && part === 'shape' && chosen,
-          'aria-pressed': String(chosen), 'aria-label': lock ? t.lockShort(option) : mark ? `${option}, ${t.newMark}` : option, title: option, 'aria-disabled': !!lock && 'true',
+          'aria-pressed': String(chosen), 'aria-label': lock ? t.lockShort(called) : mark ? `${called}, ${t.newMark}` : called, title: called, 'aria-disabled': !!lock && 'true',
           onfocus: describe, onmouseenter: describe,
           style: part === 'color' ? `background:${COLORS[option]}` : undefined,
           onclick: () => { describe(); if (!lock) { character[part] = option; draw(); } },
