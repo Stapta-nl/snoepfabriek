@@ -33,10 +33,24 @@ are, what is next and what to watch out for.
 
 ## Publishing
 
-Work on a branch and open a pull request. Merging to `main` publishes to GitHub Pages. All tests run first, side by side. The workflow
-*Long test* plays everything several times next to that, without holding up publishing; start it by hand in the Actions tab for any branch. To also make a
-release with the offline file, raise the version with `npm version minor --no-git-tag-version` in the
-pull request.
+Work on a branch and open a pull request. Merging to `main` publishes to GitHub Pages, after all tests have
+run side by side (about four minutes).
+
+The owner wants every finished feature online without being asked again:
+
+1. When all checks on the last commit are green, squash the pull request into `main`. Ask first when old saves,
+   privacy or something about the children is at stake.
+2. *Long test* then starts by itself on `main` and plays everything several times, without holding up publishing.
+   It can also be started by hand in the Actions tab, for any branch.
+3. Follow both runs to the end. When one fails, start `hotfixer` at once, bring its fix through a pull request in the
+   same way, and tell the owner what was wrong.
+
+A big change to the whole game, such as a new look for all screens, goes online switched off, with a way to
+opt in. Tell the owner beforehand that a long test is coming and how long it takes. Turn it on for everybody
+after that test and its fixes.
+
+To also make a release with the offline file, raise the version with
+`npm version minor --no-git-tag-version` in the pull request.
 
 ## Agents
 
@@ -52,6 +66,7 @@ Makers and testers:
 - `game-designer`: rooms, balance and story (designs, no code)
 - `dutch-editor`: all Dutch text and word lists
 - `playtester`: plays the build and looks at it
+- `hotfixer`: repairs what fails on `main`
 
 For a new world, follow `docs/new-world.md`: `game-designer` drafts, the first three advisers review the draft side by side, then build,
 then `dutch-editor` and `playtester`. For a small change, use only the agent it concerns.
