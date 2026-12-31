@@ -11,7 +11,8 @@ import { splash } from './splash';
 import { sprong } from './sprong';
 import { theater } from './theater';
 import { trein } from './trein';
+import { tweeling } from './tweeling';
 import type { Game, GameApi } from './types';
 import { wie } from './wie';
 
-export const GAMES: Record<GameKind, (api: GameApi) => Game> = { splash, hap, kart: kartRace, door, boss, sprong, koor, bellen: (api) => hap(api, true), brouw, lantaarn, wie, trein, bonbon, theater };
+export const GAMES: Record<GameKind, (api: GameApi) => Game> = { splash, hap, kart: kartRace, door, boss, sprong, koor, bellen: (api) => hap(api, true), brouw, lantaarn, wie, trein, bonbon, theater, tweeling };

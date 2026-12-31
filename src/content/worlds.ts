@@ -1,4 +1,5 @@
 import type { Clue, GameKind, Stage } from './stage';
+import { t } from './nl';
 import { CLUES1, WORLD1 } from './world1';
 import { CLUES2, WORLD2 } from './world2';
 import { CLUES3, WORLD3 } from './world3';
@@ -30,13 +31,17 @@ export function knownKeys(stageId: string): string {
 /** Games in the Speelhal and the room that opens each. Some new ones open right after world 1. */
 export const ARCADE: { game: GameKind; room: string }[] = [
   { game: 'splash', room: 'w1-hal' }, { game: 'hap', room: 'w1-zuig' }, { game: 'kart', room: 'w1-race' }, { game: 'boss', room: 'w1-baas' },
-  { game: 'sprong', room: 'w1-baas' }, { game: 'koor', room: 'w1-baas' }, { game: 'lantaarn', room: 'w1-baas' },
+  { game: 'sprong', room: 'w1-baas' }, { game: 'koor', room: 'w1-baas' }, { game: 'lantaarn', room: 'w1-baas' }, { game: 'tweeling', room: 'w1-baas' },
   { game: 'bellen', room: 'w2-bellen' }, { game: 'brouw', room: 'w2-brouw' }, { game: 'wie', room: 'w2-reiger' },
   { game: 'trein', room: 'w3-trein' }, { game: 'bonbon', room: 'w3-bonbon' }, { game: 'theater', room: 'w3-theater' },
 ];
-export const arcadeSource = (game: GameKind): Stage => STAGES.find((x) => x.game === game)!;
+/** Games that are only in the Speelhal and have no room in the story. */
+const ARCADE_ONLY: Stage[] = [
+  { id: 'tweeling', game: 'tweeling', title: '', goal: t.twinGoal, newKeys: '', words: [], scene: 'machine', intro: [], outro: [], at: [0, 0] },
+];
+export const arcadeSource = (game: GameKind): Stage => [...STAGES, ...ARCADE_ONLY].find((x) => x.game === game)!;
 
-const ARCADE_LENGTH: Partial<Record<GameKind, number>> = { splash: 2, hap: 4, bellen: 6, trein: 7 };
+const ARCADE_LENGTH: Partial<Record<GameKind, number>> = { splash: 2, hap: 4, bellen: 6, trein: 7, tweeling: 5 };
 /** World 1 has too few letters for many short words, so loose pairs help out. */
 const FEW_LETTERS = 7;
 

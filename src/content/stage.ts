@@ -1,6 +1,6 @@
 import type { Backdrop, Beat } from './story';
 
-export type GameKind = 'splash' | 'hap' | 'kart' | 'door' | 'boss' | 'sprong' | 'koor' | 'bellen' | 'brouw' | 'lantaarn' | 'wie' | 'trein' | 'bonbon' | 'theater';
+export type GameKind = 'splash' | 'hap' | 'kart' | 'door' | 'boss' | 'sprong' | 'koor' | 'bellen' | 'brouw' | 'lantaarn' | 'wie' | 'trein' | 'bonbon' | 'theater' | 'tweeling';
 /** spit: hop to another place. roll and wave: jump over it. swoop: duck. breath: nowhere to go, so type a sentence as a shield. */
 export type Attack = 'spit' | 'roll' | 'wave' | 'swoop' | 'breath';
 

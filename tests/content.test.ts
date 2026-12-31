@@ -7,6 +7,9 @@ import { MAX_LINE } from '../src/content/story';
 import { ARCADE, arcadeStage, CLUES, knownKeys, STAGES, WORLDS } from '../src/content/worlds';
 import { DOES, FILLINGS, HORN, MORE_FILLINGS, RIBBONS, WHERE, WHO } from '../src/content/volcano';
 import { ACHIEVEMENTS } from '../src/core/achievements';
+import { wordPicker } from '../src/core/typing';
+import { freshWord } from '../src/games/choices';
+import type { GameApi } from '../src/games/types';
 import { mix } from '../src/ui/bottle';
 import { heroMarkup } from '../src/ui/character';
 
@@ -68,6 +71,22 @@ test('free play offers variety with known letters only', () => {
       if (game !== 'brouw' && game !== 'wie' && game !== 'theater') expect(words.length, game).toBeGreaterThanOrEqual(4);
       onlyKnown(words, STAGES[count - 1]!.id);
       expect(words).not.toContain('kajak');
+    }
+  }
+});
+
+test('the twelve cards of the twins can always be told apart', () => {
+  for (let count = STAGES.findIndex((x) => x.id === 'w1-baas') + 1; count <= STAGES.length; count++) {
+    const { words } = arcadeStage('tweeling', '', STAGES.slice(0, count));
+    for (let i = 0; i < 20; i++) {
+      const api = { nextWord: wordPicker(words, {}) } as GameApi;
+      const cards: string[] = [];
+      while (cards.length < 12) {
+        const word = freshWord(api, cards);
+        expect(word, `${count} rooms, after ${cards}`).toBeTruthy();
+        cards.push(word!);
+      }
+      for (const a of cards) expect(cards.filter((b) => b.startsWith(a)), a).toEqual([a]);
     }
   }
 });

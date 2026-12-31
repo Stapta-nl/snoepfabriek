@@ -1,5 +1,5 @@
 import type { GameKind } from '../content/stage';
-import { STAGES } from '../content/worlds';
+import { ARCADE, STAGES } from '../content/worlds';
 import { dayKey, dayNumber } from './streak';
 import type { PlayRecord } from './telemetry';
 import { fingerFor, ROWS } from './typing';
@@ -51,7 +51,7 @@ export const percent = (x: Score): number => (x.presses ? Math.floor((x.right / 
 
 export function gameOf(stage: unknown): GameKind | undefined {
   const id = String(stage);
-  return STAGES.find((s) => s.id === id || `arcade-${s.game}` === id)?.game;
+  return STAGES.find((s) => s.id === id)?.game ?? ARCADE.find((a) => `arcade-${a.game}` === id)?.game;
 }
 
 /** What can be used of one record; undefined when it has no date or is a movement break. */

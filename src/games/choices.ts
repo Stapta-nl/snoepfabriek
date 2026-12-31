@@ -40,6 +40,15 @@ const ROWS_NEAR = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 /** Keys side by side: mixing those up would silently start the other word. */
 export const near = (a: string, b: string) => ROWS_NEAR.some((r) => r.includes(a) && r.includes(b) && Math.abs(r.indexOf(a) - r.indexOf(b)) <= 1);
 
+/** A word that can be told apart from all of `taken` while typing: neither is the beginning of the other. */
+export function freshWord(api: GameApi, taken: string[]): string | undefined {
+  for (let tries = 0; tries < 300; tries++) {
+    const w = api.nextWord();
+    if (!taken.some((o) => o && (o.startsWith(w) || w.startsWith(o)))) return w;
+  }
+  return undefined;
+}
+
 /** `count` words that start with different letters, as far as the word list allows. */
 export function differentWords(api: GameApi, count: number, taken: string[] = []): TypedWord[] {
   const words: string[] = [];
