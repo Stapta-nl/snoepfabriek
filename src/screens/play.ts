@@ -19,6 +19,7 @@ import { heroSvg } from '../ui/character';
 import { h, modal } from '../ui/dom';
 import { Keyboard } from '../ui/keyboard';
 import { playScene } from '../ui/scene';
+import { touch } from '../ui/touch';
 import { arcadeScreen } from './arcade';
 import { withBreak } from './break';
 import { createScreen } from './create';
@@ -27,6 +28,9 @@ import { letterKey, Round } from './round';
 
 /** After this many losses in a row the secret passage opens. */
 const LOSSES_FOR_PASSAGE = 2;
+
+/** How much slower the clock runs for who taps. */
+const TAP_PACE = 0.75;
 
 /** Games with a clock, so with a pace that adapts. */
 const PACED: GameKind[] = ['splash', 'hap', 'bellen', 'kart', 'boss'];
@@ -62,19 +66,20 @@ function practise(p: Profile, stage: Stage): void {
   const all = [...knownKeys(stage.id)].filter((c) => fresh.length > 1 || !fresh.includes(c));
   const mix = Array.from({ length: 4 }, (_, i) => [fresh[i % fresh.length]!, all[Math.floor(Math.random() * all.length)]!]).flat();
   const drill = [...fresh.flatMap((c) => [c, c, c]), ...mix];
-  const keyboard = new Keyboard(knownKeys(stage.id), true);
+  const keyboard = new Keyboard(knownKeys(stage.id), true, (ch) => { tapped = true; type(ch); });
   const big = h('div', { class: 'bigkey' });
   const tip = h('p', { class: 'tip', 'aria-live': 'polite' });
   const dots = h('div', { class: 'dots' }, ...drill.map(() => h('i')));
   const recorder = new Recorder();
   const start = performance.now();
   const clock = () => (performance.now() - start) / 1000;
-  let i = 0;
+  let i = 0, tapped = false;
   const draw = () => {
     const ch = drill[i]!;
     big.textContent = ch.toUpperCase();
     big.setAttribute('data-f', fingerFor(ch));
-    tip.replaceChildren(t.practise(''), h('strong', {}, t.fingers[fingerFor(ch)]), '. ', 'fj'.includes(ch) ? t.bumps : 'asdjkl'.includes(ch) ? t.homeAgain : t.hopBack);
+    if (touch.on) tip.replaceChildren(t.touch.practise, ' ', h('small', {}, t.touch.finger(t.fingers[fingerFor(ch)])));
+    else tip.replaceChildren(t.practise(''), h('strong', {}, t.fingers[fingerFor(ch)]), '. ', 'fj'.includes(ch) ? t.bumps : 'asdjkl'.includes(ch) ? t.homeAgain : t.hopBack);
     keyboard.show(ch);
     [...dots.children].forEach((d, n) => d.classList.toggle('on', n < i));
   };
@@ -97,17 +102,19 @@ function practise(p: Profile, stage: Stage): void {
     },
     onLeave() {
       session.practised(Math.min(clock(), 120));
-      record(p, stage, recorder, { kind: 'practice', outcome: i >= drill.length ? 'won' : 'quit', seconds: clock(), bestCombo: 0, detail: {} });
+      record(p, stage, recorder, { kind: 'practice', outcome: i >= drill.length ? 'won' : 'quit', seconds: clock(), bestCombo: 0, detail: {}, ...(tapped && { touch: true }) });
     },
   });
 }
 
 function game(p: Profile, stage: Stage): void {
   const auto = p.tempo === 'auto' && p.timed && PACED.includes(stage.game);
-  const paceStart = p.tempo === 'auto' ? p.paces[stage.game] || PACE_START : TEMPO[p.tempo];
+  // Looking for a letter and tapping it takes longer, so tapping has a pace of its own and never changes the one for typing.
+  const tapping = touch.on, paceKey = tapping ? `touch-${stage.game}` : stage.game;
+  const paceStart = p.tempo === 'auto' ? p.paces[paceKey] || (tapping ? PACE_START * TAP_PACE : PACE_START) : TEMPO[p.tempo] * (tapping ? TAP_PACE : 1);
   const pacer = new Pacer(paceStart, auto, [...stage.newKeys].some((c) => (p.keys[c]?.hits ?? 0) < 15));
   const hinted = [...known(p, stage)].filter((c) => !hintDelay(p.attempts[c])).join('');
-  const paceData = () => ({ pace: Math.round(pacer.pace * 100) / 100, paceStart: Math.round(paceStart * 100) / 100, hinted });
+  const paceData = () => ({ pace: Math.round(pacer.pace * 100) / 100, paceStart: Math.round(paceStart * 100) / 100, hinted, ...(round.tapped && { touch: true }) });
 
   const round = new Round({
     stage, profile: p, letters: known(p, stage), pacer,
@@ -118,9 +125,9 @@ function game(p: Profile, stage: Stage): void {
       const typing = hits > 0 && stage.game !== 'door';
       const extra = [...feats];
       if (won && typing && misses === 0) extra.push('perfect');
-      if (won && typing && !p.showKeyboard && accuracy >= 0.9) extra.push('no-peek');
+      if (won && typing && !p.showKeyboard && !round.tapped && accuracy >= 0.9) extra.push('no-peek');
       if (!won) pacer.struggle();
-      if (auto && typing) p.paces[stage.game] = pacer.pace;
+      if (auto && typing && round.tapped === tapping) p.paces[paceKey] = pacer.pace;
       losses.set(p.id + stage.id, won ? 0 : (losses.get(p.id + stage.id) ?? 0) + 1);
       session.played(time);
       record(p, stage, recorder, { kind: 'game', outcome: won ? 'won' : 'lost', seconds: time, bestCombo, detail, ...paceData() });
@@ -135,7 +142,9 @@ function game(p: Profile, stage: Stage): void {
       const stars = starsFor(won, accuracy);
       const had = openParts(p);
       const mastered = applyRound(p, {
-        stageId: stage.id, stars, accuracy, speed, bestCombo, keys: recorder.keys, attempts: recorder.attempts,
+        stageId: stage.id, stars, accuracy, bestCombo,
+        // Knowing a letter means finding it with the right finger, so taps leave that alone.
+        ...(round.tapped ? { speed: 0, keys: {}, attempts: {}, taps: hits } : { speed, keys: recorder.keys, attempts: recorder.attempts }),
         clean: recorder.clean, feats: extra, clue: won ? stage.clue : undefined, day: today,
       });
       // Parts from prizes are announced with the prize.
@@ -164,7 +173,7 @@ function game(p: Profile, stage: Stage): void {
   const pauseGame = () => {
     if (round.paused || round.ended) return;
     round.paused = true;
-    const dialog = modal(t.paused, [h('p', {}, stage.goal)], [
+    const dialog = modal(t.paused, [h('p', {}, touch.goal(stage.goal))], [
       { label: t.toMap, run: () => mapScreen(p) },
       { label: t.resume, primary: true },
     ]);
@@ -173,9 +182,9 @@ function game(p: Profile, stage: Stage): void {
   };
 
   screen.append(
-    h('header', { class: 'bar' }, h('h1', {}, stage.title), h('p', { class: 'goal-line' }, stage.goal), round.comboEl,
+    h('header', { class: 'bar' }, h('h1', {}, stage.title), h('p', { class: 'goal-line' }, touch.goal(stage.goal)), round.comboEl,
       h('button', { class: 'btn quiet', tabindex: -1, onclick: pauseGame }, t.pause)),
-    round.game.el, ...(stage.game === 'door' ? [] : [round.keyboard.el]));
+    round.game.el, round.keyboard.el);
 
   show(screen, {
     onKey(e) {
@@ -245,6 +254,7 @@ function result(p: Profile, stage: Stage, r: Summary): void {
         h('div', {}, h('small', {}, t.newTrophy), h('strong', {}, a.title), h('p', {}, partOf(a) ? t.newPart(partName(partOf(a)!)) : a.text)))),
       ...r.parts.map(({ kind, option }) => h('div', { class: 'trophy got' }, heroSvg({ ...p.character, [kind]: option }),
         h('div', {}, h('small', {}, t.newHat), h('strong', {}, partName({ kind, option })), h('p', {}, t.partLevel(PART_LEVELS[kind]?.[option] ?? level.level)))))),
+    touch.tipDue() && h('p', { class: 'touch-tip' }, t.touch.tip),
     fun,
     h('div', { class: 'row' },
       go(arcade ? t.arcade : t.toMap, () => (arcade ? arcadeScreen(p) : mapScreen(p))),

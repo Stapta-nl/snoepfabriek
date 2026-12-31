@@ -1,0 +1,304 @@
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { expect, test as base, type Page } from '@playwright/test';
+
+/** Playing on a phone, with taps on the on-screen keyboard only. */
+const URL = pathToFileURL(resolve('dist/index.html')).href;
+const FAST = 6;
+const ROOMS = ['w1-hal', 'w1-zuig', 'w1-siroop', 'w1-race', 'w1-deur', 'w1-baas',
+  'w2-lelies', 'w2-koor', 'w2-bellen', 'w2-brouw', 'w2-lantaarn', 'w2-reiger', 'w2-baas',
+  'w3-trein', 'w3-regen', 'w3-bonbon', 'w3-mijn', 'w3-theater', 'w3-deur', 'w3-baas'];
+const SIZES = [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 360, height: 640 }, { width: 640, height: 360 }, { width: 390, height: 664 }];
+
+const test = base.extend<{ page: Page }>({
+  page: async ({ page }, use) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await use(page);
+    expect(errors).toEqual([]);
+  },
+});
+test.use({ viewport: SIZES[0], hasTouch: true, isMobile: true });
+
+/** Opens the demo; `done`: with a player who finished that many rooms. */
+async function open(page: Page, { done = -1, fast = FAST, extra = {} } = {}): Promise<void> {
+  await page.addInitScript(([profile, speed]) => {
+    if (profile) localStorage.snoepfabriek ??= JSON.stringify({ profiles: [profile] });
+    const now = performance.now.bind(performance), frame = window.requestAnimationFrame.bind(window);
+    performance.now = () => now() * speed;
+    window.requestAnimationFrame = (f) => frame(() => f(performance.now()));
+  }, [done < 0 ? undefined : { id: 'test', name: 'Testje', ...extra, stages: Object.fromEntries(ROOMS.slice(0, done).map((r) => [r, { stars: 1, accuracy: 0.8, plays: 1 }])) }, fast] as const);
+  await page.goto(URL);
+}
+async function openRoom(page: Page, done: number, extra = {}): Promise<void> {
+  await open(page, { done, extra });
+  await page.locator('.player', { hasText: 'Testje' }).tap();
+  await page.locator('.node.here').tap();
+}
+const skip = async (page: Page) => { for (const button of await page.getByRole('button', { name: 'Overslaan' }).all()) await button.tap(); };
+
+/** A tap at the place where the key is on the screen, like a finger. */
+async function tapKey(page: Page, ch: string): Promise<void> {
+  const at = await page.evaluate((k) => {
+    const key = [...document.querySelectorAll<HTMLElement>('.key')].find((x) => x.dataset.k === k && x.offsetWidth);
+    const r = key?.getBoundingClientRect();
+    return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  }, ch);
+  if (at) await page.touchscreen.tap(at.x, at.y);
+}
+
+/** Goes through story, practice and game by taps, until `end` is there. */
+async function play(page: Page, end = '.result'): Promise<void> {
+  for (;;) {
+    const now = await page.evaluate((x) => ({ end: !!document.querySelector(x), story: !!document.querySelector('.story'), key: document.querySelector('.bigkey')?.textContent?.toLowerCase() ?? document.querySelector('main')?.dataset.expect }), end);
+    if (now.end) return;
+    if (now.story) await page.touchscreen.tap(page.viewportSize()!.width / 2, page.viewportSize()!.height / 2);
+    else if (now.key) await tapKey(page, now.key);
+    await page.waitForTimeout(20);
+  }
+}
+const profile = (page: Page) => page.evaluate(() => JSON.parse(localStorage.snoepfabriek).profiles[0]);
+const records = (page: Page) => page.evaluate(() => JSON.parse(localStorage['snoepfabriek-speeldata'] ?? '[]'));
+
+test('a tap on a key takes over the demo, plays it to the end and leaves no trace', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('.demo-invite')).toHaveText('Tik op een letter en speel mee!');
+  // The game itself is no key.
+  await page.locator('.field').tap();
+  await expect(page.locator('.attract')).toHaveAttribute('data-by', 'robot');
+  await tapKey(page, 'f');
+  await expect(page.locator('.attract')).toHaveAttribute('data-by', 'you');
+  await play(page, '.demo-end');
+  // One honest tip, and not again after the next game.
+  await expect(page.locator('.touch-tip')).toContainText('los toetsenbord');
+  await page.getByRole('button', { name: 'Nog een spel' }).tap();
+  await play(page, '.demo-end');
+  await expect(page.locator('.touch-tip')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+});
+
+test('a room is won by taps only, from the story to the result', async ({ page }) => {
+  await openRoom(page, 0);
+  await expect(page.locator('.scene-tap')).toBeVisible();
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+  await expect(page.locator('.touch-tip')).toBeVisible();
+  const [practice, game] = await records(page);
+  expect([practice.kind, practice.touch, game.kind, game.touch]).toEqual(['practice', true, 'game', true]);
+  // Stars, clues and sweets as usual; knowing a letter is about fingers.
+  const p = await profile(page);
+  expect(p).toMatchObject({ clues: ['spoor'], keys: {}, attempts: {}, mastered: [], stages: { 'w1-hal': { stars: 3 } } });
+  expect(p.taps).toBeGreaterThan(20);
+  expect(p.sweets).toBeGreaterThan(20);
+  expect(p.paces.splash).toBeUndefined();
+  await page.getByRole('button', { name: 'Naar de kaart' }).tap();
+  await page.getByRole('button', { name: 'Instellingen' }).tap();
+  await page.getByRole('button', { name: 'Speelgegevens bekijken' }).tap();
+  await expect(page.locator('.parents')).toContainText('1 spel is op een scherm getikt');
+});
+
+test('the riddle door has keys, with one to erase', async ({ page }) => {
+  await openRoom(page, 4);
+  await skip(page);
+  for (const ch of 'kaa') await tapKey(page, ch);
+  await expect(page.locator('.slot').nth(2)).toHaveText('A');
+  await tapKey(page, 'Backspace');
+  await expect(page.locator('.slot').nth(2)).toHaveText('');
+  for (const ch of 'jak') await tapKey(page, ch);
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+});
+
+test('the space bar releases the super move', async ({ page }) => {
+  await openRoom(page, 1, { timed: false });
+  await skip(page);
+  await skip(page);
+  await expect(page.locator('.goal-line')).toContainText('Tik op spatie');
+  while (!(await page.locator('.ready.show').count())) { await tapKey(page, (await page.locator('.play').getAttribute('data-expect'))!); }
+  await tapKey(page, ' ');
+  await expect(page.locator('.ready.show')).toHaveCount(0);
+  await expect(page.locator('.float-text')).toHaveText('HAAAP!');
+});
+
+test('two thumbs at once are two letters, and a tap is nothing else than a letter', async ({ page }) => {
+  await openRoom(page, 4);
+  await skip(page);
+  const spots = await page.evaluate(() => ['k', 'a'].map((k) => { const r = document.querySelector(`[data-k="${k}"]`)!.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }));
+  const [k, a] = spots as [{ x: number; y: number }, { x: number; y: number }];
+  const phone = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchEnd', touchPoints: { x: number; y: number; id: number }[]) => phone.send('Input.dispatchTouchEvent', { type, touchPoints });
+  // The second thumb comes down before the first one goes up.
+  await touch('touchStart', [{ ...k, id: 1 }]);
+  await expect(page.locator('.slot').first()).toHaveText('K');
+  await touch('touchStart', [{ ...k, id: 1 }, { ...a, id: 2 }]);
+  await touch('touchEnd', []);
+  await page.waitForTimeout(400);
+  expect(await page.locator('.slot').allTextContents()).toEqual(['K', 'A', '', '', '']);
+  // A long press does not repeat, select or scroll; the game is not paused.
+  await touch('touchStart', [{ ...a, id: 1 }]);
+  await page.waitForTimeout(700);
+  await touch('touchEnd', []);
+  expect(await page.locator('.slot').allTextContents()).toEqual(['K', 'A', 'A', '', '']);
+  expect(await page.evaluate(() => [scrollY, getSelection()!.toString(), document.activeElement?.tagName, document.querySelectorAll('dialog').length])).toEqual([0, '', 'BODY', 0]);
+});
+
+test('with the keyboard off the keys stay, without the help; no prize for that', async ({ page }) => {
+  await openRoom(page, 2, { showKeyboard: false });
+  await skip(page);
+  await skip(page);
+  await expect(page.locator('.play .keyboard')).toBeVisible();
+  await expect(page.locator('.key.active').first()).toHaveCSS('transform', 'none');
+  await play(page);
+  const p = await profile(page);
+  expect(p.stages['w1-siroop'].stars).toBe(3);
+  expect(p.achievements).not.toContain('nopeek');
+});
+
+test('a real keyboard works at any time, and then it is typing again', async ({ page }) => {
+  await openRoom(page, 0);
+  await skip(page);
+  await tapKey(page, 'f');
+  await expect(page.locator('.dots .on')).toHaveCount(1);
+  await page.keyboard.press('f');
+  await expect(page.locator('.dots .on')).toHaveCount(2);
+  await expect(page.locator('html')).not.toHaveClass(/touch/);
+  await tapKey(page, 'f');
+  await expect(page.locator('html')).toHaveClass(/touch/);
+});
+
+test('the name field does not open the phone keyboard by itself, and saving stays possible', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Nieuwe speler' }).tap();
+  await expect(page.getByLabel('Naam')).not.toBeFocused();
+  expect(await page.getByLabel('Naam').evaluate((x) => parseFloat(getComputedStyle(x).fontSize))).toBeGreaterThanOrEqual(16);
+  await page.getByLabel('Naam').tap();
+  await page.keyboard.type('Testje');
+  // Typing a name is not typing in the game.
+  await expect(page.locator('html')).toHaveClass(/touch/);
+  // What is left when a phone keyboard is open.
+  await page.setViewportSize({ width: 390, height: 420 });
+  await page.getByRole('button', { name: 'Start het avontuur' }).tap();
+  await expect(page.locator('.node.here')).toBeVisible();
+});
+
+/** Nothing sticks out, and all of the keyboard is in view with keys that are large enough. */
+async function check(page: Page, what: string): Promise<void> {
+  const seen = await page.evaluate(() => {
+    const keys = [...document.querySelectorAll<HTMLElement>('.key')].filter((x) => x.offsetWidth);
+    const boxes = keys.map((x) => x.getBoundingClientRect());
+    return {
+      over: document.documentElement.scrollWidth - innerWidth,
+      outside: boxes.filter((r) => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight).length,
+      // The lit key is drawn larger, so measure without that.
+      low: innerWidth < innerHeight ? keys.filter((x) => x.offsetHeight < 44).length : 0,
+      field: document.querySelector('.field')?.getBoundingClientRect().height ?? 999,
+      missing: !!document.querySelector('.play, .practise') && !keys.length,
+    };
+  });
+  expect({ what, ...seen, field: seen.field > 170 }).toEqual({ what, over: 0, outside: 0, low: 0, field: true, missing: false });
+}
+
+for (const size of SIZES) {
+  test(`every screen fits ${size.width} x ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, { done: 20, fast: 1 });
+    await check(page, 'demo');
+    await expect(page.getByRole('button', { name: 'Nieuwe speler' })).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Beginscherm' }).tap();
+    await check(page, 'home');
+    await page.locator('.player.new').tap();
+    await check(page, 'create');
+    await page.getByRole('button', { name: 'Terug' }).tap();
+    await page.locator('.player', { hasText: 'Testje' }).tap();
+    await check(page, 'map');
+    for (const name of ['Speelhal', 'Speurdersboek', 'Prijzenkast']) {
+      await page.getByRole('button', { name, exact: true }).tap();
+      await check(page, name);
+      await page.getByRole('button', { name: 'Terug' }).tap();
+    }
+    await page.locator('.who').tap();
+    await check(page, 'hero');
+    await page.getByRole('button', { name: 'Klaar' }).tap();
+    await page.getByRole('button', { name: 'Instellingen' }).tap();
+    await check(page, 'settings');
+    await page.getByRole('button', { name: 'Speelgegevens bekijken' }).tap();
+    await check(page, 'parents');
+    await page.getByRole('button', { name: 'Terug' }).tap();
+    await page.getByRole('button', { name: 'Speelhal' }).tap();
+    const games = await page.locator('.cabinet').count();
+    for (let i = 0; i < games; i++) {
+      await page.locator('.cabinet').nth(i).tap();
+      await tapKey(page, (await page.locator('.play').getAttribute('data-expect')) || 'a');
+      await check(page, `game ${i}`);
+      // Every word that can be typed now is inside the field and large enough to read.
+      // Words that are still popping up or falling in get a moment.
+      await expect(async () => {
+        const wrong = await page.evaluate((least) => {
+          const f = document.querySelector('.field')!.getBoundingClientRect();
+          return [...document.querySelectorAll<SVGTextElement>('.field .now .word')].map((w) => {
+            const r = w.getBoundingClientRect();
+            return { word: w.textContent, inside: r.left >= f.left && r.right <= f.right && r.top >= f.top && r.bottom <= f.bottom, size: Math.round(parseFloat(getComputedStyle(w).fontSize) * w.getScreenCTM()!.a * 10) / 10 };
+          }).filter((w) => !w.inside || w.size < least);
+        }, size.height === 360 ? 13 : 15.5);
+        expect(wrong, `game ${i}`).toEqual([]);
+      }).toPass({ timeout: 6000 });
+      // Turning the phone halfway is fine too.
+      await page.setViewportSize({ width: size.height, height: size.width });
+      await page.waitForTimeout(60);
+      await check(page, `game ${i} turned`);
+      await page.setViewportSize(size);
+      await page.getByRole('button', { name: 'Pauze' }).tap();
+      await check(page, 'pause');
+      await page.getByRole('button', { name: 'Naar de kaart' }).tap();
+      await page.getByRole('button', { name: 'Speelhal' }).tap();
+    }
+  });
+}
+
+for (const size of SIZES.slice(0, 4)) {
+  test(`story, practice, riddle, result and break fit ${size.width} x ${size.height}`, async ({ page }) => {
+    // Losing takes a few rounds by the clock, and a busy computer draws too few frames to keep up.
+    test.slow();
+    await page.setViewportSize(size);
+    await openRoom(page, 4);
+    await check(page, 'story');
+    await skip(page);
+    await check(page, 'door');
+    for (const ch of 'kajak') await tapKey(page, ch);
+    await play(page);
+    await check(page, 'result');
+    await page.evaluate(() => { localStorage.snoepfabriek = JSON.stringify({ profiles: [{ id: 'test', name: 'Testje', stages: {} }] }); });
+    await page.reload();
+    await page.locator('.player', { hasText: 'Testje' }).tap();
+    await page.locator('.node.here').tap();
+    await skip(page);
+    await check(page, 'practice');
+    await skip(page);
+    for (let round = 1; round <= 4; round++) {
+      await expect(page.getByRole('heading', { name: 'Bijna!' })).toBeVisible({ timeout: 80_000 });
+      await check(page, 'lost');
+      await page.getByRole('button', { name: round < 4 ? 'Nog een keer' : 'Geheime gang' }).tap();
+    }
+    await check(page, 'break');
+    await page.getByRole('button', { name: 'Doe mee' }).tap();
+    await check(page, 'moving');
+  });
+}
+
+test.describe('with a mouse', () => {
+  test.use({ viewport: { width: 1280, height: 720 }, hasTouch: false, isMobile: false });
+  test('keys can be clicked too, and the riddle door stays without a keyboard', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.demo-invite')).toHaveText('Druk op een letter en speel mee!');
+    await page.locator('.key[data-k="f"]').click();
+    await expect(page.locator('.attract')).toHaveAttribute('data-by', 'you');
+    await page.evaluate((rooms) => { localStorage.snoepfabriek = JSON.stringify({ profiles: [{ id: 'test', name: 'Testje', stages: Object.fromEntries(rooms.map((r) => [r, { stars: 1, accuracy: 1, plays: 1 }])) }] }); }, ROOMS.slice(0, 4));
+    await page.reload();
+    await page.locator('.player', { hasText: 'Testje' }).click();
+    await page.locator('.node.here').click();
+    await page.getByRole('button', { name: 'Overslaan' }).click();
+    await expect(page.locator('.field.door')).toBeVisible();
+    await expect(page.locator('.keyboard')).toBeHidden();
+  });
+});

@@ -13,7 +13,7 @@ export interface Achievement extends Partial<Pick<Character, 'hat' | 'shape' | '
   value(p: Profile): number;
 }
 
-const letters = (p: Profile) => Object.values(p.keys).reduce((n, k) => n + k.hits, 0);
+const letters = (p: Profile) => Object.values(p.keys).reduce((n, k) => n + k.hits, p.taps);
 const feat = (id: string) => (p: Profile) => (p.feats.includes(id) ? 1 : 0);
 const done = (id: string) => (p: Profile) => (p.stages[id]?.stars ? 1 : 0);
 

@@ -7,6 +7,7 @@ import { store } from '../core/store';
 import { show } from '../ui/app';
 import { heroSvg } from '../ui/character';
 import { h } from '../ui/dom';
+import { touch } from '../ui/touch';
 import { homeScreen } from './home';
 import { mapScreen } from './map';
 
@@ -25,7 +26,7 @@ export function createScreen(existing?: Profile): void {
   };
   const stage = h('div', { class: 'podium' });
   const pickers = h('div', { class: 'pickers', onkeydown: (e: KeyboardEvent) => walk(e) });
-  const name = h('input', { id: 'name', maxlength: NAME_MAX, placeholder: t.namePlaceholder, autocomplete: 'off', value: existing?.name, autofocus: !existing, oninput: () => { error.textContent = ''; } });
+  const name = h('input', { id: 'name', maxlength: NAME_MAX, placeholder: t.namePlaceholder, autocomplete: 'off', enterkeyhint: 'done', value: existing?.name, autofocus: !existing && !touch.on, oninput: () => { error.textContent = ''; } });
   const error = h('p', { class: 'warning', role: 'alert' });
 
   function draw(): void {

@@ -23,6 +23,8 @@ export interface PlayRecord {
   /** False when played without a clock. Missing before 0.4. */
   timed?: boolean;
   keyboardShown: boolean;
+  /** True when letters were tapped on the screen: says nothing about ten-finger typing. Missing for a real keyboard, and before 0.6. */
+  touch?: boolean;
   keys: KeyStats;
   /** Median milliseconds before pressing each letter correctly. */
   reaction: Record<string, number>;

@@ -6,7 +6,11 @@ let muted = false;
 
 function tone(freq: number, length: number, type: OscillatorType, volume: number, delay = 0, slide = 1): void {
   if (!store.sound || muted) return;
-  ctx ??= new AudioContext();
+  if (!ctx) {
+    const made = ctx = new AudioContext();
+    // Browsers allow sound when a finger is lifted, not yet when it comes down on a key.
+    for (const type of ['pointerup', 'touchend', 'keydown']) window.addEventListener(type, () => { if (made.state !== 'running') void made.resume(); });
+  }
   const t = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();

@@ -1,4 +1,5 @@
 import { fingerFor, ROWS, type Finger } from '../core/typing';
+import { jolt } from '../games/fx';
 import { h, s } from './dom';
 
 const HANDS: [Finger, number, number, number][] = [
@@ -14,21 +15,40 @@ function hand(right: boolean): SVGSVGElement {
   return s('svg', { viewBox: '0 0 150 140', class: 'hand', 'aria-hidden': 'true' }, g);
 }
 
-/** On-screen keyboard with coloured finger zones; it lights up the key and finger to use. */
+/**
+ * On-screen keyboard with coloured finger zones; it lights up the key and finger to use, and every key can be
+ * tapped. Hiding it hides the help: on a touch screen the keys themselves stay, because there is no other way to type.
+ */
 export class Keyboard {
   readonly el: HTMLElement;
   private helpTimer = 0;
   private hintTimer = 0;
 
-  constructor(known: string, private visible: boolean) {
+  /** `tap` gets each key that is tapped or clicked. `erase`: with a Backspace key, for riddles. */
+  constructor(known: string, private visible: boolean, tap: (ch: string) => void, erase = false) {
     const key = (ch: string) => h('span', {
-      class: `key${known.includes(ch) || ch === ' ' ? '' : ' unknown'}${'fj'.includes(ch) ? ' bump' : ''}${ch === ' ' ? ' space' : ''}`,
+      class: `key${known.includes(ch) || ch === ' ' ? '' : ' unknown'}${/[a-z ]/.test(ch) ? '' : ' mark-key'}${'fj'.includes(ch) ? ' bump' : ''}${ch === ' ' ? ' space' : ''}`,
       'data-k': ch, 'data-f': fingerFor(ch),
     }, ch.trim().toUpperCase());
     this.el = h('div', { class: 'keyboard', 'aria-hidden': 'true' }, hand(false),
-      h('div', { class: 'keys' }, ...ROWS.map((r) => h('div', { class: 'keyrow' }, ...[...r].map(key))), h('div', { class: 'keyrow' }, key(' '))),
+      h('div', { class: 'keys' }, ...ROWS.map((r, i) => h('div', { class: 'keyrow' }, ...[...r].map(key), erase && i === ROWS.length - 1 && h('span', { class: 'key erase', 'data-k': 'Backspace' }, '⌫'))),
+        // On a phone on its side each thumb has a space bar; elsewhere the second one is hidden.
+        h('div', { class: 'keyrow' }, key(' '), key(' '))),
       hand(true));
     this.el.classList.toggle('hidden', !visible);
+    this.el.classList.toggle('riddle', erase);
+    // At the first touch, not after it, so that two thumbs can take turns quickly. Every finger has its own event.
+    this.el.addEventListener('pointerdown', (e) => {
+      const k = (e.target as Element).closest('.key');
+      if (!k || e.button) return;
+      // Nothing else may come of it: no focus, no click.
+      e.preventDefault();
+      jolt(k, 'tapped');
+      tap(k.getAttribute('data-k')!);
+    });
+    // Also against zooming, scrolling and the long-press menu.
+    this.el.addEventListener('touchstart', (e) => { if (e.cancelable && (e.target as Element).closest('.key')) e.preventDefault(); }, { passive: false });
+    this.el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   /** Lights up the key and finger (or several keys to choose from), after `delay` ms when the player should first try to remember. */
@@ -38,7 +58,7 @@ export class Keyboard {
     if (!ch) return;
     if (delay) { this.hintTimer = window.setTimeout(() => this.show(ch), delay); return; }
     for (const c of ch) {
-      this.el.querySelector(`[data-k="${c}"]`)?.classList.add('active');
+      this.el.querySelectorAll(`[data-k="${c}"]`).forEach((n) => n.classList.add('active'));
       this.el.querySelectorAll(`.hand [data-f="${fingerFor(c)}"]`).forEach((n) => n.classList.add('active'));
     }
   }

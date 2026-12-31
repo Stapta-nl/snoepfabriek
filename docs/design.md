@@ -127,6 +127,18 @@ The game opens like an arcade cabinet: real mini games play by themselves, one a
 - **No trace.** Demo rounds use a player that is never saved: no stars, streak, breaks or play data. The demo is silent until somebody joins in.
 - **No spoilers.** Only games and story from world 1, and never who did it.
 
+## On a phone or tablet
+
+You can try everything without a laptop by tapping the on-screen keyboard. It is for trying, not for learning: tapping teaches no fingers.
+
+- **The last input decides.** A tap turns the touch texts on, a key on a real keyboard turns them off, so a laptop with a touch screen works both ways (`src/ui/touch.ts`).
+- **A key types when it is touched,** not when it is let go, so two thumbs can take turns. A tap is never also a click, a scroll or a zoom.
+- **The keys always stay,** also in riddles and with the keyboard switched off. Then only the help is hidden.
+- **Upright,** the keyboard fills the width. **On its side,** each thumb gets half a keyboard with the game in between. Games zoom in on what matters, so words stay readable.
+- **One honest tip per visit:** real learning works best on a loose keyboard. No nagging.
+- **Same game, honest numbers.** Stars, clues, sweets and the streak work as usual, and tapped letters count for the prizes for many letters. A round with a tap in it says nothing about knowing a letter, the best speed or *Zonder spieken*, and the overview for parents leaves it out of everything about typing.
+- **Its own pace.** Games with a clock start a quarter slower for tapping and keep a separate pace, so a phone never changes the pace on the laptop.
+
 ## Keeping it going
 
 - **Show, don't tell.** Moving characters in illustrated scenes play out the story, with at most 70 characters per speech bubble. Scenes and practice are skipped when a room is replayed.

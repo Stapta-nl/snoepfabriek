@@ -31,6 +31,11 @@ export interface Game {
   key(ch: string): void;
   /** Called every frame with the elapsed seconds. */
   tick(dt: number): void;
+  /**
+   * Arranges the game for a small screen, such as a phone; `aspect` is the width of the field divided by its
+   * height. Without `aspect` the normal arrangement of W by H comes back. Can happen at any time.
+   */
+  fit?(aspect?: number): void;
   /** Seconds to keep looking at the end before the result; 1 if not given. */
   readonly linger?: number;
 }

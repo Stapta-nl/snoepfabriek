@@ -105,3 +105,12 @@ test('riddle marks handle double letters', () => {
   expect(markGuess('jakka', 'kajak')).toEqual(['moved', 'right', 'moved', 'moved', 'moved']);
   expect(markGuess('kkkkk', 'kajak')).toEqual(['right', 'wrong', 'wrong', 'wrong', 'right']);
 });
+
+test('tapped letters count for prizes, not for knowing a letter', () => {
+  const p = newProfile('Test', DEFAULT_CHARACTER);
+  expect(applyRound(p, round({ keys: {}, attempts: {}, taps: 1000, speed: 0 }))).toEqual([]);
+  expect(p).toMatchObject({ taps: 1000, keys: {}, mastered: [], bestSpeed: 0 });
+  expect(unlockAchievements(p).map((a) => a.id)).toContain('letters-250');
+  expect(parseProfile(JSON.parse(JSON.stringify(p)))!.taps).toBe(1000);
+  expect(parseProfile({ id: 'old', name: 'Oud' })!.taps).toBe(0);
+});

@@ -7,15 +7,15 @@ import { chooseTarget, TypedWord } from '../core/typing';
 import { animalMarkup } from '../ui/animals';
 import { behind } from '../ui/backdrops';
 import { MOL } from '../ui/character';
-import { markup, s, wordLabel } from '../ui/dom';
+import { markup, s, set, wordLabel } from '../ui/dom';
 import { near, type Option } from './choices';
-import { floatText, jolt, moveTo, pick, shuffled } from './fx';
+import { cover, floatText, jolt, moveTo, pick, say, sayAgain, shuffled, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
 const GUESTS = 5, PER_GUEST = 2, TINS = 3;
 /** Seconds without a key before the right tin starts to wiggle; this many wrong first letters do the same. */
 const PATIENCE = 4, WRONG_STARTS = 2;
-const X = [230, 500, 770];
+const WIDE = [230, 500, 770], SMALL = [294, 500, 706];
 
 interface Tin extends Option { name: string; box: SVGGElement; back: SVGTextElement }
 
@@ -32,12 +32,15 @@ export function bonbon(api: GameApi): Game {
 
   const guestBox = s('g', { class: 'hopper slow' });
   const cloud = s('g');
+  const backdrop = behind('mijn', 330);
+  let small = false, width = W, seat = 170;
   const sweet = s('g', { transform: 'translate(700 262)' });
   const shelf = s('g');
   const status = s('text', { x: 960, y: 46, class: 'big right', 'font-size': 34 });
   const title = s('text', { x: 500, y: 46, class: 'big', 'font-size': 28 });
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field volcano' }, behind('mijn', 330), guestBox,
-    markup(MOL, { transform: 'translate(890 268) scale(1.1)' }), s('rect', { x: -900, y: 316, width: 2800, height: 190, class: 'counter' }), s('path', { d: 'M-900 318H1900', class: 'counter-edge' }), sweet, cloud, shelf, title, status);
+  const waiter = markup(MOL, { transform: 'translate(890 268) scale(1.1)' });
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field volcano' }, backdrop, guestBox,
+    waiter, s('rect', { x: -900, y: 316, width: 2800, height: 190, class: 'counter' }), s('path', { d: 'M-900 318H1900', class: 'counter-edge' }), sweet, cloud, shelf, title, status);
 
   let tins: Tin[] = [];
   let guest = 0, part = 0, idle = 0, helped = false, mistakes = 0, wrongStarts = 0, over = false;
@@ -65,8 +68,8 @@ export function bonbon(api: GameApi): Game {
     tins = shuffled(words).map((name, i): Tin => {
       const label = wordLabel(name, 0, 18, 44);
       const back = s('text', { y: 26, 'font-size': 60, class: 'tin-back' }, fillings[name] ?? '');
-      const el = s('g', { class: 'jar' }, s('rect', { x: -118, y: -46, width: 236, height: 100, rx: 24, class: words.length > 1 ? 'plate' : 'plate gold' }), label.el, back);
-      const box = s('g', { transform: `translate(${words.length > 1 ? X[i] : 500} 412)` }, el);
+      const el = s('g', { class: 'jar' }, s('rect', { x: small ? -99 : -118, y: -46, width: small ? 198 : 236, height: 100, rx: 24, class: words.length > 1 ? 'plate' : 'plate gold' }), label.el, back);
+      const box = s('g', { transform: `translate(${words.length > 1 ? (small ? SMALL : WIDE)[i] : 500} 412)` }, el);
       shelf.append(box);
       return { word: new TypedWord(name), el, update: label.update, name, box, back };
     });
@@ -88,13 +91,13 @@ export function bonbon(api: GameApi): Game {
 
   function welcome(): void {
     inside = [];
-    title.textContent = guest === 0 ? t.barStart : guest === GUESTS - 1 ? t.barSurprise : '';
+    say(title, guest === 0 ? t.barStart : guest === GUESTS - 1 ? t.barSurprise : '', width);
     guestBox.replaceChildren(markup(animalMarkup(guests[guest]!), { transform: 'scale(1.7)' }));
     guestBox.style.transition = 'none';
     moveTo(guestBox, -200, 250);
     void guestBox.getBoundingClientRect();
     guestBox.style.transition = '';
-    moveTo(guestBox, 170, 250);
+    moveTo(guestBox, seat, 250);
     status.textContent = `${guest + 1}/${GUESTS}`;
     offer();
   }
@@ -102,6 +105,24 @@ export function bonbon(api: GameApi): Game {
   welcome();
   return {
     el,
+    fit(aspect) {
+      const see = zoom(el, aspect, 188, 0, 624, 480, 0.75);
+      small = !!aspect;
+      width = small ? see.right - see.left - 190 : W;
+      seat = small ? 272 : 170;
+      cover(backdrop, 330, small ? see : undefined);
+      waiter.classList.toggle('off', small);
+      set(status, small ? { x: see.right - 16, y: 46 } : { x: 960, y: 46 });
+      set(title, { x: small ? 470 : 500, y: small ? 34 : 46 });
+      sayAgain(title, width);
+      set(cloud, { transform: small ? 'translate(52 8) scale(.96)' : '' });
+      set(sweet, { transform: small ? 'translate(715 262) scale(.95)' : 'translate(700 262)' });
+      moveTo(guestBox, seat, 250);
+      tins.forEach((x, i) => {
+        if (shelf.childElementCount > 1) set(x.box, { transform: `translate(${(small ? SMALL : WIDE)[[...shelf.children].indexOf(x.box)] ?? i} 412)` });
+        set(x.el.firstElementChild!, small ? { x: -99, width: 198 } : { x: -118, width: 236 });
+      });
+    },
     get linger() { return over ? 1.8 : 1; },
     key(ch) {
       if (over || ch === ' ') return;

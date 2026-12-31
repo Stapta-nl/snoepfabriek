@@ -3,7 +3,7 @@ import { t } from './nl';
 import type { GameKind } from './stage';
 
 /** `at`: seconds from the start, or something that must be visible first. `slip`: said when the simulated player makes a mistake. */
-export interface Cue { at: number | string; text: string; slip?: boolean }
+export interface Cue { at: number | string; text: string; /** For who taps, when `text` does not fit. */ tapText?: string; slip?: boolean }
 
 export interface Demo {
   /** Played with the letters of world 1, so that a beginner can take over. */
@@ -18,7 +18,7 @@ export interface Demo {
 /** The games of the opening screen, in order: choose ones that look different. See docs/new-world.md. */
 export const DEMOS: Demo[] = [
   { game: 'splash', pace: 0.9, seconds: 16, hero: { shape: 'winegum', color: 'framboos', eyes: 'blij' },
-    cues: [{ at: 0, text: t.demo.magic }, { at: 5, text: t.demo.keys }, { at: 10, text: t.demo.mistake, slip: true }] },
+    cues: [{ at: 0, text: t.demo.magic }, { at: 5, text: t.demo.keys, tapText: t.touch.keys }, { at: 10, text: t.demo.mistake, slip: true }] },
   { game: 'kart', pace: 0.9, seconds: 18, hero: { shape: 'kat', color: 'citroen', eyes: 'stoer', hat: 'pet' },
     cues: [{ at: 0, text: t.demo.kart }, { at: '.plate.gold', text: t.demo.gold }, { at: 12.5, text: t.demo.clock }] },
   { game: 'sprong', pace: 0.6, seconds: 17, hero: { shape: 'panda', color: 'bosbes', eyes: 'rond', hat: 'strik' },

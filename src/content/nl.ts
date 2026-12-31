@@ -22,7 +22,7 @@ export const t = {
     hero: 'Maak je eigen held. Welk snoepje of dier word jij?',
     many: 'Er zijn nog veel meer spellen. Elk spel gaat anders!',
     eat: 'Hap! Typ wat er valt en je held eet het op.',
-    private: 'Alles wat je speelt, blijft op deze computer.',
+    private: 'Alles wat je speelt, blijft op dit apparaat.',
     power: 'De balk is vol! Met de spatie hap je alles op.',
     boss: 'Een baas! Typ een woord en spring weg.',
     story: 'Het geheime recept is gestolen! Help jij zoeken?',
@@ -63,7 +63,7 @@ export const t = {
   ] as { who: Actor; text: string }[],
   healthHelp: 'Doet typen pijn, of tintelen de vingers? Stop dan. Gaat het niet over, vraag het dan aan de huisarts.',
   parents: 'Voor ouders', telemetry: 'Speelgegevens downloaden',
-  telemetryHelp: 'Scores, fouten en speeltijd van alle spelers op deze computer, zonder namen. Er wordt niets verstuurd: jij kiest met wie je het bestand deelt.',
+  telemetryHelp: 'Scores, fouten en speeltijd van alle spelers op dit apparaat, zonder namen. Er wordt niets verstuurd: jij kiest met wie je het bestand deelt.',
   /** The overview for parents: plain and calm, facts only, no judgement of the child. */
   overview: {
     open: 'Speelgegevens bekijken', openHelp: 'Bekijk hoe het gaat en download de gegevens als je wilt.',
@@ -78,6 +78,7 @@ export const t = {
     right: 'Hoeveel gaat er goed?', rightUnit: 'Goede toetsen', presses: 'Aantal toetsen',
     rightHelp: (min: number) => `Van elke 100 toetsen: hoeveel waren er goed? Raadsels, oefeningen en dagen met minder dan ${min} toetsen tellen niet mee.`,
     twoStars: 'De stippellijn staat bij 85%. Haalt je kind dat in een spel, dan zijn dat twee sterren.',
+    tapped: (n: number) => `${n === 1 ? '1 spel is' : `${n} spellen zijn`} op een scherm getikt. Dat telt mee als speeltijd, maar niet bij wat er goed gaat en bij de letters: tikken is iets anders dan typen.`,
     rightFew: 'Na een paar speeldagen zie je hier een lijn.', rightOne: (n: number) => `Tot nu toe is ${n}% van de toetsen goed. Na nog een speeldag zie je hier een lijn.`,
     rightEarly: 'Nog te kort gespeeld om te zien of er iets verandert.',
     trend: {
@@ -104,7 +105,7 @@ export const t = {
   fun: 'Hoe leuk was dit?', funOptions: ['Saai', 'Oké', 'Geweldig'], thanks: 'Dank je wel!', version: 'Versie',
   switchPlayer: 'Andere speler', remove: 'Speler verwijderen',
   removeAsk: (n: string) => `Weet je zeker dat je ${n} wilt verwijderen? Alle sterren en prijzen zijn dan weg.`,
-  replaceAsk: (n: string, now: string, file: string) => `${n} staat al op deze computer (bewaard op ${now}). Vervangen door het bestand van ${file}?`,
+  replaceAsk: (n: string, now: string, file: string) => `${n} staat al op dit apparaat (bewaard op ${now}). Vervangen door het bestand van ${file}?`,
   replace: 'Vervangen', badFile: 'Dit bestand is geen speler van De Snoepfabriek.', ok: 'Oké',
   next: 'Verder', nextHint: 'Druk op spatie', skip: 'Overslaan',
   newKeys: 'Nieuwe letters', practise: (finger: string) => `Druk met je ${finger}`, bumps: 'Voel je het streepje? Kijk niet naar je handen!', homeAgain: 'Zet je vingers daarna weer terug op de thuisrij.', hopBack: 'Hop, en terug naar je plek! Voel je de streepjes op F en J?',
@@ -123,6 +124,14 @@ export const t = {
   whoTask: 'Welk dier past hier NIET bij? Typ de naam, dan gaat het weg.', whoLast: 'Er is er nog maar één!', whoLastTask: 'Typ de naam van de dief.', whoCaught: 'Oeps! Ik was het!',
   doorStart: 'Weet je het niet? Raad maar! De kleuren helpen je.', doorLetters: 'Deze letters kunnen erin zitten:', doorLetter: 'Een gouden letter! Die is cadeau.',
   doorMarks: { right: 'goede letter, goede plek', moved: 'goede letter, andere plek', wrong: 'zit er niet (vaker) in' },
+  /** Playing on a touch screen. */
+  touch: {
+    /** For texts about a room, which are written for a keyboard. */
+    goal: (text: string) => text.replace('Druk op', 'Tik op'),
+    join: 'Tik op een letter en speel mee!', go: 'Tik op de letter die oplicht. Rustig aan!', keys: 'De letter die je nodig hebt, licht op.',
+    practise: 'Tik op de letter die oplicht.', finger: (finger: string) => `Op een los toetsenbord doe je dit met je ${finger}.`,
+    tip: 'Tikken is leuk om te proberen. Echt leren typen doe je met een los toetsenbord!', story: 'Tik om verder te gaan',
+  },
   // Changing the hero
   newMark: 'Nieuw', newForYou: (names: string) => `Nieuw voor jou: ${names}.`, heroHelp: 'Kies wie je wilt zijn. Wisselen mag altijd!',
   lockLevel: (n: number) => `Niveau ${n}`, lockPrize: 'Prijs', lockShort: (name: string) => `${name}, nog op slot`,
