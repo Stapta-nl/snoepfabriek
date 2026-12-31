@@ -366,3 +366,56 @@ dialog .end { width: 100%; }
 @media (max-height: 760px) { .key { height: 34px; } .hand { width: 112px; } .bigkey { width: 120px; height: 120px; font-size: 74px; } }
 @media (max-height: 860px) { .result { gap: 9px; padding-top: 10px; padding-bottom: 10px; } .result > .hero { height: 84px; } .result h1 { font-size: 36px; } .stars i { font-size: 50px; } .result .clue, .result .trophy { padding: 8px 14px; } .result .btn.large { font-size: 20px; padding: 10px 22px; } .fun { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+
+/* Overview for parents. One hue on cream; the three heat steps differ in lightness, and every key also shows its number. */
+.overview { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.overview > :not(.facts), .facts.wide { grid-column: 1 / -1; }
+.parents ul { list-style: none; padding: 0; }
+.parents summary { cursor: pointer; font-size: 15px; width: fit-content; }
+.example-note { border: 3px dashed var(--lemon); border-radius: 18px; padding: 11px 16px; }
+.example-tag { background: var(--lemon); color: var(--ink); border-radius: 9px; padding: 2px 10px; font-weight: 800; font-size: 15px; }
+.totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.totals li { background: var(--panel); border-radius: 18px; padding: 10px 18px; } .totals b { font-size: 30px; line-height: 1.2; margin-right: 4px; }
+.facts { --mark: #007d64; --muted: #6d5566; --rule: #e6dabb; background: var(--cream); color: var(--ink); border-radius: 22px; padding: 16px 20px; display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.facts > header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.facts small, .facts .help { color: var(--muted); font-size: 14px; }
+.facts details { margin-top: auto; overflow-x: auto; }
+.facts table { border-collapse: collapse; margin-top: 8px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.facts th, .facts td { text-align: right; padding: 4px 14px 4px 0; border-bottom: 1px solid var(--rule); } .facts tr > :first-child { text-align: left; }
+.plot { position: relative; height: 150px; margin: 12px 0 26px 58px; }
+.gridline { position: absolute; left: 0; right: 0; border-top: 1px solid var(--rule); font-size: 13px; line-height: 0; color: var(--muted); text-indent: -58px; white-space: nowrap; }
+.goal-line { border-top: 1.5px dashed var(--muted); text-indent: 0; }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot polyline { fill: none; stroke: var(--mark); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.columns { position: absolute; inset: 0; display: flex; }
+.column { position: relative; flex: 1; border-radius: 6px 6px 0 0; } .column:hover { background: #2a14300f; }
+.column i { position: absolute; bottom: 0; left: 50%; translate: -50%; width: min(24px, 100% - 4px); background: var(--mark); border-radius: 4px 4px 0 0; }
+.column u { position: absolute; left: 50%; translate: -50% 50%; width: 10px; height: 10px; border-radius: 50%; background: var(--mark); box-shadow: 0 0 0 2px var(--cream); }
+.column u b { position: absolute; bottom: 13px; left: 50%; translate: -50%; line-height: 1.2; } .column u.high b { bottom: auto; top: 13px; }
+.column small { position: absolute; top: calc(100% + 4px); left: 50%; translate: -50%; font-size: 13px; white-space: nowrap; }
+.tooltip { display: none; position: absolute; z-index: 2; bottom: calc(100% + 6px); left: 50%; translate: -50%; background: var(--ink); color: var(--cream); font-size: 14px; border-radius: 9px; padding: 4px 10px; white-space: nowrap; pointer-events: none; }
+:hover > .tooltip { display: block; }
+/* Near the sides a tooltip opens inwards, so that it stays in the window. */
+:nth-child(-n + 4) > .tooltip { left: 0; translate: none; } :nth-last-child(-n + 4) > .tooltip { left: auto; right: 0; translate: none; }
+html:has(.download) { scroll-padding-bottom: 90px; }
+.letters { display: grid; grid-template-columns: auto 1fr; gap: 14px 36px; }
+.heatmap { display: grid; gap: 5px; } .heatmap > div { display: flex; gap: 5px; } .heatmap > :nth-child(2) { margin-left: 16px; } .heatmap > :nth-child(3) { margin-left: 42px; }
+.heat { position: relative; width: 54px; height: 50px; border-radius: 10px; display: grid; place-content: center; text-align: center; line-height: 1.15; } .facts .heat small { color: inherit; }
+.heat.band0 { background: #58b39c; } .heat.band1 { background: #007d64; color: #fff; } .heat.band2 { background: #054a3b; color: #fff; }
+.heat.few { box-shadow: inset 0 0 0 2px var(--mark); } .heat.unseen { box-shadow: inset 0 0 0 1px #cbbd99; color: var(--muted); }
+.heat-legend { display: flex; flex-wrap: wrap; gap: 3px 16px; margin-top: 10px; font-size: 14px; max-width: 590px; } .heat-legend li { display: flex; align-items: center; gap: 6px; } .heat-legend .heat { width: 18px; height: 18px; border-radius: 5px; }
+.heat-legend + .help { margin-top: 8px; }
+.mixups ul { display: grid; gap: 8px; margin-top: 6px; } .mixups small { display: block; }
+.game-bars { display: grid; gap: 7px; } .game-bars li { display: grid; grid-template-columns: 190px 1fr 210px; gap: 14px; align-items: center; }
+.track { display: flex; align-items: center; gap: 8px; } .track i { height: 18px; width: calc((100% - 50px) * var(--part)); background: var(--mark); border-radius: 0 4px 4px 0; }
+.faces { display: flex; gap: 12px; }
+.file { display: grid; gap: 6px; } .file pre { background: var(--deep); border-radius: 14px; padding: 14px; margin-top: 8px; max-height: 320px; overflow: auto; font-size: 13px; }
+.download { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: var(--night); border-top: 2px solid var(--line); padding: 12px 0; } .download .btn { flex: none; } .download .btn:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 900px) {
+  .overview, .letters { grid-template-columns: minmax(0, 1fr); } .game-bars li { grid-template-columns: 1fr auto; gap: 2px 10px; } .track { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 640px) {
+  .totals { gap: 7px; } .totals li { padding: 8px 10px; font-size: 14px; } .totals b { display: block; } .facts { padding: 13px; } .download { position: static; flex-wrap: wrap; }
+  .heatmap, .heatmap > div { gap: 3px; } .heat { width: calc((100vw - 105px) / 10); height: 44px; border-radius: 7px; } .facts .heat small { font-size: 11px; } .heatmap > :nth-child(2) { margin-left: 8px; } .heatmap > :nth-child(3) { margin-left: 20px; }
+}
+@media (forced-colors: active) { .column i, .column u, .track i, .heat { forced-color-adjust: none; } }

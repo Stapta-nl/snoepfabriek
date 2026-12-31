@@ -235,6 +235,7 @@ test('play data can be downloaded without names, and goes with the player', asyn
   await page.getByRole('button', { name: 'Geweldig' }).click();
   await page.getByRole('button', { name: 'Naar de kaart' }).click();
   await page.getByRole('button', { name: 'Instellingen' }).click();
+  await page.getByRole('button', { name: 'Speelgegevens bekijken' }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Speelgegevens downloaden' }).click();
   const text = await readFile(await (await download).path(), 'utf8');
@@ -242,6 +243,8 @@ test('play data can be downloaded without names, and goes with the player', asyn
   expect(JSON.parse(text).records).toMatchObject([
     { player: 'speler-1', kind: 'game', stage: 'w1-hal', outcome: 'won', fun: 3 },
   ]);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Instellingen' }).click();
   await page.getByRole('button', { name: 'Speler verwijderen' }).click();
   await page.getByRole('button', { name: 'Speler verwijderen' }).click();
   expect(await page.evaluate(() => localStorage['snoepfabriek-speeldata'])).toBe('[]');

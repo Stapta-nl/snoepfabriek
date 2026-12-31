@@ -13,12 +13,13 @@ import { arcadeScreen, clockChoice, ICONS, openGames } from './arcade';
 import { bookScreen } from './book';
 import { createScreen } from './create';
 import { homeScreen, totalStars } from './home';
+import { parentsScreen } from './parents';
 import { playScreen } from './play';
 import { trophyScreen } from './trophies';
 
 const fileName = (p: Profile) => `snoepfabriek-${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'speler'}.json`;
 
-function download(text: string, name: string): void {
+export function download(text: string, name: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   h('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -40,8 +41,8 @@ function settings(p: Profile): void {
     h('button', { class: 'btn', onclick: () => download(exportProfile(p), fileName(p)) }, t.download),
     h('p', { class: 'small' }, t.downloadHelp),
     h('h3', {}, t.parents),
-    h('button', { class: 'btn', onclick: () => download(telemetry.export(), `speeldata-${new Date().toISOString().slice(0, 10)}.json`) }, t.telemetry),
-    h('p', { class: 'small' }, t.telemetryHelp),
+    h('button', { class: 'btn', onclick: () => { dialog.close(); parentsScreen(p); } }, t.overview.open),
+    h('p', { class: 'small' }, t.overview.openHelp),
     h('p', { class: 'small' }, t.healthHelp),
     h('button', { class: 'btn quiet', onclick: () => {
       dialog.close();

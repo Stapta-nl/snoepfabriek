@@ -82,6 +82,16 @@ Designed before children had played world 2, so it keeps to what worked and has 
 - **Sentences under fire** get more time per letter than words, the first one waits for the first letter, half a shield saves the heart, and a finished shield gives 1.5 seconds of rest.
 - **Finger load:** no words with M next to U or N next to U (one finger jumping two rows). `wow` ties only two of the five ribbons, because it is all ring fingers. The theatre pauses 3 seconds after an act.
 
+## Overview for parents
+
+*Voor ouders* in the settings shows what is in the play data before a parent downloads it (`src/core/overview.ts`, `src/screens/parents.ts`).
+
+- **Four questions:** play time per day, how much goes right, how each letter goes (on a keyboard, with common mix-ups), and which games were played and enjoyed. Speed is left out, because it is no goal.
+- **Facts, no judgement.** No red, no diagnosis. One child at a time, never side by side.
+- **Careful with little data.** A day needs 40 key presses, a letter 20 tries, a trend 200 presses on both sides and 4 points difference. Otherwise it says that it is too early. Letters are judged on about their last 60 tries.
+- **Accuracy comes from games only.** In practice the key is lit, and in riddles (codedeur, Wie is de dief) mistakes are about thinking. Both still count as play time.
+- **Checkable privacy.** The screen uses names, says who is "speler-1" in the file, and can show the whole file. Without data it shows a labelled example, which is never stored or downloaded.
+
 ## Keeping it going
 
 - **Show, don't tell.** Moving characters in illustrated scenes play out the story, with at most 70 characters per speech bubble. Scenes and practice are skipped when a room is replayed.

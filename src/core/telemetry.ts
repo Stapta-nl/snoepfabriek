@@ -36,12 +36,12 @@ export interface PlayRecord {
 }
 
 const KEY = 'snoepfabriek-speeldata';
-const MAX_RECORDS = 1000;
+export const MAX_RECORDS = 1000;
 
 function load(): PlayRecord[] {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-    return Array.isArray(raw) ? raw : [];
+    return Array.isArray(raw) ? raw.filter((r) => typeof r?.player === 'string') : [];
   } catch {
     return [];
   }
@@ -60,14 +60,19 @@ export const telemetry = {
     if (last) { last.fun = fun; write(records); }
   },
   remove(player: string): void { write(load().filter((r) => r.player !== player)); },
+  all(): PlayRecord[] { return load(); },
   export(): string { return exportRecords(load()); },
 };
 
+/** Player ids in the order of their number in the download: the first is "speler-1". */
+export const playersIn = (records: PlayRecord[]): string[] => [...new Set(records.map((r) => r.player))];
+export const anonymous = (index: number): string => `speler-${index + 1}`;
+
 export function exportRecords(records: PlayRecord[]): string {
-  const players = [...new Set(records.map((r) => r.player))];
+  const players = playersIn(records);
   return JSON.stringify({
     kind: 'snoepfabriek-speeldata', version: 1,
-    records: records.map((r) => ({ ...r, player: `speler-${players.indexOf(r.player) + 1}` })),
+    records: records.map((r) => ({ ...r, player: anonymous(players.indexOf(r.player)) })),
   }, null, 1);
 }
 
