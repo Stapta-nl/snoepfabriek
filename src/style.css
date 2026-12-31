@@ -463,3 +463,6 @@ html:has(.download) { scroll-padding-bottom: 90px; }
   .attract-side { flex-direction: row; flex-wrap: wrap; } .attract-side h2 { flex-basis: 100%; } .attract-logo { display: none; } .attract-side .player { width: auto; }
 }
 @media (max-height: 690px) { .attract-logo { display: none; } }
+
+/* Credits on the home screen */
+.credits { text-align: center; display: grid; gap: 4px; } .credits a { color: inherit; } .credits a:hover { color: var(--lemon); }
