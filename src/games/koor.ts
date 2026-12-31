@@ -4,9 +4,9 @@ import { TypedWord } from '../core/typing';
 import { COLORS } from '../content/character';
 import { behind } from '../ui/backdrops';
 import { heroMarkup } from '../ui/character';
-import { markup, s, wordLabel } from '../ui/dom';
+import { markup, s, set, wordLabel } from '../ui/dom';
 import { differentWords } from './choices';
-import { floatText, jolt } from './fx';
+import { cover, floatText, jolt, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
 const LINES = 4, WORDS = 4;
@@ -21,18 +21,21 @@ export function koor(api: GameApi): Game {
   const frogs = FROG_X.map((x, i) => {
     const color = palette[(i * 2 + 1) % palette.length]!;
     const name = Object.keys(COLORS).find((k) => COLORS[k] === color)!;
-    const body = markup(heroMarkup({ shape: 'kikker', color: name, eyes: i % 2 ? 'blij' : 'rond', mouth: 'oeps', hat: 'geen' }), { class: 'frog grey' });
+    const body = markup(heroMarkup({ shape: 'kikker', color: name, eyes: i % 2 ? 'blij' : 'rond', mouth: 'oeps', hat: 'geen', extra: 'geen' }), { class: 'frog grey' });
     return { body, el: s('g', { transform: `translate(${x} ${i % 2 ? 300 : 272})` }, s('ellipse', { cy: 58, rx: 70, ry: 17, class: 'leaf' }), body) };
   });
   const hero = markup(heroMarkup(api.profile.character));
   const sheet = s('g');
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field swamp' }, behind('moeras', 330), ...frogs.map((f) => f.el),
-    s('g', { transform: 'translate(885 262) scale(1.15)' }, hero), sheet);
+  const backdrop = behind('moeras', 330);
+  const choir = s('g', {}, ...frogs.map((f) => f.el), s('g', { transform: 'translate(885 262) scale(1.15)' }, hero));
+  /** On a small screen the four words stand in two rows. */
+  let small = false;
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field swamp' }, backdrop, choir, sheet);
 
   const song: number[] = [];
   const gaps: number[] = [];
   let line = 0, at = 0, time = 0, last = -1, steady = 0, over = false, remembered = true;
-  let words: { word: TypedWord; label: ReturnType<typeof wordLabel>; plate: SVGElement; cover?: SVGElement }[] = [];
+  let words: { word: TypedWord; label: ReturnType<typeof wordLabel>; plate: SVGElement; cover?: SVGElement; box: SVGGElement }[] = [];
 
   function sing(ch: string, voices = 1): void {
     // Neighbouring letters of the alphabet get neighbouring notes, always in tune.
@@ -41,7 +44,7 @@ export function koor(api: GameApi): Game {
     const frog = frogs[note % frogs.length]!;
     jolt(frog.body, 'sing');
     const mark = s('text', { x: FROG_X[note % frogs.length]!, y: 205, class: 'note', 'font-size': 38 + voices * 8 }, voices > 1 ? '♫' : '♪');
-    el.append(mark);
+    choir.append(mark);
     setTimeout(() => mark.remove(), 900);
   }
 
@@ -53,17 +56,21 @@ export function koor(api: GameApi): Game {
     list.sort((a, b) => Number(!easy(a.text)) - Number(!easy(b.text)));
     list.push(new TypedWord(list[0]!.text));
     words = list.map((word, i) => {
-      const x = 130 + i * 247;
-      const label = wordLabel(word.text, x, 443, word.text.length > 7 ? 32 : 42);
-      const plate = s('rect', { x: x - 112, y: 392, width: 224, height: 78, rx: 26, class: 'plate' });
-      const cover = i === WORDS - 1 ? s('g', { class: 'cover' }, s('rect', { x: x - 112, y: 392, width: 224, height: 78, rx: 26, class: 'leaf' }), s('text', { x, y: 443, 'font-size': 36 }, '🍃 ?')) : undefined;
-      return { word, label, plate, cover };
+      const label = wordLabel(word.text, 0, 443, word.text.length > 7 ? 32 : 42);
+      const plate = s('rect', { x: -112, y: 392, width: 224, height: 78, rx: 26, class: 'plate' });
+      const cover = i === WORDS - 1 ? s('g', { class: 'cover' }, s('rect', { x: -112, y: 392, width: 224, height: 78, rx: 26, class: 'leaf' }), s('text', { y: 443, 'font-size': 36 }, '🍃 ?')) : undefined;
+      return { word, label, plate, cover, box: s('g', {}, plate, label.el, cover) };
     });
     at = 0;
-    sheet.replaceChildren(...words.flatMap((w) => [w.plate, w.label.el, ...(w.cover ? [w.cover] : [])]));
+    sheet.replaceChildren(...words.map((w) => w.box));
+    arrange();
     frogs.forEach((f, i) => f.body.classList.toggle('grey', i > line));
     focus();
     if (line === 0) floatText(el, t.koorStart, 440, 120);
+  }
+
+  function arrange(): void {
+    words.forEach((w, i) => set(w.box, { transform: small ? `translate(${i % 2 ? 622 : 378} ${i > 1 ? -78 : -172})` : `translate(${130 + i * 247} 0)` }));
   }
 
   function focus(): void {
@@ -82,6 +89,13 @@ export function koor(api: GameApi): Game {
   newLine();
   return {
     el,
+    fit(aspect) {
+      const see = zoom(el, aspect, 245, -5, 510, 408, 0.6);
+      small = !!aspect;
+      set(choir, { transform: small ? 'translate(220 6) scale(.55)' : '' });
+      cover(backdrop, small ? 187 : 330, small ? see : undefined);
+      arrange();
+    },
     /** The song plays once more before the result. */
     get linger() { return over ? PLAYBACK_SECONDS + 0.8 : 1; },
     key(ch) {

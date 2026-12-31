@@ -20,7 +20,7 @@ are, what is next and what to watch out for.
 - Stars depend on accuracy only, never speed. Losing never takes anything away.
 - Original characters only: no names, art or sounds from existing games.
 - Nothing leaves the browser: no network requests, accounts or third-party scripts. The build is one file that works offline.
-- This repository is public. Never commit play data, saved players or anything about the children. Put downloads in `telemetry/` (ignored by git), and use no personal details in commits, issues or pull requests.
+- This repository is public. Never commit play data, saved players or anything about the children. Put downloads in `telemetry/` (ignored by git), and use no personal details in commits, issues or pull requests. The one exception is the credits line in `nl.ts` (`credits`): first names only, chosen by the owner.
 - Children have progress in their browser. Keep `parseProfile` able to read old saves, and never rename room, clue or achievement ids.
 - Player text (names) reaches the page only through `h()`/`s()` text nodes; `markup()` is for our own drawings.
 
@@ -33,7 +33,8 @@ are, what is next and what to watch out for.
 
 ## Publishing
 
-Work on a branch and open a pull request. Merging to `main` publishes to GitHub Pages. To also make a
+Work on a branch and open a pull request. Merging to `main` publishes to GitHub Pages. All tests run first, side by side. The workflow
+*Long test* plays everything several times next to that, without holding up publishing; start it by hand in the Actions tab for any branch. To also make a
 release with the offline file, raise the version with `npm version minor --no-git-tag-version` in the
 pull request.
 

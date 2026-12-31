@@ -1,3 +1,4 @@
+import { DEMOS } from '../src/content/demo';
 import { expect, test } from 'vitest';
 import { ANIMALS, misfits, questionsFor, THIEVES } from '../src/content/animals';
 import { FIRST_NAMES, INGREDIENTS, LAST_NAMES, SPELLS } from '../src/content/brew';
@@ -28,7 +29,7 @@ test('every world teaches exactly the letters it promises', () => {
 
 test('references exist and ids are unique', () => {
   for (const stage of STAGES) for (const clue of [stage.clue, ...(stage.clues ?? [])]) if (clue) expect(CLUES).toHaveProperty(clue);
-  for (const a of ACHIEVEMENTS) if (a.hat) expect(CHARACTER_OPTIONS.hat).toContain(a.hat);
+  for (const a of ACHIEVEMENTS) for (const part of ['hat', 'shape', 'extra'] as const) if (a[part]) expect(CHARACTER_OPTIONS[part]).toContain(a[part]);
   for (const a of ARCADE) expect(STAGES.map((x) => x.id)).toContain(a.room);
   expect(new Set(STAGES.map((x) => x.id)).size).toBe(STAGES.length);
   expect(new Set(ACHIEVEMENTS.map((x) => x.id)).size).toBe(ACHIEVEMENTS.length);
@@ -88,4 +89,13 @@ test('the questions about the animals always leave only the culprit', () => {
 test('a lemonade always has a bright colour of its own', () => {
   expect(mix(Object.keys(INGREDIENTS))).toMatch(/^hsl\(\d+ 78% 62%\)$/);
   expect(mix(['gras', 'sla'])).not.toBe(mix(['kersen', 'gelei']));
+});
+
+test('demo captions are short, and its games can be played with the letters of world 1', () => {
+  for (const d of DEMOS) {
+    for (const cue of d.cues) expect(cue.text.length, cue.text).toBeLessThanOrEqual(70);
+    const words = arcadeStage(d.game, '', [...WORLDS[0]!.stages]).words;
+    expect(words.length).toBeGreaterThan(8);
+    for (const w of words) expect(w).toMatch(/^[asdfjkl]+$/);
+  }
 });

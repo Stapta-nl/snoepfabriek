@@ -1,10 +1,16 @@
 import { store } from './store';
 
 let ctx: AudioContext | undefined;
+/** Silent for now, whatever the setting: the demo that nobody plays. */
+let muted = false;
 
 function tone(freq: number, length: number, type: OscillatorType, volume: number, delay = 0, slide = 1): void {
-  if (!store.sound) return;
-  ctx ??= new AudioContext();
+  if (!store.sound || muted) return;
+  if (!ctx) {
+    const made = ctx = new AudioContext();
+    // Browsers allow sound when a finger is lifted, not yet when it comes down on a key.
+    for (const type of ['pointerup', 'touchend', 'keydown']) window.addEventListener(type, () => { if (made.state !== 'running') void made.resume(); });
+  }
   const t = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -24,6 +30,7 @@ const tune = (notes: number[], step: number) => notes.forEach((n, i) => tone(n, 
 const VOICES: Record<string, number> = { hero: 420, spekkie: 560, karamel: 330, drop: 190, kolos: 95, vlek: 130, schim: 150, gorgel: 105, reiger: 480, kikker: 240, mol: 280, draak: 100 };
 
 export const sound = {
+  mute: (on: boolean) => { muted = on; },
   talk: (who: string) => tone((VOICES[who] ?? 300) * (0.9 + Math.random() * 0.25), 0.05, 'triangle', 0.07),
   quake: () => tone(70, 0.5, 'sawtooth', 0.09, 0, 0.5),
   /** Climbs a scale as the combo grows. */

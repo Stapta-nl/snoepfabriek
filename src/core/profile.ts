@@ -1,4 +1,5 @@
 import { CHARACTER_OPTIONS, DEFAULT_CHARACTER, type Character } from '../content/character';
+import { openParts, parseSeen, partId } from './parts';
 import { ATTEMPTS_KEPT, masters, type Attempts, type KeyStats } from './typing';
 
 export type FixedTempo = 'rustig' | 'stoer' | 'turbo';
@@ -37,6 +38,8 @@ export interface Profile {
   /** Letters once mastered; never taken away. */
   mastered: string[];
   sweets: number;
+  /** Good letters that were tapped on a screen: they count for prizes, not for knowing a letter. */
+  taps: number;
   /** Rooms that were ever lost, for the comeback prize. */
   lost: string[];
   /** Breaks per day, to suggest stopping in time: [day, breaks]. */
@@ -45,6 +48,8 @@ export interface Profile {
   bestSpeed: number;
   days: string[];
   achievements: string[];
+  /** Parts of the hero that were open when the editor was last visited, e.g. "hat-pet". */
+  seen: string[];
 }
 
 export const NAME_MAX = 14;
@@ -54,7 +59,8 @@ export function newProfile(name: string, character: Character): Profile {
     id: `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
     name: name.trim().slice(0, NAME_MAX), character, tempo: 'auto', paces: {}, showKeyboard: true, timed: true, brews: [], tasted: [], breaksOn: true, breaks: 0,
     updatedAt: new Date().toISOString(), stages: {}, clues: [], feats: [], keys: {},
-    attempts: {}, mastered: [], sweets: 0, lost: [], breaksToday: ['', 0], bestCombo: 0, bestSpeed: 0, days: [], achievements: [],
+    attempts: {}, mastered: [], sweets: 0, taps: 0, lost: [], breaksToday: ['', 0], bestCombo: 0, bestSpeed: 0, days: [], achievements: [],
+    seen: openParts().map(partId),
   };
 }
 
@@ -100,16 +106,18 @@ export function parseProfile(raw: unknown): Profile | null {
   const old = !isObj(raw.paces) && tempo !== 'auto';
   if (old) for (const game of ['splash', 'hap', 'kart', 'boss']) paces[game] = TEMPO[tempo];
   const date = typeof raw.updatedAt === 'string' && !Number.isNaN(Date.parse(raw.updatedAt));
+  const sweets = typeof raw.sweets === 'number' ? count(raw.sweets) : hits, achievements = strings(raw.achievements);
   return {
     id: raw.id, name: raw.name.trim().slice(0, NAME_MAX), character,
     tempo: old ? 'auto' : tempo, paces,
     showKeyboard: raw.showKeyboard !== false, timed: raw.timed !== false, brews, tasted: strings(raw.tasted), breaksOn: raw.breaksOn !== false, breaks: count(raw.breaks),
     updatedAt: date ? (raw.updatedAt as string) : new Date(0).toISOString(),
     stages, clues: strings(raw.clues), feats: strings(raw.feats), keys,
-    attempts, mastered, sweets: typeof raw.sweets === 'number' ? count(raw.sweets) : hits, lost: strings(raw.lost),
+    attempts, mastered, sweets, taps: count(raw.taps), lost: strings(raw.lost),
     breaksToday: Array.isArray(raw.breaksToday) && typeof raw.breaksToday[0] === 'string' ? [raw.breaksToday[0], count(raw.breaksToday[1])] : ['', 0],
     bestCombo: count(raw.bestCombo), bestSpeed: count(raw.bestSpeed),
-    days: strings(raw.days), achievements: strings(raw.achievements),
+    days: strings(raw.days), achievements,
+    seen: parseSeen(raw.seen, { character, sweets, achievements }),
   };
 }
 
@@ -143,6 +151,8 @@ export interface RoundResult {
   feats: string[];
   clue?: string;
   day: string;
+  /** Good letters that were tapped; `keys` and `attempts` are empty then. */
+  taps?: number;
 }
 
 /** Adds one finished round to the profile and returns newly mastered letters. Best scores never go down. */
@@ -158,6 +168,7 @@ export function applyRound(p: Profile, r: RoundResult): string[] {
   const feats = [...r.feats];
   if (fresh.some((ch) => p.keys[ch]!.misses >= HARD_LETTER)) feats.push('letter-tamer');
   p.sweets += r.clean;
+  p.taps += r.taps ?? 0;
   p.bestCombo = Math.max(p.bestCombo, r.bestCombo);
   if (!p.days.includes(r.day)) p.days.push(r.day);
   if (r.stars === 0) {

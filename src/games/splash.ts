@@ -4,7 +4,7 @@ import { sound } from '../core/audio';
 import { chooseTarget, suggested, TypedWord } from '../core/typing';
 import { GREY_BLOB, heroMarkup } from '../ui/character';
 import { markup, s, set, wordLabel } from '../ui/dom';
-import { floatText } from './fx';
+import { floatText, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
 const COLS = 9, ROWS = 5, SIZE = 86, LEFT = 190, TOP = 58;
@@ -19,7 +19,12 @@ interface Target { word: TypedWord; cell: number; el: SVGGElement; update(pos: n
 export function splash(api: GameApi): Game {
   const color = COLORS[api.profile.character.color]!;
   const owner: (0 | 1 | 2)[] = Array(COLS * ROWS).fill(0);
-  const center = (c: number) => ({ x: LEFT + (c % COLS) * SIZE + SIZE / 2, y: TOP + Math.floor(c / COLS) * SIZE + SIZE / 2 });
+  /** On a high, narrow screen the floor stands upright: columns become rows. */
+  let upright = false;
+  const center = (c: number) => {
+    const col = c % COLS, row = Math.floor(c / COLS);
+    return upright ? { x: 285 + row * SIZE + SIZE / 2, y: 110 + col * SIZE + SIZE / 2 } : { x: LEFT + col * SIZE + SIZE / 2, y: TOP + row * SIZE + SIZE / 2 };
+  };
   const tiles = owner.map((_, c) => {
     const { x, y } = center(c);
     return s('g', { transform: `translate(${x} ${y}) rotate(${(c * 37) % 4 * 90})` },
@@ -32,10 +37,12 @@ export function splash(api: GameApi): Game {
   const mine = s('rect', { x: 190, y: 14, height: 26, rx: 13, fill: color });
   const theirs = s('rect', { y: 14, height: 26, rx: 13, fill: '#8f8a94' });
   const clock = s('text', { x: 90, y: 100, class: 'big', 'font-size': 54 });
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field splash' },
-    s('rect', { x: LEFT - 8, y: TOP - 8, width: COLS * SIZE + 16, height: ROWS * SIZE + 16, rx: 26, class: 'floor' }),
-    ...tiles, blob, targetLayer, shots, hero,
-    s('rect', { x: 190, y: 14, width: COLS * SIZE, height: 26, rx: 13, class: 'track' }), mine, theirs, clock);
+  const floor = s('rect', { x: LEFT - 8, y: TOP - 8, width: COLS * SIZE + 16, height: ROWS * SIZE + 16, rx: 26, class: 'floor' });
+  const bar = s('g', {}, s('rect', { x: 190, y: 14, width: COLS * SIZE, height: 26, rx: 13, class: 'track' }), mine, theirs);
+  /** Where the paint comes from. */
+  let from: readonly [number, number] = [120, 300];
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field splash' }, floor,
+    ...tiles, blob, targetLayer, shots, hero, bar, clock);
 
   let targets: Target[] = [];
   let time = DURATION, blobCell = COLS * ROWS - 1, blobWait = 3 / api.tempo, over = false, paintLeft = PAINT;
@@ -99,6 +106,18 @@ export function splash(api: GameApi): Game {
 
   return {
     el,
+    fit(aspect) {
+      upright = !!aspect && aspect < 0.88;
+      if (upright) zoom(el, aspect, 275, 0, 450, 895); else zoom(el, aspect, 180, -64, 794, 560);
+      set(floor, upright ? { x: 277, y: 102, width: ROWS * SIZE + 16, height: COLS * SIZE + 16 } : { x: LEFT - 8, y: TOP - 8, width: COLS * SIZE + 16, height: ROWS * SIZE + 16 });
+      from = upright ? [345, 60] : aspect ? [250, 10] : [120, 300];
+      set(hero, { transform: upright ? 'translate(335 50) scale(.78)' : aspect ? 'translate(240 -4) scale(.75)' : 'translate(90 330) scale(1.25)' });
+      set(clock, upright ? { x: 655, y: 68 } : aspect ? { x: 360, y: 14 } : { x: 90, y: 100 });
+      set(bar, { transform: upright ? 'translate(341 25) scale(.27 1)' : aspect ? 'translate(319 -31) scale(.67 1)' : '' });
+      tiles.forEach((tile, c) => { const { x, y } = center(c); set(tile, { transform: `translate(${x} ${y}) rotate(${(c * 37) % 4 * 90})` }); });
+      targets.forEach((o) => set(o.el, { transform: `translate(${center(o.cell).x} ${center(o.cell).y})` }));
+      set(blob, { transform: `translate(${center(blobCell).x} ${center(blobCell).y})` });
+    },
     key(ch) {
       const target = chooseTarget(targets, ch);
       if (over || ch === ' ') return;
@@ -109,7 +128,7 @@ export function splash(api: GameApi): Game {
       if (target.word.done) {
         const { x, y } = center(target.cell);
         const mega = combo > 0 && combo % 10 < target.word.text.length;
-        const shot = s('line', { x1: 120, y1: 300, x2: x, y2: y, stroke: color, class: 'shot' });
+        const shot = s('line', { x1: from[0], y1: from[1], x2: x, y2: y, stroke: color, class: 'shot' });
         shots.append(shot);
         setTimeout(() => shot.remove(), 220);
         paint(target.cell, 1, mega ? 2 : 1);

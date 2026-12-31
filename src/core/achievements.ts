@@ -1,19 +1,19 @@
 import { INGREDIENTS } from '../content/brew';
+import type { Character } from '../content/character';
 import { ARCADE, WORLDS } from '../content/worlds';
 import type { Profile } from './profile';
 
-export interface Achievement {
+/** `hat`, `shape` or `extra`: the part this opens in the character editor. */
+export interface Achievement extends Partial<Pick<Character, 'hat' | 'shape' | 'extra'>> {
   id: string;
   title: string;
   text: string;
   icon: string;
   goal: number;
   value(p: Profile): number;
-  /** Hat this unlocks in the character creator. */
-  hat?: string;
 }
 
-const letters = (p: Profile) => Object.values(p.keys).reduce((n, k) => n + k.hits, 0);
+const letters = (p: Profile) => Object.values(p.keys).reduce((n, k) => n + k.hits, p.taps);
 const feat = (id: string) => (p: Profile) => (p.feats.includes(id) ? 1 : 0);
 const done = (id: string) => (p: Profile) => (p.stages[id]?.stars ? 1 : 0);
 
@@ -32,7 +32,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'nopeek', icon: '🙈', title: 'Zonder spieken', text: 'Haal een kamer met het toetsenbord uit beeld en 90% goed.', goal: 1, value: feat('no-peek'), hat: 'tovenaar' },
   { id: 'nohit', icon: '🛡️', title: 'Onkwetsbaar', text: 'Versla een baas zonder een hartje te verliezen.', goal: 1, value: feat('boss-no-hit') },
   { id: 'world1', icon: '📜', title: 'Eerste receptstuk', text: 'Versla de Kauwgomkolos.', goal: 1, value: done('w1-baas'), hat: 'kroon' },
-  { id: 'mastery', icon: '🏠', title: 'Vingers thuis', text: 'Word meester van alle zeven letters van wereld 1.', goal: 7, value: (p) => [...'asdfjkl'].filter((c) => p.mastered.includes(c)).length },
+  { id: 'mastery', icon: '🏠', title: 'Vingers thuis', text: 'Word meester van alle zeven letters van wereld 1.', goal: 7, value: (p) => [...'asdfjkl'].filter((c) => p.mastered.includes(c)).length, extra: 'medaille' },
   { id: 'stars-w1', icon: '🌟', title: 'Sterrenregen', text: 'Haal alle sterren van wereld 1.', goal: WORLDS[0]!.stages.length * 3, value: stars(0) },
   { id: 'world2', icon: '🌈', title: 'Tweede receptstuk', text: 'Versla de Grote Gorgel.', goal: 1, value: done('w2-baas'), hat: 'lelie' },
   { id: 'mastery-2', icon: '🐸', title: 'Moerasvingers', text: 'Word meester van de E, N, I, R, G en H.', goal: 6, value: (p) => [...'enirgh'].filter((c) => p.mastered.includes(c)).length },
@@ -46,7 +46,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'taster', icon: '🥤', title: 'Proefkonijn', text: 'Gebruik alle ingrediënten in je limonades.', goal: Object.keys(INGREDIENTS).length, value: (p) => p.tasted.length, hat: 'rietje' },
   { id: 'comeback', icon: '💪', title: 'Doorzetter', text: 'Win een kamer die eerst niet lukte.', goal: 1, value: feat('comeback') },
   { id: 'tamer', icon: '🦁', title: 'Lettertemmer', text: 'Word meester van een letter die vaak misging.', goal: 1, value: feat('letter-tamer') },
-  { id: 'arcade', icon: '🕹️', title: 'Proeverij', text: 'Win vier verschillende spellen in de Speelhal.', goal: 4, value: (p) => ARCADE.filter(({ game }) => p.stages[`arcade-${game}`]?.stars).length },
+  { id: 'arcade', icon: '🕹️', title: 'Proeverij', text: 'Win vier verschillende spellen in de Speelhal.', goal: 4, value: (p) => ARCADE.filter(({ game }) => p.stages[`arcade-${game}`]?.stars).length, shape: 'robot' },
   { id: 'breaks', icon: '🤸', title: 'Stuiterbal', text: 'Doe 5 beweegpauzes.', goal: 5, value: (p) => p.breaks },
   { id: 'days-5', icon: '📅', title: 'Vaste kracht', text: 'Speel op 5 verschillende dagen.', goal: 5, value: (p) => p.days.length },
 ];
@@ -57,5 +57,3 @@ export function unlockAchievements(p: Profile): Achievement[] {
   p.achievements.push(...fresh.map((a) => a.id));
   return fresh;
 }
-
-export const hatLock = (hat: string) => ACHIEVEMENTS.find((a) => a.hat === hat);

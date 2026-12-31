@@ -37,6 +37,7 @@ export function playScene(set: Backdrop, beats: Beat[], hero: Character, done: (
   const bubble = h('div', { class: 'speech', hidden: true }, name, words, spoken, h('span', { class: 'go', 'aria-hidden': 'true' }, '▶'));
   const el = h('div', { class: 'scene', onclick: () => advance() },
     s('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' }, world), bubble,
+    h('p', { class: 'scene-tap', 'aria-hidden': 'true' }, t.touch.story),
     h('button', { class: 'btn scene-skip', onclick: (e: Event) => { e.stopPropagation(); finish(); } }, t.skip));
 
   let i = -1, timer = 0, typing: (() => void) | undefined, ended = false;
@@ -83,6 +84,7 @@ export function playScene(set: Backdrop, beats: Beat[], hero: Character, done: (
     // Above everybody's head, with a tail long enough to reach a small speaker.
     const top = Math.max(HEAD[who], HEAD.hero);
     bubble.style.bottom = `${((H - FLOOR + top) / H) * 100}%`;
+    bubble.style.setProperty('--speaker', `${x}%`);
     bubble.style.setProperty('--reach', `${21 + (el.clientHeight * (top - HEAD[who])) / H}px`);
     bubble.style.setProperty('--tail', `${50 + (x - Math.min(76, Math.max(24, x))) * 2}%`);
     let n = 0;

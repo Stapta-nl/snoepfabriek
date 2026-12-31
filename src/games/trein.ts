@@ -6,9 +6,9 @@ import { chooseTarget, suggested, TypedWord } from '../core/typing';
 import { animalMarkup } from '../ui/animals';
 import { behind } from '../ui/backdrops';
 import { heroMarkup, MOL } from '../ui/character';
-import { markup, s } from '../ui/dom';
+import { markup, s, set } from '../ui/dom';
 import { differentWords } from './choices';
-import { floatText, jolt, moveTo, shuffled } from './fx';
+import { cover, floatText, jolt, moveTo, shuffled, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
 /** Every ride: two words, a switch where the player chooses an animal, and the horn. */
@@ -34,7 +34,9 @@ export function trein(api: GameApi): Game {
     <circle class="wheel" cx="-34" cy="12" r="13"/><circle class="wheel" cx="4" cy="12" r="13"/><circle class="wheel" cx="42" cy="12" r="13"/>`);
   const train = s('g', { transform: `translate(${NEXT - 118} ${RAIL - 14})` }, ...wagons, s('g', { class: 'chug' }, loco));
   const status = s('text', { x: 500, y: 56, class: 'big', 'font-size': 34 }, t.trainStart);
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field volcano' }, behind('vulkaan', RAIL + 14), track, train, status);
+  const backdrop = behind('vulkaan', RAIL + 14);
+  let shape: number | undefined;
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field volcano' }, backdrop, track, train, status);
 
   /** What comes next: one piece of track, or two at a switch. */
   const queue: Piece[][] = [];
@@ -102,6 +104,13 @@ export function trein(api: GameApi): Game {
     api.expect(now?.word.next ?? '');
   }
 
+  /** On a small screen the track ahead matters most; at the end the whole train is in view. */
+  function look(): void {
+    const see = zoom(el, shape, over ? 0 : 385, 120, 650, 330, 0.75);
+    set(status, shape ? { x: see.middle, y: 158 } : { x: 500, y: 56 });
+    cover(backdrop, RAIL + 14, shape ? see : undefined);
+  }
+
   let riding: Piece | undefined;
   plan();
   roll(0, 0);
@@ -109,6 +118,7 @@ export function trein(api: GameApi): Game {
 
   return {
     el,
+    fit(aspect) { shape = aspect; look(); },
     get linger() { return over ? 2.4 : 1; },
     key(ch) {
       if (over || ch === ' ') return;
@@ -142,6 +152,7 @@ export function trein(api: GameApi): Game {
       focus();
       if (next) return;
       over = true;
+      look();
       status.textContent = t.trainDone;
       roll(end, end + 12);
       api.finish(true, [], { passengers: picked });

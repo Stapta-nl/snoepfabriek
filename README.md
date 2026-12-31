@@ -18,12 +18,12 @@ npm run build    # makes dist/index.html
 ```
 
 `dist/index.html` is one self-contained file: open it in a browser, no server or internet needed.
-It needs a physical keyboard.
+Learning to touch type takes a physical keyboard. To try the game, a phone or tablet is enough: tap the keys on the screen.
 
 Games with opponents can be played *Met de klok* or *Op jouw beurt*, where nothing moves until the child types.
 Stars are the same.
 
-Progress is saved in that browser only. To move to another computer: *Instellingen → Speler opslaan
+Progress is saved in that browser only. To move to another device: *Instellingen → Speler opslaan
 als bestand*, then *Speler inladen* on the start screen there.
 
 ## Healthy playing

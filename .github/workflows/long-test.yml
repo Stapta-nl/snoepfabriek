@@ -1,0 +1,40 @@
+name: Long test
+
+# Plays every browser test several times to find mistakes that show up only now and then.
+# It runs next to publishing and never holds it up. Start it by hand from the Actions tab
+# (any branch); it also runs by itself after every change on main.
+on:
+  workflow_dispatch:
+    inputs:
+      times:
+        description: How often to play every test
+        type: choice
+        options: ['3', '5', '10']
+        default: '3'
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: long-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright test --shard=${{ matrix.part }}/4 --repeat-each=${{ inputs.times || '3' }}

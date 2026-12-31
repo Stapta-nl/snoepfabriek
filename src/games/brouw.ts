@@ -4,13 +4,13 @@ import { sound } from '../core/audio';
 import { TypedWord } from '../core/typing';
 import { heroMarkup } from '../ui/character';
 import { bottleMarkup, mix } from '../ui/bottle';
-import { markup, s, wordLabel } from '../ui/dom';
+import { markup, s, set, wordLabel } from '../ui/dom';
 import { Choices, near, type Option } from './choices';
-import { jolt, moveTo, pick, shuffled } from './fx';
+import { jolt, moveTo, pick, say, sayAgain, shuffled, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
 const ROUNDS = 3, PER_ROUND = 2;
-const X = [240, 500, 760];
+const WIDE = [240, 500, 760], SMALL = [310, 500, 690];
 
 interface Jar extends Option { box: SVGGElement; x: number }
 
@@ -25,26 +25,32 @@ export function brouw(api: GameApi): Game {
   const shelf = s('g');
   const title = s('text', { x: 500, y: 42, class: 'big', 'font-size': 30 });
   const bottle = s('g', { transform: 'translate(830 380)' });
+  const heroBox = s('g', { transform: 'translate(170 382) scale(1.25)' }, hero);
+  let small = false, width = W;
   const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field brewery' }, s('path', { d: 'M-900 440H1900V500H-900Z', class: 'ground' }),
-    kettle, s('g', { transform: 'translate(170 382) scale(1.25)' }, hero), shelf, title, bottle);
+    kettle, heroBox, shelf, title, bottle);
 
   const choices = new Choices<Jar>(api);
   const parts: string[] = [];
   const names: string[] = [];
   let step: 'add' | 'stir' | 'first' | 'last' = 'add', over = false;
 
+  const placeOf = (i: number, of: number) => (of === 1 ? 500 : of === 2 ? (small ? [377, 623] : [360, 640])[i]! : (small ? SMALL : WIDE)[i]!);
+
+  const halfOf = (text: string, of: number) => Math.max(small ? 91 : 112, text.length * (small && of > 2 ? 7.5 : 11) + 24);
+
   function show(words: string[], icon: (w: string) => string): void {
-    const xs = words.length === 1 ? [500] : words.length === 2 ? [360, 640] : X;
     shelf.replaceChildren();
     choices.set(words.map((text, i): Jar => {
       const word = new TypedWord(text);
       const label = wordLabel(text, 0, icon(text) ? 44 : 12, text.length > 7 ? 30 : 36);
-      const half = Math.max(112, text.length * 11 + 24);
+      const half = halfOf(text, words.length);
       const el = s('g', { class: 'jar' }, s('rect', { x: -half, y: -56, width: half * 2, height: 118, rx: 28, class: 'plate' }), s('text', { y: 4, 'font-size': 46, 'text-anchor': 'middle' }, icon(text)), label.el);
       const box = s('g', { class: 'slide' }, el);
-      moveTo(box, xs[i]!, 122);
+      const x = placeOf(i, words.length);
+      moveTo(box, x, 122);
       shelf.append(box);
-      return { word, el, update: label.update, box, x: xs[i]! };
+      return { word, el, update: label.update, box, x };
     }));
   }
 
@@ -62,15 +68,25 @@ export function brouw(api: GameApi): Game {
   }
 
   function next(): void {
-    if (step === 'add') { title.textContent = t.brewAdd; show(ingredients(), (w) => INGREDIENTS[w]!.icon); }
-    if (step === 'stir') { title.textContent = t.brewStir; show([pick(SPELLS)], () => '🥄'); }
-    if (step === 'first') { title.textContent = t.brewName; show(pair(FIRST_NAMES), () => ''); }
-    if (step === 'last') { title.textContent = `${names[0]} ...`; show(pair(LAST_NAMES), () => ''); }
+    if (step === 'add') { say(title, t.brewAdd, width); show(ingredients(), (w) => INGREDIENTS[w]!.icon); }
+    if (step === 'stir') { say(title, t.brewStir, width); show([pick(SPELLS)], () => '🥄'); }
+    if (step === 'first') { say(title, t.brewName, width); show(pair(FIRST_NAMES), () => ''); }
+    if (step === 'last') { say(title, `${names[0]} ...`, width); show(pair(LAST_NAMES), () => ''); }
   }
   next();
 
   return {
     el,
+    fit(aspect) {
+      const see = zoom(el, aspect, 212, -14, 576, 504, 0.3);
+      small = !!aspect;
+      width = see.right - see.left - 20;
+      set(title, { y: small ? 22 : 42 });
+      sayAgain(title, width);
+      set(heroBox, { transform: small ? 'translate(286 396) scale(1.1)' : 'translate(170 382) scale(1.25)' });
+      set(bottle, { transform: small ? 'translate(715 380)' : 'translate(830 380)' });
+      choices.items.forEach((o, i) => { o.x = placeOf(i, choices.items.length); moveTo(o.box, o.x, 122); const half = halfOf(o.word.text, choices.items.length); set(o.el.firstElementChild!, { x: -half, width: half * 2 }); });
+    },
     get linger() { return over ? 3 : 1; },
     key(ch) {
       if (over) return;
@@ -100,7 +116,7 @@ export function brouw(api: GameApi): Game {
         if (step === 'last') {
           over = true;
           const brew = { name: names.join(' '), parts };
-          title.textContent = `“${brew.name}”`;
+          say(title, `“${brew.name}”`, width);
           shelf.replaceChildren();
           bottle.append(markup(bottleMarkup(parts), { class: 'pop-in' }));
           jolt(hero, pick(['float-up', 'glowing', 'burp']));

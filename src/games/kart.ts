@@ -4,7 +4,7 @@ import { sound } from '../core/audio';
 import { TypedWord } from '../core/typing';
 import { heroMarkup } from '../ui/character';
 import { markup, s, set, wordLabel } from '../ui/dom';
-import { floatText } from './fx';
+import { floatText, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
 /** Race length in letters. */
@@ -48,16 +48,23 @@ export function kartRace(api: GameApi): Game {
   const queue: { word: TypedWord; gold: boolean }[] = [];
   let made = 0, clean = true, over = false, shown = 0, finished = 0;
   let label: ReturnType<typeof wordLabel>;
+  /** Middle of the word, and whether the next words are below it instead of next to it. */
+  let middle = 500, small = false;
 
   function nextUp(): void {
     while (queue.length < 3) queue.push({ word: new TypedWord(api.nextWord()), gold: ++made % 4 === 0 });
     clean = true;
+    draw();
+  }
+
+  function draw(): void {
     const [now, ...later] = queue;
-    label = wordLabel(now!.word.text, 500, 448, 66);
+    label = wordLabel(now!.word.text, middle, 448, 66);
+    label.update(now!.word.pos);
     wordBox.replaceChildren(
-      s('rect', { x: 330, y: 384, width: 340, height: 92, rx: 30, class: now!.gold ? 'plate gold' : 'plate' }),
+      s('rect', { x: middle - 170, y: 384, width: 340, height: 92, rx: 30, class: now!.gold ? 'plate gold' : 'plate' }),
       label.el,
-      ...later.map((q, i) => s('text', { x: 770 + i * 140, y: 442, class: q.gold ? 'later gold' : 'later', 'font-size': 32 }, q.word.text)));
+      ...later.map((q, i) => s('text', { x: small ? middle - 90 + i * 180 : 770 + i * 140, y: small ? 526 : 442, class: q.gold ? 'later gold' : 'later', 'font-size': small ? 40 : 32 }, q.word.text)));
     api.expect(now!.word.next);
   }
 
@@ -76,6 +83,18 @@ export function kartRace(api: GameApi): Game {
 
   return {
     el,
+    fit(aspect) {
+      // Your own kart is always at 340.
+      const see = zoom(el, aspect, 235, 0, 420, 545), wide = see.right - see.left;
+      const shift = aspect ? Math.max(0, wide - 420) * 0.25 : 0;
+      if (shift) set(el, { viewBox: [see.left + shift, see.top, wide, see.bottom - see.top].join(' ') });
+      small = !!aspect;
+      middle = see.middle + shift;
+      set(place, { x: see.left + shift + (small ? 14 : 40) });
+      const scale = (wide - 130) / 660;
+      set(map, { transform: small ? `translate(${see.left + shift + 110 - 300 * scale} ${29 * (1 - scale)}) scale(${scale})` : '' });
+      draw();
+    },
     key(ch) {
       if (over || ch === ' ') return;
       const { word, gold } = queue[0]!;

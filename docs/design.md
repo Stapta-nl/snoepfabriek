@@ -82,6 +82,63 @@ Designed before children had played world 2, so it keeps to what worked and has 
 - **Sentences under fire** get more time per letter than words, the first one waits for the first letter, half a shield saves the heart, and a finished shield gives 1.5 seconds of rest.
 - **Finger load:** no words with M next to U or N next to U (one finger jumping two rows). `wow` ties only two of the five ribbons, because it is all ring fingers. The theatre pauses 3 seconds after an act.
 
+## Overview for parents
+
+*Voor ouders* in the settings shows what is in the play data before a parent downloads it (`src/core/overview.ts`, `src/screens/parents.ts`).
+
+- **Four questions:** play time per day, how much goes right, how each letter goes (on a keyboard, with common mix-ups), and which games were played and enjoyed. Speed is left out, because it is no goal.
+- **Facts, no judgement.** No red, no diagnosis. One child at a time, never side by side.
+- **Careful with little data.** A day needs 40 key presses, a letter 20 tries, a trend 200 presses on both sides and 4 points difference. Otherwise it says that it is too early. Letters are judged on about their last 60 tries.
+- **Accuracy comes from games only.** In practice the key is lit, and in riddles (codedeur, Wie is de dief) mistakes are about thinking. Both still count as play time.
+- **Checkable privacy.** The screen uses names, says who is "speler-1" in the file, and can show the whole file. Without data it shows a labelled example, which is never stored or downloaded.
+
+## The hero
+
+*Mijn held* on the map opens the editor. The base character comes first and can be changed at any time.
+
+- **Most parts are free.** Some open at a snoepniveau, some with a prize. Sweets are never spent, and a part that was once open or is worn never closes.
+- **Levels follow real play.** A game gives 30 to 80 sweets, a world 250 to 400, so level 2 comes on the first day and level 5 after world 3.
+
+| Opens at | Part |
+| --- | --- |
+| Free | cupcake, bril |
+| Level 2 (100 sweets) | sjaal |
+| Level 3 (300) | octopus |
+| Level 4 (600) | ballon |
+| Level 5 (1000) | eenhoorn |
+| Level 6 (1500) | vleugels |
+| Level 7 (2100) | draakje |
+| Level 8 (2800) | cape |
+| Prize *Vingers thuis* | medaille |
+| Prize *Proeverij* | robot |
+
+- **"Nieuw"** marks open parts the player has not seen in the editor yet, just earned or added in an update, and a small mark on *Mijn held* points there. Looking once clears it. Nothing is ever temporary.
+- **Locked parts say how to earn them** when chosen with the mouse or the arrow keys.
+
+## The opening screen
+
+The game opens like an arcade cabinet: real mini games play by themselves, one after the other (`src/screens/attract.ts`).
+
+- **A demo you can grab.** A simulated player types like a practised child, with a mistake now and then. Any letter or the space bar takes over, in the same game and at the same point.
+- **A fair handover.** The key that takes over is a hit if it was the right one and never a mistake. The game stands still until the next letter (at most 3 seconds) and goes on at a gentle pace that follows the player. Winning or losing, the end is friendly.
+- **One idea at a time.** Captions are above the game, never over it, and appear when they are happening: a mistake, a golden word, a full bar.
+- **Your own hero is always one click away.** The latest five players, *Nieuwe speler* and the home screen are next to the demo, also by Tab. Escape goes to the home screen, which stays calm: no demo starts there by itself.
+- **Nobody there?** After 20 seconds without a key (40 on the end screen) the demo goes on.
+- **No trace.** Demo rounds use a player that is never saved: no stars, streak, breaks or play data. The demo is silent until somebody joins in.
+- **No spoilers.** Only games and story from world 1, and never who did it.
+
+## On a phone or tablet
+
+You can try everything without a laptop by tapping the on-screen keyboard. It is for trying, not for learning: tapping teaches no fingers.
+
+- **The last input decides.** A tap turns the touch texts on, a key on a real keyboard turns them off, so a laptop with a touch screen works both ways (`src/ui/touch.ts`).
+- **A key types when it is touched,** not when it is let go, so two thumbs can take turns. A tap is never also a click, a scroll or a zoom.
+- **The keys always stay,** also in riddles and with the keyboard switched off. Then only the help is hidden.
+- **Upright,** the keyboard fills the width. **On its side,** each thumb gets half a keyboard with the game in between. Games zoom in on what matters, so words stay readable.
+- **One honest tip per visit:** real learning works best on a loose keyboard. No nagging.
+- **Same game, honest numbers.** Stars, clues, sweets and the streak work as usual, and tapped letters count for the prizes for many letters. A round with a tap in it says nothing about knowing a letter, the best speed or *Zonder spieken*, and the overview for parents leaves it out of everything about typing.
+- **Its own pace.** Games with a clock start a quarter slower for tapping and keep a separate pace, so a phone never changes the pace on the laptop.
+
 ## Keeping it going
 
 - **Show, don't tell.** Moving characters in illustrated scenes play out the story, with at most 70 characters per speech bubble. Scenes and practice are skipped when a room is replayed.

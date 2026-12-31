@@ -224,6 +224,8 @@ test('a new hero is saved and can move to another computer', async ({ page, brow
 
   const other = await (await browser.newContext()).newPage();
   await other.goto(URL);
+  // The game opens with the demo; loading a player is on the home screen.
+  await other.getByRole('button', { name: 'Beginscherm' }).click();
   await other.locator('input[type=file]').setInputFiles(file);
   await expect(other.locator('.player', { hasText: 'Testje' })).toBeVisible();
 });
@@ -235,6 +237,7 @@ test('play data can be downloaded without names, and goes with the player', asyn
   await page.getByRole('button', { name: 'Geweldig' }).click();
   await page.getByRole('button', { name: 'Naar de kaart' }).click();
   await page.getByRole('button', { name: 'Instellingen' }).click();
+  await page.getByRole('button', { name: 'Speelgegevens bekijken' }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Speelgegevens downloaden' }).click();
   const text = await readFile(await (await download).path(), 'utf8');
@@ -242,7 +245,21 @@ test('play data can be downloaded without names, and goes with the player', asyn
   expect(JSON.parse(text).records).toMatchObject([
     { player: 'speler-1', kind: 'game', stage: 'w1-hal', outcome: 'won', fun: 3 },
   ]);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Instellingen' }).click();
   await page.getByRole('button', { name: 'Speler verwijderen' }).click();
   await page.getByRole('button', { name: 'Speler verwijderen' }).click();
   expect(await page.evaluate(() => localStorage['snoepfabriek-speeldata'])).toBe('[]');
+});
+
+test('the home screen has credits and a link to the source, which opens apart', async ({ page }) => {
+  const outside: string[] = [];
+  page.on('request', (r) => { if (r.url().startsWith('http')) outside.push(r.url()); });
+  await page.goto(URL);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.credits')).toContainText('Gemaakt door papa');
+  const link = page.getByRole('link', { name: 'GitHub' });
+  await expect(link).toHaveAttribute('href', 'https://github.com/Stapta-nl/snoepfabriek');
+  await expect(link).toHaveAttribute('target', '_blank');
+  expect(outside).toEqual([]);
 });

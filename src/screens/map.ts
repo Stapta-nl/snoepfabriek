@@ -1,6 +1,7 @@
 import { t } from '../content/nl';
 import { STAGES, worldOf, WORLDS } from '../content/worlds';
 import { levelOf } from '../core/level';
+import { newParts } from '../core/parts';
 import { exportProfile, type Profile, type Tempo } from '../core/profile';
 import { store } from '../core/store';
 import { dayKey, streakOf } from '../core/streak';
@@ -9,16 +10,18 @@ import { show } from '../ui/app';
 import { backdropMarkup } from '../ui/backdrops';
 import { heroSvg } from '../ui/character';
 import { h, markup, modal, s } from '../ui/dom';
+import { touch } from '../ui/touch';
 import { arcadeScreen, clockChoice, ICONS, openGames } from './arcade';
 import { bookScreen } from './book';
 import { createScreen } from './create';
 import { homeScreen, totalStars } from './home';
+import { parentsScreen } from './parents';
 import { playScreen } from './play';
 import { trophyScreen } from './trophies';
 
 const fileName = (p: Profile) => `snoepfabriek-${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'speler'}.json`;
 
-function download(text: string, name: string): void {
+export function download(text: string, name: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   h('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -40,8 +43,8 @@ function settings(p: Profile): void {
     h('button', { class: 'btn', onclick: () => download(exportProfile(p), fileName(p)) }, t.download),
     h('p', { class: 'small' }, t.downloadHelp),
     h('h3', {}, t.parents),
-    h('button', { class: 'btn', onclick: () => download(telemetry.export(), `speeldata-${new Date().toISOString().slice(0, 10)}.json`) }, t.telemetry),
-    h('p', { class: 'small' }, t.telemetryHelp),
+    h('button', { class: 'btn', onclick: () => { dialog.close(); parentsScreen(p); } }, t.overview.open),
+    h('p', { class: 'small' }, t.overview.openHelp),
     h('p', { class: 'small' }, t.healthHelp),
     h('button', { class: 'btn quiet', onclick: () => {
       dialog.close();
@@ -74,7 +77,7 @@ export function mapScreen(p: Profile, world?: number): void {
   const here = shown === furthest ? rooms.indexOf(current) : rooms.length - 1;
   const title = h('h2');
   const goal = h('p');
-  const describe = (i: number) => { title.textContent = rooms[i]!.title; goal.textContent = rooms[i]!.goal; };
+  const describe = (i: number) => { title.textContent = rooms[i]!.title; goal.textContent = touch.goal(rooms[i]!.goal); };
   describe(here);
   const path = rooms.map(({ at }, i) => {
     if (!i) return `M${at[0]} ${at[1]}`;
@@ -87,7 +90,7 @@ export function mapScreen(p: Profile, world?: number): void {
 
   show(h('main', { class: 'screen map' },
     h('header', { class: 'bar' },
-      h('button', { class: 'who', onclick: () => createScreen(p), title: t.edit }, heroSvg(p.character), h('strong', {}, p.name)),
+      h('button', { class: 'who', onclick: () => createScreen(p) }, heroSvg(p.character), h('span', {}, h('strong', {}, p.name), h('span', { class: 'who-edit' }, t.hero)), newParts(p).length > 0 && h('span', { class: 'new-mark' }, t.newMark)),
       h('span', { class: 'level' }, h('b', {}, t.level(level)), h('progress', { max: size, value: into, 'aria-label': t.level(level) })),
       h('button', { class: `stat streak${streak.playedToday ? ' lit' : ''}`, title: t.streak, onclick: () => streakInfo(p) }, `🔥 ${streak.current}`),
       h('span', { class: 'stat', title: t.stars }, `★ ${totalStars(p)}`),
@@ -103,7 +106,7 @@ export function mapScreen(p: Profile, world?: number): void {
       ...rooms.map((st, i) => {
         const open = i <= here, stars = p.stages[st.id]?.stars ?? 0;
         return h('button', {
-          class: `node ${st.game}${i === here ? ' here' : ''}${stars ? ' done' : ''}`, style: `left:${st.at[0]}%;top:${st.at[1]}%`,
+          class: `node ${st.game}${i === here ? ' here' : ''}${stars ? ' done' : ''}`, style: `--x:${st.at[0]}%;--y:${st.at[1]}%`,
           disabled: !open, autofocus: i === here, 'aria-label': `${st.title}, ${stars} ${t.stars}`,
           onclick: () => playScreen(p, st), onfocus: () => describe(i), onmouseenter: () => describe(i),
         }, i === here && heroSvg(p.character), h('span', { class: 'disc' }, open ? ICONS[st.game] : '🔒'),

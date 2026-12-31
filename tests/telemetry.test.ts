@@ -27,6 +27,15 @@ test('the download replaces player ids and can be summarised', () => {
   expect(summary).toContain('f>d 2x');
 });
 
+test('tapped rounds are summarised apart and stay out of the letters', () => {
+  const text = exportRecords([sample('a'), { ...sample('a'), touch: true }]);
+  const summary = report(JSON.parse(text));
+  expect(summary).toContain('| w1-hal | rustig | 1 |');
+  expect(summary).toContain('| w1-hal | rustig (tapped) | 1 |');
+  expect(summary).toContain('- f: 67% of 3,');
+  expect(summary).toContain('f>d 1x');
+});
+
 test('the report refuses other files', () => {
   expect(() => report({})).toThrow();
 });

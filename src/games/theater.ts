@@ -4,9 +4,9 @@ import { sound } from '../core/audio';
 import { TypedWord } from '../core/typing';
 import { animalMarkup } from '../ui/animals';
 import { actorMarkup, heroMarkup, MOL } from '../ui/character';
-import { markup, s, wordLabel } from '../ui/dom';
+import { markup, s, set, wordLabel } from '../ui/dom';
 import { Choices, near, type Option } from './choices';
-import { floatText, jolt, moveTo, shuffled } from './fx';
+import { floatText, jolt, moveTo, shuffled, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
 type Step = 'who' | 'does' | 'where';
@@ -19,7 +19,7 @@ function drawing(name: string, api: GameApi): string {
   if (name === 'held') return heroMarkup(api.profile.character);
   if (name === 'mol') return MOL;
   const color = SHAPES[name];
-  return color ? heroMarkup({ shape: name, color, eyes: 'blij', mouth: 'grijns', hat: 'geen' }) : animalMarkup(name as never);
+  return color ? heroMarkup({ shape: name, color, eyes: 'blij', mouth: 'grijns', hat: 'geen', extra: 'geen' }) : animalMarkup(name as never);
 }
 
 interface Plate extends Option { text: string }
@@ -32,14 +32,21 @@ export function theater(api: GameApi): Game {
   const plates = s('g');
   const line = s('text', { x: 500, y: 92, class: 'big', 'font-size': 38 });
   const task = s('text', { x: 500, y: 368, class: 'big', 'font-size': 24 }, t.playStart);
+  const caption = s('rect', { x: 180, y: 56, width: 640, height: 54, rx: 20, class: 'caption' });
   const dora = markup(actorMarkup('karamel', api.profile.character)), mole = markup(MOL), hero = markup(heroMarkup(api.profile.character));
   const curtain = (x: number, flip: number) => `<path transform="translate(${x} 0) scale(${flip} 1)" d="M0 0H150Q130 170 60 210Q90 270 60 340H0Z" fill="#ff4f79" stroke="#2a1430" stroke-width="5"/><path transform="translate(${x} 0) scale(${flip} 1)" d="M46 20Q48 130 30 200M98 20Q92 120 50 190" stroke="#c02456" stroke-width="7" fill="none"/>`;
   const curtains = markup(curtain(110, 1) + curtain(890, -1));
+  // The curtains blow in the wind, so their place is set by a wrapper.
+  const curtainBox = s('g', {}, curtains);
+  const heroSeat = s('g', { transform: 'translate(120 312) scale(.85)' }, hero), doraSeat = s('g', { transform: 'translate(942 306)' }, dora), moleSeat = s('g', { transform: 'translate(50 316) scale(.75)' }, mole);
+  /** On a small screen the two choices stand below each other. */
+  let small = false;
+  const plateAt = (i: number) => (small ? `translate(500 ${428 + i * 90})` : `translate(${i ? 738 : 262} 432)`);
   const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field volcano' },
     markup(`<path d="M-900 0H1900V340H-900Z" fill="#43235c"/><path d="M120 0H880V340H120Z" fill="#ffb86b"/><path d="M120 250Q300 190 500 240T880 230V340H120Z" fill="#ff8a5c"/><circle cx="700" cy="140" r="34" fill="#fff6dc"/><path d="M-900 290H1900V340H-900Z" fill="#a96340"/>`),
-    props, actor, front_, curtains, markup('<path d="M100-10H900V34Q867 66 833 34T767 34T700 34T633 34T567 34T500 34T433 34T367 34T300 34T233 34T167 34T100 34Z" fill="#ff4f79" stroke="#2a1430" stroke-width="5"/>'),
-    s('g', { transform: 'translate(120 312) scale(.85)' }, hero), s('g', { transform: 'translate(942 306)' }, dora), s('g', { transform: 'translate(50 316) scale(.75)' }, mole),
-    s('rect', { x: 180, y: 56, width: 640, height: 54, rx: 20, class: 'caption' }), line, task, plates);
+    props, actor, front_, curtainBox, markup('<path d="M100-10H900V34Q867 66 833 34T767 34T700 34T633 34T567 34T500 34T433 34T367 34T300 34T233 34T167 34T100 34Z" fill="#ff4f79" stroke="#2a1430" stroke-width="5"/>'),
+    heroSeat, doraSeat, moleSeat,
+    caption, line, task, plates);
 
   const choices = new Choices<Plate>(api);
   const used = new Set<string>();
@@ -63,9 +70,9 @@ export function theater(api: GameApi): Game {
     choices.set(pair(list, kind === 'who' ? ['m', 'jouw', 'jouw held'][act] : '').map((text, i): Plate => {
       // The space belongs to the part, so the thumb types it before the next choice.
       const word = new TypedWord(last ? text : `${text} `);
-      const label = wordLabel(word.text, 0, 15, text.length > 14 ? 36 : 44);
+      const label = wordLabel(word.text, 0, 15, text.length > 14 && !small ? 36 : 44);
       const el = s('g', { class: 'jar' }, s('rect', { x: -225, y: -42, width: 450, height: 84, rx: 28, class: 'plate' }), label.el);
-      plates.append(s('g', { transform: `translate(${i ? 738 : 262} 432)` }, el));
+      plates.append(s('g', { transform: plateAt(i) }, el));
       return { word, el, update: label.update, text };
     }));
   }
@@ -110,6 +117,18 @@ export function theater(api: GameApi): Game {
   offer();
   return {
     el,
+    fit(aspect) {
+      const see = zoom(el, aspect, 200, -8, 600, 572, 0.3);
+      small = !!aspect;
+      set(curtainBox, { transform: small ? 'translate(125 0) scale(.75 1)' : '' });
+      set(heroSeat, { transform: small ? 'translate(252 318) scale(.7)' : 'translate(120 312) scale(.85)' });
+      set(doraSeat, { transform: small ? 'translate(752 312) scale(.75)' : 'translate(942 306)' });
+      set(moleSeat, { transform: small ? 'translate(330 326) scale(.55)' : 'translate(50 316) scale(.75)' });
+      set(line, { 'font-size': small ? 33 : 38 });
+      set(task, { 'font-size': small ? 30 : 24, y: small ? 372 : 368 });
+      set(caption, small ? { x: see.middle - 290, width: 580 } : { x: 180, width: 640 });
+      if (!over) [...plates.children].forEach((x, i) => { set(x, { transform: plateAt(i) }); if (small) x.querySelector('.word')!.setAttribute('font-size', '44'); });
+    },
     get linger() { return over ? 4.5 : 1; },
     key(ch) {
       if (over || rest > 0) return;
