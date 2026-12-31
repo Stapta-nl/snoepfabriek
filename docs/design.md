@@ -82,6 +82,29 @@ Designed before children had played world 2, so it keeps to what worked and has 
 - **Sentences under fire** get more time per letter than words, the first one waits for the first letter, half a shield saves the heart, and a finished shield gives 1.5 seconds of rest.
 - **Finger load:** no words with M next to U or N next to U (one finger jumping two rows). `wow` ties only two of the five ribbons, because it is all ring fingers. The theatre pauses 3 seconds after an act.
 
+## The hero
+
+*Mijn held* on the map opens the editor. The base character comes first and can be changed at any time.
+
+- **Most parts are free.** Some open at a snoepniveau, some with a prize. Sweets are never spent, and a part that was once open or is worn never closes.
+- **Levels follow real play.** A game gives 30 to 80 sweets, a world 250 to 400, so level 2 comes on the first day and level 5 after world 3.
+
+| Opens at | Part |
+| --- | --- |
+| Free | cupcake, bril |
+| Level 2 (100 sweets) | sjaal |
+| Level 3 (300) | octopus |
+| Level 4 (600) | ballon |
+| Level 5 (1000) | eenhoorn |
+| Level 6 (1500) | vleugels |
+| Level 7 (2100) | draakje |
+| Level 8 (2800) | cape |
+| Prize *Vingers thuis* | medaille |
+| Prize *Proeverij* | robot |
+
+- **"Nieuw"** marks open parts the player has not seen in the editor yet, just earned or added in an update, and a small mark on *Mijn held* points there. Looking once clears it. Nothing is ever temporary.
+- **Locked parts say how to earn them** when chosen with the mouse or the arrow keys.
+
 ## Keeping it going
 
 - **Show, don't tell.** Moving characters in illustrated scenes play out the story, with at most 70 characters per speech bubble. Scenes and practice are skipped when a room is replayed.

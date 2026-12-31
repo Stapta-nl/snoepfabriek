@@ -8,9 +8,8 @@ export const t = {
   who: 'Wie gaat er op avontuur?', newPlayer: 'Nieuwe speler', load: 'Speler inladen', stars: 'sterren',
   cantSave: 'Let op: deze browser kan je avontuur niet bewaren. Sla je speler op als bestand via Instellingen.',
   create: 'Maak je held', edit: 'Verander je held', name: 'Naam', namePlaceholder: 'Hoe heet je held?', needName: 'Geef je held eerst een naam.',
-  parts: { shape: 'Snoepje of diertje', color: 'Kleur', eyes: 'Ogen', mouth: 'Mond', hat: 'Hoofd' },
+  parts: { shape: 'Snoepje of diertje', color: 'Kleur', eyes: 'Ogen', mouth: 'Mond', hat: 'Hoofd', extra: 'Erbij' },
   shuffle: 'Verras me', begin: 'Start het avontuur', save: 'Klaar', back: 'Terug', cancel: 'Annuleren',
-  locked: (title: string) => `Verdien eerst de prijs “${title}”`,
   world: 'Wereld', soon: 'De andere werelden worden nog gebouwd', theEnd: 'Dit deel is uit! De Suikerspinwolken worden nog gebouwd. Waar is F, denk jij?', openWorld: 'Nieuwe wereld open!', recipe: 'Receptstukken',
   book: 'Speurdersboek', trophies: 'Prijzenkast', hero: 'Mijn held', settings: 'Instellingen', play: 'Spelen',
   clues: 'Aanwijzingen', suspects: 'Wie is wie?', noClue: 'Nog niet gevonden',
@@ -64,6 +63,12 @@ export const t = {
   whoTask: 'Welk dier past hier NIET bij? Typ de naam, dan gaat het weg.', whoLast: 'Er is er nog maar één!', whoLastTask: 'Typ de naam van de dief.', whoCaught: 'Oeps! Ik was het!',
   doorStart: 'Weet je het niet? Raad maar! De kleuren helpen je.', doorLetters: 'Deze letters kunnen erin zitten:', doorLetter: 'Een gouden letter! Die is cadeau.',
   doorMarks: { right: 'goede letter, goede plek', moved: 'goede letter, andere plek', wrong: 'zit er niet (vaker) in' },
+  // Changing the hero
+  newMark: 'Nieuw', newForYou: (names: string) => `Nieuw voor jou: ${names}.`, heroHelp: 'Kies wie je wilt zijn. Wisselen mag altijd!',
+  lockLevel: (n: number) => `Niveau ${n}`, lockPrize: 'Prijs', lockShort: (name: string) => `${name}, nog op slot`,
+  lockedLevel: (name: string, n: number) => `🔒 ${name}: krijg je bij snoepniveau ${n}. Elke goede letter is een snoepje!`,
+  lockedPrize: (name: string, title: string, how: string) => `🔒 ${name}: hoort bij de prijs “${title}”. ${how}`,
+  newPart: (name: string) => `Voor je held: ${name}`, partLevel: (n: number) => `Verdiend met snoepniveau ${n}`,
   fingers: { lp: 'linkerpink', lr: 'linkerringvinger', lm: 'linkermiddelvinger', li: 'linkerwijsvinger', ri: 'rechterwijsvinger', rm: 'rechtermiddelvinger', rr: 'rechterringvinger', rp: 'rechterpink', th: 'duim' } satisfies Record<Finger, string>,
   speakers: { spekkie: 'Spekkie', karamel: 'Dora Karamel', drop: 'Drop', kolos: 'Kauwgomkolos', vlek: 'Grijze Vlek', schim: '???', gorgel: 'De Grote Gorgel', reiger: 'Reiger', kikker: 'Kikker', mol: 'Mol', draak: 'De Fonduedraak' } satisfies Record<Exclude<Actor, 'hero'>, string>,
   bios: [

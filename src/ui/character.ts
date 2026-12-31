@@ -6,7 +6,7 @@ import { markup, s } from './dom';
 const INK = '#2a1430';
 
 /** Snouts and beaks need the mouth a little lower. */
-const LOW_MOUTH = ['kat', 'hond', 'konijn', 'vos', 'panda', 'pinguin', 'uil'];
+const LOW_MOUTH = ['kat', 'hond', 'konijn', 'vos', 'panda', 'pinguin', 'uil', 'eenhoorn', 'draakje'];
 
 const CANDIES: Record<string, string> = {
   winegum: '<path class="b" d="M-40 44Q-46-44 0-46Q46-44 40 44Q0 56-40 44Z"/>',
@@ -32,6 +32,11 @@ const SHAPES: Record<string, string> = {
   kikker: '<circle class="b" cx="-22" cy="-40" r="19"/><circle class="b" cx="22" cy="-40" r="19"/><circle cx="-22" cy="-40" r="14" fill="#fff" fill-opacity=".85"/><circle cx="22" cy="-40" r="14" fill="#fff" fill-opacity=".85"/><path class="b" d="M-48 6Q-46-38 0-38Q46-38 48 6Q50 50 0 50Q-50 50-48 6Z"/>' + patch('M0 47Q-32 47-30 30Q0 20 30 30Q32 47 0 47Z', '#fff', 0.5) + '<circle cx="-34" cy="10" r="7" fill="#ff7c9c" fill-opacity=".7"/><circle cx="34" cy="10" r="7" fill="#ff7c9c" fill-opacity=".7"/>',
   pinguin: '<path class="b" d="M-34-2Q-62 12-54 34Q-42 30-34 18ZM34-2Q62 12 54 34Q42 30 34 18Z"/>' + BODY + patch('M0 46Q-34 46-31 10Q-33-24-14-24Q-4-24 0-14Q4-24 14-24Q33-24 31 10Q34 46 0 46Z') + '<path d="M-9 1H9L0 12Z" fill="#ff8a3d" stroke="#2a1430" stroke-width="3" stroke-linejoin="round"/>',
   uil: '<path class="b" d="M-38-20L-42-60L-14-44ZM38-20L42-60L14-44Z"/>' + BODY + '<circle cx="-16" cy="-4" r="18" fill="#fff"/><circle cx="16" cy="-4" r="18" fill="#fff"/>' + '<path d="M-7 5H7L0 16Z" fill="#ff8a3d" stroke="#2a1430" stroke-width="3" stroke-linejoin="round"/><path d="M-18 32Q-12 40-6 32Q0 40 6 32Q12 40 18 32" fill="none" stroke="#2a1430" stroke-opacity=".5" stroke-width="4"/>',
+  cupcake: '<path d="M-36 6H36L27 50Q0 56-27 50Z" fill="#fff6dc"/><path d="M-19 26L-16 51M19 26L16 51M0 36V53" stroke="#e8b98a" stroke-width="5"/><path class="b" d="M-46 6Q-52-14-36-18Q-38-36-20-36Q-14-50 2-48Q20-48 21-35Q40-36 37-18Q52-14 46 6Q40 18 29 10Q18 20 0 13Q-18 20-29 10Q-40 18-46 6Z"/><g stroke-width="5" stroke-linecap="round"><path d="M-30-26L-25-30M33 0L38-4" stroke="#fff6dc"/><path d="M26-27L31-23M-39-6L-34-2" stroke="#35d6b5"/><path d="M0-40L6-38" stroke="#ffd23f"/></g>',
+  octopus: '<path class="b" d="M-41-4Q-42-46 0-46Q42-46 41-4Q41 14 52 20Q64 32 54 46Q42 56 33 45Q28 58 14 56Q2 54 0 45Q-2 54-14 56Q-28 58-33 45Q-42 56-54 46Q-64 32-52 20Q-41 14-41-4Z"/><g fill="#fff" fill-opacity=".55"><circle cx="-48" cy="36" r="5"/><circle cx="-38" cy="43" r="3.5"/><circle cx="48" cy="36" r="5"/><circle cx="38" cy="43" r="3.5"/><circle cx="-16" cy="47" r="4"/><circle cx="16" cy="47" r="4"/></g><path d="M-34 45Q-40 36-34 28M34 45Q40 36 34 28M0 45V37" fill="none" stroke="#2a1430" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/><circle cx="27" cy="-27" r="5" fill="#fff" fill-opacity=".35"/><circle cx="16" cy="-35" r="3.5" fill="#fff" fill-opacity=".35"/>',
+  eenhoorn: '<path d="M22-42Q50-40 48-14Q60-4 52 12Q60 26 46 38Q30 20 34-6Z" fill="#a77bff"/><path d="M30-36Q46-30 43-10Q52 2 46 14" fill="none" stroke="#35d6b5" stroke-width="6" stroke-linecap="round"/><path class="b" d="M-38-14L-38-60L-14-42ZM38-14L38-60L14-42Z"/>' + patch('M-33-34L-34-51L-22-42ZM33-34L34-51L22-42Z', '#ffc2d1') + BODY + '<path d="M-9-40L0-86L9-40Z" fill="#ffd23f" stroke="#2a1430" stroke-width="3" stroke-linejoin="round"/><path d="M-6-54L7-59M-4-66L4-69" stroke="#c98a10" stroke-width="3"/>' + patch('M0 46Q-32 46-29 22Q-24 6 0 6Q24 6 29 22Q32 46 0 46Z', '#fff', 0.6) + '<path d="M-24-44Q-6-54 10-44Q6-28-10-28Q-14-22-24-22Q-32-32-24-44Z" fill="#ff8fb3"/><circle cx="-9" cy="12" r="2.8" fill="#2a1430"/><circle cx="9" cy="12" r="2.8" fill="#2a1430"/>',
+  draakje: '<path class="b" d="M28 46Q50 52 50 38L43 40L51 24L62 36L56 38Q60 58 32 55Z"/><path class="b" d="M-32 6L-61-24Q-58-6-62 8Q-54 4-50 16Q-44 12-36 22ZM32 6L61-24Q58-6 62 8Q54 4 50 16Q44 12 36 22Z"/><path d="M-32 6L-61-24Q-58-6-62 8Q-54 4-50 16Q-44 12-36 22ZM32 6L61-24Q58-6 62 8Q54 4 50 16Q44 12 36 22Z" fill="#fff" fill-opacity=".45"/><path d="M-33-32Q-36-44-31-56Q-22-50-18-40ZM33-32Q36-44 31-56Q22-50 18-40Z" fill="#fff6dc"/>' + BODY + '<path d="M-15-40L-11-55L-5-46L0-64L5-46L11-55L15-40Q0-32-15-40Z" fill="#ffd23f"/>' + patch('M0 48Q-26 48-24 34Q-14 28 0 28Q14 28 24 34Q26 48 0 48Z', '#fff6dc', 0.8) + '<path d="M-15 36H15M-12 43H12" stroke="#2a1430" stroke-opacity=".25" stroke-width="3"/><circle cx="-6" cy="8" r="2.8" fill="#2a1430"/><circle cx="6" cy="8" r="2.8" fill="#2a1430"/><circle cx="-29" cy="10" r="6" fill="#fff" fill-opacity=".4"/><circle cx="29" cy="10" r="6" fill="#fff" fill-opacity=".4"/>',
+  robot: '<path d="M28-40V-62" stroke="#fff6dc" stroke-width="5"/><circle cx="28" cy="-66" r="8" fill="#ffd23f"/><rect class="b" x="-56" y="-12" width="20" height="26" rx="8"/><rect class="b" x="36" y="-12" width="20" height="26" rx="8"/><path d="M-50-5V7M50-5V7" stroke="#2a1430" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/><rect class="b" x="-42" y="-44" width="84" height="94" rx="17"/><rect x="-33" y="-27" width="66" height="60" rx="15" fill="#fff6dc" fill-opacity=".85"/><circle cx="-14" cy="41" r="4" fill="#ffd23f"/><circle cy="41" r="4" fill="#fff6dc"/><circle cx="14" cy="41" r="4" fill="#35d6b5"/>',
 };
 
 const dot = (x: number) => `<ellipse cx="${x}" cy="-9" rx="6.5" ry="10" fill="${INK}"/><circle cx="${x + 2}" cy="-13" r="2.6" fill="#fff"/>`;
@@ -67,12 +72,34 @@ const HATS: Record<string, string> = {
   kroon: `<path d="M-28-38L-32-68L-14-54L0-76L14-54L32-68L28-38Z" fill="#ffd23f" ${st}/><circle cy="-49" r="5" fill="#ff4f79"/>`,
 };
 
+/** Where a scarf goes and how far it reaches to each side. Most bodies are the same width there. */
+const NECK: Record<string, [y: number, reach: number]> = { ster: [35, 27], lolly: [39, 26], boon: [40, 34], cupcake: [42, 30], octopus: [36, 41], spekje: [41, 43], kikker: [40, 42], winegum: [40, 41] };
+/** Accessories: what is drawn behind the body and what in front of it. */
+const EXTRAS: Record<string, (c: Character) => { back?: string; front?: string }> = {
+  geen: () => ({}),
+  bril: (c) => {
+    const [x, y] = c.shape === 'kikker' ? [22, -39] : [16, -3];
+    return { front: `<g fill="#fff" fill-opacity=".25" stroke="#2273c9" stroke-width="4.5"><circle cx="${-x}" cy="${y}" r="14.5"/><circle cx="${x}" cy="${y}" r="14.5"/></g><path d="M${14.5 - x} ${y}Q0 ${y - 5} ${x - 14.5} ${y}M${-x - 14} ${y - 2}L${-x - 21} ${y - 6}M${x + 14} ${y - 2}L${x + 21} ${y - 6}" fill="none" stroke="#2273c9" stroke-width="4.5" stroke-linecap="round"/>` };
+  },
+  sjaal: (c) => {
+    const [y, w] = NECK[c.shape] ?? [40, 41];
+    return { front: `<g transform="translate(0 ${y})"><path d="M${w * 0.35} 0L${w * 0.35 + 18} 0L${w * 0.35 + 21} 24H${w * 0.35 + 3}Z" fill="#35d6b5" ${st}/><path d="M${w * 0.35 + 2} 15H${w * 0.35 + 19}" stroke="#fff6dc" stroke-width="5"/><path d="M${-w}-7Q0 5 ${w}-7L${w - 1} 6Q0 17 ${1 - w} 6Z" fill="#35d6b5" ${st}/><path d="M${-w * 0.55}-2L${-w * 0.55} 9M${-w * 0.15} 1V11M${w * 0.25} 1V11M${w * 0.65}-3V8" stroke="#fff6dc" stroke-width="5"/></g>` };
+  },
+  ballon: () => ({ back: `<path d="M-40 24Q-56 4-46-34" fill="none" stroke="#fff6dc" stroke-width="3"/><path d="M-46-38L-51-31H-41Z" fill="#ff4f79" ${st}/><ellipse cx="-46" cy="-57" rx="14" ry="18" fill="#ff4f79" ${st}/><path d="M-53-60Q-53-68-47-70" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` }),
+  vleugels: () => ({ back: [1, -1].map((side) => `<g transform="scale(${side} 1)"><path d="M28 6Q34-42 58-42Q66-20 50-2Q64 4 58 22Q46 34 28 18Z" fill="#bfeaff" ${st}/><path d="M36-4Q42-24 54-32M36 8Q46 8 53 16" fill="none" stroke="#4aa8ff" stroke-width="3" stroke-linecap="round"/></g>`).join('') }),
+  cape: () => ({ back: `<path d="M-30-22Q-46 6-58 50Q-44 60-30 53Q-14 62 0 54Q14 62 30 53Q44 60 58 50Q46 6 30-22Z" fill="#e0342f" ${st}/>`, front: `<path d="M-37 30Q0 50 37 30" fill="none" stroke="#e0342f" stroke-width="6"/><circle cy="41" r="7" fill="#ffd23f" ${st}/>` }),
+  medaille: () => ({ front: `<path d="M-30 27L0 43L30 27" fill="none" stroke="#4aa8ff" stroke-width="7" stroke-linejoin="round"/><circle cy="46" r="11" fill="#ffd23f" ${st}/><path d="M0 39L2 44H7L3 47L5 52L0 49L-5 52L-3 47L-7 44H-2Z" fill="#ff8a3d"/>` }),
+};
+
+/** What hangs behind the hero. Drawn apart when something, such as arms, goes in between. */
+export const behindMarkup = (c: Character) => EXTRAS[c.extra]!(c).back ?? '';
+
 /** Hero markup, centred on 0,0 and roughly 100 units high. */
-export function heroMarkup(c: Character): string {
+export function heroMarkup(c: Character, behind = behindMarkup(c)): string {
   const frog = c.shape === 'kikker';
   const shine = '<path d="M-24-18Q-24-32-12-34" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="6" stroke-linecap="round"/>';
-  return `<g fill="${COLORS[c.color]}" class="hero-body"><ellipse cx="-18" cy="52" rx="13" ry="8" fill="${INK}"/><ellipse cx="18" cy="52" rx="13" ry="8" fill="${INK}"/>${SHAPES[c.shape]}</g>` +
-    (frog ? '' : shine) + `<g transform="translate(0 6)"><g transform="${frog ? 'translate(0 -36) scale(1.45 1)' : ''}"><g class="eyes">${EYES[c.eyes]}</g></g><g transform="translate(0 ${LOW_MOUTH.includes(c.shape) ? 5 : 0})">${MOUTHS[c.mouth]}</g></g><g transform="translate(0 ${frog ? -13 : 2})">${HATS[c.hat]}</g>`;
+  return `${behind}<g fill="${COLORS[c.color]}" class="hero-body"><ellipse cx="-18" cy="52" rx="13" ry="8" fill="${INK}"/><ellipse cx="18" cy="52" rx="13" ry="8" fill="${INK}"/>${SHAPES[c.shape]}</g>` +
+    (frog ? '' : shine) + `<g transform="translate(0 6)"><g transform="${frog ? 'translate(0 -36) scale(1.45 1)' : ''}"><g class="eyes">${EYES[c.eyes]}</g></g><g transform="translate(0 ${LOW_MOUTH.includes(c.shape) ? 5 : 0})">${MOUTHS[c.mouth]}</g></g>${EXTRAS[c.extra]!(c).front ?? ''}<g transform="translate(0 ${frog ? -13 : 2})">${HATS[c.hat]}</g>`;
 }
 
 export function heroSvg(c: Character, cls = 'hero'): SVGSVGElement {
@@ -120,7 +147,7 @@ export const PORTRAITS: Record<Exclude<Actor, 'hero'>, string> = {
   vlek: GREY_BLOB,
   gorgel: GORGEL,
   reiger: animalMarkup('reiger'),
-  kikker: heroMarkup({ shape: 'kikker', color: 'appel', eyes: 'rond', mouth: 'lach', hat: 'geen' }),
+  kikker: heroMarkup({ shape: 'kikker', color: 'appel', eyes: 'rond', mouth: 'lach', hat: 'geen', extra: 'geen' }),
   mol: MOL,
   draak: DRAAK,
   schim: `<path d="M-30 10Q-34-44 0-46Q34-44 30 10Z" fill="#1b1230"/><path d="M-42-34Q0-54 42-34Q0-24-42-34ZM-22-38Q-18-66 0-66Q18-66 22-38Z" fill="#1b1230"/><circle cx="-10" cy="-18" r="4" fill="#fff"/><circle cx="10" cy="-18" r="4" fill="#fff"/><path d="M-56 6H42L64 24V36H-60Z" fill="#8f8a94" ${st}/><circle class="wheel" cx="-32" cy="38" r="12"/><circle class="wheel" cx="38" cy="38" r="12"/>`,
@@ -128,10 +155,10 @@ export const PORTRAITS: Record<Exclude<Actor, 'hero'>, string> = {
 
 export const actorMarkup = (who: Actor, hero: Character) => (who === 'hero' ? heroMarkup(hero) : PORTRAITS[who]);
 
-/** The hero with arms, for showing movements. Shoulders are the turning points. */
-export function moverMarkup(body: string, color: string): string {
+/** The hero with arms, for showing movements. Shoulders are the turning points. Wide bodies need the arms in front. */
+export function moverMarkup(body: string, color: string, front = false): string {
   const arm = (side: 1 | -1) => `<g transform="translate(${side * 34} 2) scale(${side} 1)"><g class="arm"><path d="M0 0L34 26" stroke="${INK}" stroke-width="20" stroke-linecap="round"/><path d="M0 0L34 26" stroke="${color}" stroke-width="12" stroke-linecap="round"/></g></g>`;
-  return arm(-1) + arm(1) + body;
+  return front ? body + arm(-1) + arm(1) : arm(-1) + arm(1) + body;
 }
 
 export function portrait(who: 'karamel' | 'drop' | 'spekkie'): SVGSVGElement {

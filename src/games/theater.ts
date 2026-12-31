@@ -19,7 +19,7 @@ function drawing(name: string, api: GameApi): string {
   if (name === 'held') return heroMarkup(api.profile.character);
   if (name === 'mol') return MOL;
   const color = SHAPES[name];
-  return color ? heroMarkup({ shape: name, color, eyes: 'blij', mouth: 'grijns', hat: 'geen' }) : animalMarkup(name as never);
+  return color ? heroMarkup({ shape: name, color, eyes: 'blij', mouth: 'grijns', hat: 'geen', extra: 'geen' }) : animalMarkup(name as never);
 }
 
 interface Plate extends Option { text: string }

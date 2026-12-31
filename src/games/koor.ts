@@ -21,7 +21,7 @@ export function koor(api: GameApi): Game {
   const frogs = FROG_X.map((x, i) => {
     const color = palette[(i * 2 + 1) % palette.length]!;
     const name = Object.keys(COLORS).find((k) => COLORS[k] === color)!;
-    const body = markup(heroMarkup({ shape: 'kikker', color: name, eyes: i % 2 ? 'blij' : 'rond', mouth: 'oeps', hat: 'geen' }), { class: 'frog grey' });
+    const body = markup(heroMarkup({ shape: 'kikker', color: name, eyes: i % 2 ? 'blij' : 'rond', mouth: 'oeps', hat: 'geen', extra: 'geen' }), { class: 'frog grey' });
     return { body, el: s('g', { transform: `translate(${x} ${i % 2 ? 300 : 272})` }, s('ellipse', { cy: 58, rx: 70, ry: 17, class: 'leaf' }), body) };
   });
   const hero = markup(heroMarkup(api.profile.character));

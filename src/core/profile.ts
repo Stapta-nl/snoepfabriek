@@ -1,4 +1,5 @@
 import { CHARACTER_OPTIONS, DEFAULT_CHARACTER, type Character } from '../content/character';
+import { openParts, parseSeen, partId } from './parts';
 import { ATTEMPTS_KEPT, masters, type Attempts, type KeyStats } from './typing';
 
 export type FixedTempo = 'rustig' | 'stoer' | 'turbo';
@@ -45,6 +46,8 @@ export interface Profile {
   bestSpeed: number;
   days: string[];
   achievements: string[];
+  /** Parts of the hero that were open when the editor was last visited, e.g. "hat-pet". */
+  seen: string[];
 }
 
 export const NAME_MAX = 14;
@@ -55,6 +58,7 @@ export function newProfile(name: string, character: Character): Profile {
     name: name.trim().slice(0, NAME_MAX), character, tempo: 'auto', paces: {}, showKeyboard: true, timed: true, brews: [], tasted: [], breaksOn: true, breaks: 0,
     updatedAt: new Date().toISOString(), stages: {}, clues: [], feats: [], keys: {},
     attempts: {}, mastered: [], sweets: 0, lost: [], breaksToday: ['', 0], bestCombo: 0, bestSpeed: 0, days: [], achievements: [],
+    seen: openParts().map(partId),
   };
 }
 
@@ -100,16 +104,18 @@ export function parseProfile(raw: unknown): Profile | null {
   const old = !isObj(raw.paces) && tempo !== 'auto';
   if (old) for (const game of ['splash', 'hap', 'kart', 'boss']) paces[game] = TEMPO[tempo];
   const date = typeof raw.updatedAt === 'string' && !Number.isNaN(Date.parse(raw.updatedAt));
+  const sweets = typeof raw.sweets === 'number' ? count(raw.sweets) : hits, achievements = strings(raw.achievements);
   return {
     id: raw.id, name: raw.name.trim().slice(0, NAME_MAX), character,
     tempo: old ? 'auto' : tempo, paces,
     showKeyboard: raw.showKeyboard !== false, timed: raw.timed !== false, brews, tasted: strings(raw.tasted), breaksOn: raw.breaksOn !== false, breaks: count(raw.breaks),
     updatedAt: date ? (raw.updatedAt as string) : new Date(0).toISOString(),
     stages, clues: strings(raw.clues), feats: strings(raw.feats), keys,
-    attempts, mastered, sweets: typeof raw.sweets === 'number' ? count(raw.sweets) : hits, lost: strings(raw.lost),
+    attempts, mastered, sweets, lost: strings(raw.lost),
     breaksToday: Array.isArray(raw.breaksToday) && typeof raw.breaksToday[0] === 'string' ? [raw.breaksToday[0], count(raw.breaksToday[1])] : ['', 0],
     bestCombo: count(raw.bestCombo), bestSpeed: count(raw.bestSpeed),
-    days: strings(raw.days), achievements: strings(raw.achievements),
+    days: strings(raw.days), achievements,
+    seen: parseSeen(raw.seen, { character, sweets, achievements }),
   };
 }
 
