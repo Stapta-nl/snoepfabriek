@@ -464,6 +464,9 @@ html:has(.download) { scroll-padding-bottom: 90px; }
 }
 @media (max-height: 690px) { .attract-logo { display: none; } }
 
+/* Credits on the home screen */
+.credits { text-align: center; display: grid; gap: 4px; } .credits a { color: inherit; } .credits a:hover { color: var(--lemon); }
+
 /* Touch screens and phones. `.touch` is on the page while somebody taps (ui/touch.ts); the sizes below do not depend on it. */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 button, label, .scene { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -488,6 +491,8 @@ button, label, .scene { touch-action: manipulation; -webkit-tap-highlight-color:
 @media (max-width: 640px), (max-height: 500px) and (max-width: 1000px) {
   :root { --side: max(8px, env(safe-area-inset-left), env(safe-area-inset-right)); --foot: max(8px, env(safe-area-inset-bottom)); }
   .screen { padding: max(10px, env(safe-area-inset-top)) var(--side) var(--foot); }
+  /* The lit space bar would stick out. */
+  .key.space.active, .touch .key.space.active { transform: none; }
   h1 { font-size: 25px; } .btn.large { font-size: 20px; padding: 11px 20px; } .bar { gap: 8px 12px; }
   .hand, .mark-key.unknown { display: none; }
   .play { gap: 5px; padding-top: max(6px, env(safe-area-inset-top)); } .play .bar { flex: none; gap: 0 10px; position: relative; } .play .bar h1 { font-size: 20px; } .play .bar .btn { padding: 6px 4px; font-size: 16px; }
@@ -568,6 +573,7 @@ button, label, .scene { touch-action: manipulation; -webkit-tap-highlight-color:
   .scene { width: min(100%, calc((100dvh - 20px) * 1000 / 560)); border-radius: 20px; } .story { padding: 10px; } .speech { width: 48%; padding: 9px 16px 11px; border-radius: 18px; } .speech p { font-size: 17px; line-height: 1.2; } .speech strong { font-size: 14px; }
   .break { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px 18px; align-content: center; } .break h1, .break-text, .break-note, .break .row { grid-column: 2; } .break .row { justify-content: center; } .break-stage { grid-column: 1; grid-row: 1 / 5; width: 100%; } .break-text { font-size: 21px; } .break-note { font-size: 17px; }
   .create form { grid-template-columns: 230px minmax(0, 1fr); gap: 18px; } .create-left { position: static; }
+  .home { gap: 8px; } .logo h1 { font-size: 40px; text-shadow: 0 2px 0 #ffd5df, 0 5px 0 #8d1f45; } .logo p { font-size: 18px; margin-top: 8px; } .home h2 { font-size: 20px; } .home .player { padding: 8px 14px; } .home .player .hero { height: 84px; }
   .land { min-height: 300px; } .node .hero { height: 64px; margin: -60px 0 -4px; } .disc { width: 58px; height: 58px; font-size: 28px; } .node.boss .disc { width: 72px; height: 72px; font-size: 36px; } .node-stars { margin-top: 4px; font-size: 16px; }
   .attract-spot .demo-end { overflow-y: auto; justify-content: safe center; }
 }

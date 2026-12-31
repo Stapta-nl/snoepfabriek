@@ -258,6 +258,8 @@ for (const size of SIZES) {
 
 for (const size of SIZES.slice(0, 4)) {
   test(`story, practice, riddle, result and break fit ${size.width} x ${size.height}`, async ({ page }) => {
+    // Losing takes a few rounds by the clock, and a busy computer draws too few frames to keep up.
+    test.slow();
     await page.setViewportSize(size);
     await openRoom(page, 4);
     await check(page, 'story');
@@ -274,7 +276,7 @@ for (const size of SIZES.slice(0, 4)) {
     await check(page, 'practice');
     await skip(page);
     for (let round = 1; round <= 4; round++) {
-      await expect(page.getByRole('heading', { name: 'Bijna!' })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole('heading', { name: 'Bijna!' })).toBeVisible({ timeout: 80_000 });
       await check(page, 'lost');
       await page.getByRole('button', { name: round < 4 ? 'Nog een keer' : 'Geheime gang' }).tap();
     }

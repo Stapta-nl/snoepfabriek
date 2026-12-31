@@ -10,6 +10,9 @@ import { attractScreen } from './attract';
 import { createScreen } from './create';
 import { mapScreen } from './map';
 
+/** Only a link: nothing is loaded from there. */
+const SOURCE = 'https://github.com/Stapta-nl/snoepfabriek';
+
 export const totalStars = (p: Profile) => STAGES.reduce((n, s) => n + (p.stages[s.id]?.stars ?? 0), 0);
 const day = (iso: string) => new Date(iso).toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -41,5 +44,6 @@ export function homeScreen(): void {
     h('div', { class: 'row' }, h('button', { class: 'btn', onclick: attractScreen }, t.demo.watch),
       h('button', { class: 'btn quiet', onclick: () => file.click() }, t.load)), file,
     !canSave && h('p', { class: 'warning' }, t.cantSave),
-    h('p', { class: 'small' }, `${t.version} ${__APP_VERSION__}`)));
+    h('footer', { class: 'credits' }, h('p', {}, `💛 ${t.credits}`),
+      h('p', { class: 'small' }, `${t.version} ${__APP_VERSION__} · `, h('a', { href: SOURCE, target: '_blank', rel: 'noopener noreferrer' }, t.source)))));
 }

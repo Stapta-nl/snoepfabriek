@@ -251,3 +251,15 @@ test('play data can be downloaded without names, and goes with the player', asyn
   await page.getByRole('button', { name: 'Speler verwijderen' }).click();
   expect(await page.evaluate(() => localStorage['snoepfabriek-speeldata'])).toBe('[]');
 });
+
+test('the home screen has credits and a link to the source, which opens apart', async ({ page }) => {
+  const outside: string[] = [];
+  page.on('request', (r) => { if (r.url().startsWith('http')) outside.push(r.url()); });
+  await page.goto(URL);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.credits')).toContainText('Gemaakt door papa');
+  const link = page.getByRole('link', { name: 'GitHub' });
+  await expect(link).toHaveAttribute('href', 'https://github.com/Stapta-nl/snoepfabriek');
+  await expect(link).toHaveAttribute('target', '_blank');
+  expect(outside).toEqual([]);
+});
