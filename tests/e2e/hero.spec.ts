@@ -79,8 +79,7 @@ test('a new level announces a new character, and the result leads to it', async 
     if (key) await page.keyboard.press(key);
     await page.waitForTimeout(25);
   }
-  await expect(page.locator('.finds')).toContainText('octopus');
-  await expect(page.locator('.finds')).toContainText('snoepniveau 3');
+  await expect(page.locator('.trophy', { hasText: 'octopus' })).toContainText('snoepniveau 3');
   await page.getByRole('button', { name: 'Mijn held' }).click();
   await page.locator('[data-id="shape-octopus"]').click();
   await page.getByRole('button', { name: 'Klaar' }).click();

@@ -1,3 +1,4 @@
+import { PART_LEVELS } from '../content/character';
 import { t } from '../content/nl';
 import type { Beat } from '../content/story';
 import type { GameKind, Stage } from '../content/stage';
@@ -243,7 +244,7 @@ function result(p: Profile, stage: Stage, r: Summary): void {
       ...r.fresh.map((a) => h('div', { class: 'trophy got' }, h('span', { class: 'clue-icon' }, a.icon),
         h('div', {}, h('small', {}, t.newTrophy), h('strong', {}, a.title), h('p', {}, partOf(a) ? t.newPart(partName(partOf(a)!)) : a.text)))),
       ...r.parts.map(({ kind, option }) => h('div', { class: 'trophy got' }, heroSvg({ ...p.character, [kind]: option }),
-        h('div', {}, h('small', {}, t.newHat), h('strong', {}, partName({ kind, option })), h('p', {}, t.partLevel(level.level)))))),
+        h('div', {}, h('small', {}, t.newHat), h('strong', {}, partName({ kind, option })), h('p', {}, t.partLevel(PART_LEVELS[kind]?.[option] ?? level.level)))))),
     fun,
     h('div', { class: 'row' },
       go(arcade ? t.arcade : t.toMap, () => (arcade ? arcadeScreen(p) : mapScreen(p))),
