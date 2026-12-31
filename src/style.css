@@ -71,7 +71,7 @@ legend { font-size: 20px; margin-bottom: 7px; padding: 0; }
 .lit { fill: var(--lemon); } .dark { fill: #0b1e28; opacity: .5; }
 .route path { fill: none; stroke: #0b1e28; stroke-width: 24px; vector-effect: non-scaling-stroke; stroke-linecap: round; }
 .route .dash { stroke: var(--cream); stroke-width: 5px; stroke-dasharray: 2 16; }
-.node { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; border-radius: 30px; }
+.node { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); display: grid; justify-items: center; border-radius: 30px; }
 .node .hero { height: 88px; margin: -84px 0 -4px; animation: bob 1.6s ease-in-out infinite; pointer-events: none; }
 .disc { width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; font-size: 36px; background: var(--pink); border: 6px solid var(--cream); box-shadow: 0 6px 0 var(--deep); }
 .node.boss .disc { width: 104px; height: 104px; font-size: 50px; }
@@ -463,3 +463,111 @@ html:has(.download) { scroll-padding-bottom: 90px; }
   .attract-side { flex-direction: row; flex-wrap: wrap; } .attract-side h2 { flex-basis: 100%; } .attract-logo { display: none; } .attract-side .player { width: auto; }
 }
 @media (max-height: 690px) { .attract-logo { display: none; } }
+
+/* Touch screens and phones. `.touch` is on the page while somebody taps (ui/touch.ts); the sizes below do not depend on it. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, label, .scene { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@supports (height: 100dvh) { body, .screen { min-height: 100dvh; } .play, .attract { height: 100dvh; } .attract-spot > .screen { height: 100%; } }
+.key { cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* No dead spots between the keys. */
+.key::before { content: ''; position: absolute; inset: -3px; }
+.erase { --finger: var(--cream); font-size: 22px; }
+.keyrow:nth-child(4) .key + .key, .keyboard.riddle, .scene-tap { display: none; }
+.touch-tip { font-size: 17px; color: var(--mint); max-width: 34em; text-align: center; }
+.touch .hand, .touch .keyboard .mark-key.unknown { display: none; }
+.touch .keyboard, .touch .keyboard.hidden { display: flex; visibility: visible; }
+/* Keyboard switched off: the keys stay, the help goes. It comes back for a moment after a mistake. */
+.touch .hidden .key.active { transform: none; box-shadow: none; animation: none; }
+.touch .key { width: min(7.6vw, 64px); height: 52px; font-size: 22px; } .touch .key.space { width: min(46vw, 380px); height: 46px; } .touch .key.erase { width: min(11vw, 92px); }
+.touch .keyrow { justify-content: center; } .touch .keyrow:nth-child(n) { margin-left: 0; }
+.touch .keys .keyrow .key.tapped { animation: pressed .2s; }
+.touch .play:has(.ready.show) .key.space { box-shadow: 0 0 0 4px #fff; background: var(--lemon); }
+.touch :is(.play, .practise) { overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
+@keyframes pressed { 0%, 40% { transform: translateY(3px) scale(.88); filter: brightness(1.5); box-shadow: 0 0 0 5px var(--lemon); } }
+
+@media (max-width: 640px), (max-height: 500px) and (max-width: 1000px) {
+  :root { --side: max(8px, env(safe-area-inset-left), env(safe-area-inset-right)); --foot: max(8px, env(safe-area-inset-bottom)); }
+  .screen { padding: max(10px, env(safe-area-inset-top)) var(--side) var(--foot); }
+  h1 { font-size: 25px; } .btn.large { font-size: 20px; padding: 11px 20px; } .bar { gap: 8px 12px; }
+  .hand, .mark-key.unknown { display: none; }
+  .play { gap: 5px; padding-top: max(6px, env(safe-area-inset-top)); } .play .bar { flex: none; gap: 0 10px; position: relative; } .play .bar h1 { font-size: 20px; } .play .bar .btn { padding: 6px 4px; font-size: 16px; }
+  .play .goal-line { order: 3; flex: 1 0 100%; font-size: 15px; line-height: 1.25; } .play .combo { font-size: 17px; margin-left: auto; } .play .bar .combo + .btn { margin-left: 0; }
+  .field { border-radius: 16px; }
+  .field.door { padding: 10px; gap: 10px; justify-content: flex-start; -webkit-overflow-scrolling: touch; }
+  .lock-panel { display: contents; } .lock-main { order: -1; } .guesses { min-height: 0; margin-bottom: 8px; gap: 4px; } .guess { gap: 5px; } .mark { width: 42px; height: 34px; font-size: 21px; }
+  .door .guess:nth-last-child(n + 4) { display: none; }
+  .slots { gap: 6px; } .slot { width: 44px; height: 50px; font-size: 32px; border-width: 4px; border-radius: 12px; } .hint { font-size: 17px; line-height: 1.25; margin-top: 6px; }
+  .door .clue-grid { grid-template-columns: 1fr; gap: 6px; } .door .clue { padding: 6px 10px; gap: 8px; } .door .clue p { font-size: 15px; line-height: 1.25; } .door .clue-icon { font-size: 28px; width: 34px; }
+  .lettercaps { gap: 4px; margin: 5px 0 8px; } .lettercap { width: 29px; height: 31px; }
+  .bigkey { width: 120px; height: 120px; font-size: 74px; border-radius: 28px; } .tip { font-size: 19px; line-height: 1.3; } .tip small { display: block; font-size: 16px; } .dots { gap: 5px; } .dots i { width: 12px; height: 12px; }
+  .clue-grid, .trophies, .finds { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+  .cabinets { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; } .cabinet { font-size: 17px; } .cabinet svg { height: 116px; } .cabinet-icon { top: 26px; font-size: 56px; } .cabinet small { padding: 0 8px; text-align: center; line-height: 1.2; }
+  dialog { padding: 18px; max-height: calc(100dvh - 24px); overflow-y: auto; } .days { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; width: 100%; } .days span { height: 42px; }
+  .info { gap: 12px; } .worlds { width: 100%; } .worlds button { min-height: 36px; }
+  .result { justify-content: safe center; } .result h1 { font-size: 34px; } .stars i { font-size: 50px; } .numbers b { margin-left: 8px; } .result > .hero { height: 84px; } .result .row { justify-content: center; }
+  .speech p { font-size: 18px; }
+  .hero-hint { min-height: 62px; }
+  .podium { height: 150px; border-radius: 22px; } .podium .hero { height: 132px; }
+
+  .attract { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; max-width: none; }
+  .attract-spot > .screen { padding-right: var(--side); padding-bottom: 4px; }
+  .attract-side { flex-flow: row nowrap; justify-content: flex-start; overflow: auto hidden; gap: 8px; padding: 4px var(--side) var(--foot); touch-action: pan-x; }
+  .attract-side h2 { flex: none; margin: 0; width: min-content; min-width: 84px; font-size: 16px; text-align: left; } .attract-side .btn { flex: none; font-size: 16px; padding: 6px; }
+  .attract-side .player { width: auto; grid-template-columns: 38px auto; padding: 3px 12px 3px 5px; border-radius: 15px; gap: 0 7px; min-height: 44px; } .attract-side .player .hero { width: 38px; height: 38px; } .attract-side .player strong { font-size: 16px; white-space: nowrap; }
+  .demo-bar { min-height: 0; gap: 8px; flex-wrap: nowrap; } .demo-bar h1 { font-size: 17px; line-height: 1; } .demo-bar small { font-size: 11px; letter-spacing: 1px; }
+  .demo-say { min-height: 46px; height: auto; gap: 6px; flex: 1 1 0; } .demo-say svg { width: 38px; height: 38px; } .demo-say p { font-size: 16px; padding: 4px 11px; border-radius: 14px; } .demo-say.welcome p { font-size: 27px; }
+  .demo-bar .combo { display: none; }
+  .demo-invite { margin: 1px 0 3px; padding: 4px 14px; font-size: 19px; border-radius: 13px; white-space: nowrap; }
+  /* The players may scroll sideways, but the way in for somebody new is always there. */
+  .attract-side .player.new { position: sticky; right: 0; box-shadow: 0 4px 0 #b98a10, 0 0 0 6px var(--night); }
+}
+
+@media (max-width: 380px) { .demo-say svg { display: none; } .attract-side h2 { min-width: 70px; font-size: 14px; } }
+
+/* Upright: the keyboard fills the width. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .keyboard { width: 100%; } .keys { width: 100%; gap: 6px; }
+  .keyrow, .touch .keyrow { gap: 4px; justify-content: center; } .keyrow:nth-child(n) { margin-left: 0; }
+  .key, .touch .key { width: calc((100vw - 2 * var(--side) - 38px) / 10); height: clamp(45px, 6.4dvh, 54px); border-radius: 8px; font-size: 21px; }
+  .key.space, .touch .key.space { width: 64%; height: 45px; } .key.erase, .touch .key.erase { width: calc((100vw - 2 * var(--side) - 38px) / 6); }
+  .key[data-k='a']::before { left: -20px; } .key[data-k='l']::before { right: -20px; }
+
+  /* The picture on top, the words below it: together they would be too small to read. */
+  .scene { width: 100%; aspect-ratio: auto; border-radius: 20px; overflow: visible; background: none; padding-bottom: 210px; }
+  .scene > svg { position: static; display: block; height: auto; aspect-ratio: 1000 / 560; border-radius: 20px; overflow: hidden; }
+  .speech { left: 0 !important; right: 0; bottom: auto !important; top: calc(100% - 190px); transform: none; width: auto; min-height: 128px; border-radius: 20px; animation: none; } .speech p { font-size: 21px; }
+  .speech::after { left: clamp(26px, var(--speaker), 100% - 26px); top: auto; bottom: 99%; height: 21px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .scene-tap { display: block; position: absolute; left: 0; right: 0; bottom: 0; text-align: center; color: var(--soft); font-size: 16px; }
+  .scene-skip { right: 0; top: -54px; }
+
+  /* The map stands upright too: left to right becomes top to bottom. */
+  .land { min-height: 480px; border-radius: 22px; } .node { left: var(--y); top: calc(5% + .9 * var(--x)); } .route path { transform: matrix(0, .9, 1, 0, 0, 5); stroke-width: 18px; } .route .dash { stroke-width: 4px; }
+  .disc { width: 56px; height: 56px; font-size: 27px; border-width: 5px; } .node.boss .disc { width: 68px; height: 68px; font-size: 34px; } .node .hero { height: 62px; margin: -58px 0 -4px; } .node-stars { font-size: 16px; margin-top: 4px; }
+  .map .bar .end { justify-content: flex-start; margin-left: 0; gap: 8px; } .map .bar .btn { font-size: 16px; padding: 9px 12px; }
+  .create-left { position: static; } .hero-stage { position: sticky; top: 0; z-index: 2; background: var(--night); padding-bottom: 4px; margin: 0 -2px; }
+  .create form { gap: 16px; } .create-left { display: contents; } .create .pickers { margin-top: 4px; }
+  .attract-spot .demo-end { justify-content: safe center; overflow-y: auto; }
+}
+
+/* On its side: half a keyboard under each thumb, the game in between. */
+@media (max-height: 500px) and (max-width: 1000px) and (orientation: landscape) {
+  :root { --key: clamp(30px, 4.7vw, 46px); --half: calc(5 * var(--key) + 16px + var(--side) + 8px); }
+  .play, .practise { position: relative; padding-left: var(--half); padding-right: var(--half); }
+  .attract-spot > .play { padding-right: var(--half); }
+  .practise { min-height: 0; height: 100dvh; gap: 6px; } .practise .bigkey { width: 88px; height: 88px; font-size: 56px; } .practise .tip { font-size: 17px; }
+  .play .goal-line { display: none; } .play .bar { flex-wrap: nowrap; } .play .bar h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: min(20px, 2.7vw); }
+  /* There is room above both halves of the keyboard. */
+  .demo-bar { margin: 0 calc(var(--side) - var(--half)); } .demo-invite { font-size: min(19px, 2.5vw); }
+  .keyboard, .touch .keyboard { position: absolute; inset: auto var(--side) var(--foot); pointer-events: none; }
+  .keys { width: 100%; gap: 5px; }
+  .keyrow, .touch .keyrow { display: grid; grid-template-columns: repeat(5, var(--key)) 1fr repeat(5, var(--key)); gap: 5px 4px; } .keyrow:nth-child(n) { margin-left: 0; }
+  .key, .touch .key { width: auto; height: clamp(44px, 15dvh, 62px); font-size: 20px; pointer-events: auto; } .key:nth-child(6) { grid-column: 7; }
+  .key.space, .touch .key.space { width: auto; height: clamp(40px, 12dvh, 50px); grid-column: 1 / 6; } .keyrow:nth-child(4) .key + .key { display: grid; grid-column: 7 / 12; }
+  .key.erase, .touch .key.erase { width: auto; grid-column: span 2; }
+  .play .bar .combo { font-size: 15px; }
+  .scene { width: min(100%, calc((100dvh - 20px) * 1000 / 560)); border-radius: 20px; } .story { padding: 10px; } .speech { width: 48%; padding: 9px 16px 11px; border-radius: 18px; } .speech p { font-size: 17px; line-height: 1.2; } .speech strong { font-size: 14px; }
+  .break { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px 18px; align-content: center; } .break h1, .break-text, .break-note, .break .row { grid-column: 2; } .break .row { justify-content: center; } .break-stage { grid-column: 1; grid-row: 1 / 5; width: 100%; } .break-text { font-size: 21px; } .break-note { font-size: 17px; }
+  .create form { grid-template-columns: 230px minmax(0, 1fr); gap: 18px; } .create-left { position: static; }
+  .land { min-height: 300px; } .node .hero { height: 64px; margin: -60px 0 -4px; } .disc { width: 58px; height: 58px; font-size: 28px; } .node.boss .disc { width: 72px; height: 72px; font-size: 36px; } .node-stars { margin-top: 4px; font-size: 16px; }
+  .attract-spot .demo-end { overflow-y: auto; justify-content: safe center; }
+}

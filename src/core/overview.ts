@@ -31,6 +31,8 @@ export interface Overview {
   /** Days are whole days since 1970, see `dayNumber`. */
   first: number; last: number;
   days: number; seconds: number; rounds: number;
+  /** Games that were tapped on a screen: play time, but nothing about typing. */
+  tapped: number;
   time: { day: number; seconds: number }[];
   accuracy: (Score & { day: number })[];
   trend?: Trend;
@@ -57,8 +59,8 @@ function read(r: PlayRecord) {
   const at = new Date(typeof r.at === 'string' ? r.at : NaN);
   if (Number.isNaN(at.getTime()) || (r.kind !== 'game' && r.kind !== 'practice')) return undefined;
   const game = gameOf(r.stage), isGame = r.kind === 'game', seconds = count(r.seconds);
-  // In practice the key is lit and repeated, so only games count for accuracy.
-  const typing = isGame && !RIDDLES.includes(game);
+  // In practice the key is lit and repeated, and tapping needs no fingers in place, so only typed games count for accuracy.
+  const tapped = r.touch === true, typing = isGame && !tapped && !RIDDLES.includes(game);
   const keys: Record<string, Score> = Object.create(null);
   if (typing) for (const [ch, k] of entries(r.keys)) {
     if (!isObject(k)) continue;
@@ -66,7 +68,7 @@ function read(r: PlayRecord) {
     keys[ch] = { right, presses: right + count(k.misses) };
   }
   return {
-    at: at.getTime(), day: dayNumber(dayKey(at)), game: game ?? 'other' as const, isGame, keys,
+    at: at.getTime(), day: dayNumber(dayKey(at)), game: game ?? 'other' as const, isGame, tapped: isGame && tapped, keys,
     seconds: isGame ? seconds : Math.min(seconds, MAX_PRACTICE), stopped: r.outcome === 'quit',
     mixups: typing ? entries(r.mixups) : [], fun: isGame && [1, 2, 3].includes(r.fun as number) ? r.fun! : 0,
   };
@@ -135,7 +137,7 @@ export function overview(records: PlayRecord[], player: string): Overview | unde
   const days = [...byDay.values()], last = days.at(-1)!.day;
   const enough = days.map((d) => ({ ...d, ...total(Object.values(d.keys)) })).filter((d) => d.presses >= MIN_DAY).slice(-DAYS);
   return {
-    first: days[0]!.day, last, days: days.length, rounds: rounds.filter((r) => r.isGame).length,
+    first: days[0]!.day, last, days: days.length, rounds: rounds.filter((r) => r.isGame).length, tapped: rounds.filter((r) => r.tapped).length,
     seconds: rounds.reduce((n, r) => n + r.seconds, 0),
     // Every calendar day, so that days off show as gaps.
     time: Array.from({ length: DAYS }, (_, i) => last - DAYS + 1 + i).map((day) => ({ day, seconds: byDay.get(day)?.seconds ?? 0 })),

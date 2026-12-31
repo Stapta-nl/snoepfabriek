@@ -1,8 +1,8 @@
 import { sound } from '../core/audio';
 import { heroMarkup } from '../ui/character';
-import { markup, s, wordLabel } from '../ui/dom';
+import { markup, s, set, wordLabel } from '../ui/dom';
 import { Choices, differentWords, type Option } from './choices';
-import { floatText, jolt, moveTo, pick } from './fx';
+import { floatText, jolt, moveTo, pick, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
 const HOPS = 14, STEP = 250, LANES = [175, 285, 395], START = 170;
@@ -23,15 +23,18 @@ export function sprong(api: GameApi): Game {
   world.append(markup(ripples + reeds + `<path d="M-700 60H70Q110 285 70 520H-700Z" fill="#3f8a4f"/><path d="M${end - 90} 60H${end + 900}V520H${end - 90}Q${end - 140} 285 ${end - 90} 60Z" fill="#3f8a4f"/><text x="${end + 60}" y="180" font-size="90">🏁</text>`), pads, heroBox, front);
   const count = s('text', { x: 40, y: 48, class: 'big left', 'font-size': 36 }, '✨ 0');
   const progress = s('rect', { x: 300, y: 24, width: 0, height: 14, rx: 7, fill: '#ffd23f' });
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field swamp' }, world, count,
-    s('rect', { x: 300, y: 24, width: 600, height: 14, rx: 7, class: 'track' }), progress);
+  const bar = s('g', {}, s('rect', { x: 300, y: 24, width: 600, height: 14, rx: 7, class: 'track' }), progress);
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field swamp' }, world, count, bar);
 
   const choices = new Choices<Pad>(api);
   let hops = 0, lane = 1, flies = 0, slips = 0, over = false;
+  /** Where the hero is, and whether the camera follows from the first step. */
+  let x = 60, y = LANES[1]!, close = false;
 
-  function place(x: number, y: number): void {
+  function place(toX: number, toY: number): void {
+    [x, y] = [toX, toY];
     moveTo(heroBox, x, y);
-    moveTo(world, Math.min(0, 260 - x), 0);
+    moveTo(world, close ? 260 - x : Math.min(0, 260 - x), 0);
   }
 
   function offer(): void {
@@ -52,11 +55,19 @@ export function sprong(api: GameApi): Game {
     choices.set(next);
   }
 
-  moveTo(heroBox, 60, LANES[1]!);
+  place(x, y);
   offer();
 
   return {
     el,
+    fit(aspect) {
+      const see = zoom(el, aspect, 165, 28, 455, 415);
+      close = !!aspect;
+      set(count, close ? { x: see.left + 14, y: see.top + 40 } : { x: 40, y: 48 });
+      const scale = (see.right - see.left - 130) / 600;
+      set(bar, { transform: close ? `translate(${see.left + 115 - 300 * scale} ${see.top - 3}) scale(${scale} 1)` : '' });
+      place(x, y);
+    },
     key(ch) {
       if (over || ch === ' ') return;
       const { done, missed } = choices.key(ch);

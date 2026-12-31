@@ -7,7 +7,7 @@ import { animalMarkup } from '../ui/animals';
 import { behind } from '../ui/backdrops';
 import { heroMarkup } from '../ui/character';
 import { markup, s, set, wordLabel } from '../ui/dom';
-import { floatText, hearts, moveTo, pick } from './fx';
+import { cover, floatText, hearts, moveTo, pick, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
 const LANES = 6, LIVES = 5, POWER = 6, TOP = 96, GROUND = 430;
@@ -24,7 +24,10 @@ export function hap(api: GameApi, rescue = false): Game {
   const goal = rescue ? 14 : api.stage.target ?? 24;
   /** The bonbon rain: sweets shoot out of the crater and spread to their lanes. */
   const rain = !rescue && api.stage.scene === 'vulkaan';
-  const height = (way: number) => (rescue ? 350 - way * 270 : TOP + way * (GROUND - TOP));
+  /** How much higher and narrower the field is on a small screen; there the lanes make three columns. */
+  let extra = 0, narrow = false;
+  const height = (way: number) => (rescue ? 350 - way * (270 + extra) : TOP - extra + way * (GROUND - TOP + extra));
+  const column = (lane: number) => (narrow ? 312 + (lane % 3) * 188 : 100 + lane * 160);
   const HERO = { x: 500, y: rescue ? 442 : 405 };
   const hero = markup(heroMarkup(api.profile.character));
   const heroBox = s('g', { transform: `translate(${HERO.x} ${HERO.y})${rescue ? ' scale(.75)' : ''}` }, hero);
@@ -33,9 +36,11 @@ export function hap(api: GameApi, rescue = false): Game {
   const count = s('text', { x: 960, y: 50, class: 'big right', 'font-size': 40 });
   const meter = s('rect', { x: 400, y: 24, width: 0, height: 22, rx: 11, fill: '#ffd23f' });
   const ready = s('text', { x: 500, y: 82, class: 'big ready', 'font-size': 32 }, t.power);
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `field${rescue ? ' swamp' : rain ? ' volcano' : ''}` }, rescue && behind('moeras', 452), rain && behind('vulkaan', 452),
+  const backdrop = rescue ? behind('moeras', 452) : rain ? behind('vulkaan', 452) : undefined;
+  const bar = s('g', {}, s('rect', { x: 400, y: 24, width: 200, height: 22, rx: 11, class: 'track' }), meter, ready);
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `field${rescue ? ' swamp' : rain ? ' volcano' : ''}` }, backdrop,
     s('path', { d: 'M-900 452H1900V500H-900Z', class: rescue ? 'swamp-water' : 'ground' }), s('path', { d: 'M-900 452H1900', class: rescue ? 'bank-line' : 'ground-line' }),
-    layer, heroBox, life.el, count, s('rect', { x: 400, y: 24, width: 200, height: 22, rx: 11, class: 'track' }), meter, ready);
+    layer, heroBox, life.el, count, bar);
 
   let candies: Candy[] = [];
   let eaten = 0, lives = LIVES, power = 0, wait = 0, over = false;
@@ -43,7 +48,9 @@ export function hap(api: GameApi, rescue = false): Game {
   function spawn(): void {
     const lanes = Array.from({ length: LANES }, (_, i) => i).filter((l) => !candies.some((c) => c.lane === l));
     if (!lanes.length) return;
-    const lane = lanes[Math.floor(Math.random() * lanes.length)]!;
+    // Two sweets in one column could cover each other.
+    const open = narrow ? lanes.filter((l) => !candies.some((c) => c.lane % 3 === l % 3)) : lanes;
+    const lane = pick(open.length ? open : lanes);
     const word = new TypedWord(api.nextWord());
     const label = wordLabel(word.text, 0, 13, 40);
     const half = 26 + word.text.length * 13;
@@ -54,7 +61,7 @@ export function hap(api: GameApi, rescue = false): Game {
       s('rect', { x: -half, y: -30, width: half * 2, height: 60, rx: 28, fill }),
       s('rect', { x: -half + 9, y: -22, width: half * 2 - 18, height: 44, rx: 21, class: 'label' }), label.el);
     layer.append(g);
-    candies.push({ word, lane, x: 100 + lane * 160, way: rain && !api.timed ? SPREAD : 0, speed: api.tempo / (rescue ? 9 + 2 * word.text.length : 7 + 1.8 * word.text.length), el: g, update: label.update });
+    candies.push({ word, lane, x: column(lane), way: rain && !api.timed ? SPREAD : 0, speed: api.tempo / (rescue ? 9 + 2 * word.text.length : 7 + 1.8 * word.text.length), el: g, update: label.update });
   }
 
   function eat(c: Candy): void {
@@ -62,7 +69,8 @@ export function hap(api: GameApi, rescue = false): Game {
     if (rescue) {
       // The bubble bursts and the animal joins the others on the bank.
       c.el.classList.add('freed');
-      moveTo(c.el, 40 + (eaten % 14) * 71 + (eaten % 14 > 6 ? 30 : -10), 436, ' scale(.55)');
+      const bank = 40 + (eaten % 14) * 71 + (eaten % 14 > 6 ? 30 : -10);
+      moveTo(c.el, narrow ? 500 + (bank - 500) * 0.6 : bank, 436, narrow ? ' scale(.4)' : ' scale(.55)');
       eaten++;
       return;
     }
@@ -108,6 +116,17 @@ export function hap(api: GameApi, rescue = false): Game {
 
   return {
     el,
+    fit(aspect) {
+      const see = zoom(el, aspect, 200, 0, 600, 490, 1);
+      narrow = !!aspect;
+      extra = narrow ? -see.top : 0;
+      set(life.el, { transform: narrow ? `translate(${see.left - 6} ${see.top})` : '' });
+      set(count, narrow ? { x: see.right - 14, y: see.top + 50 } : { x: 960, y: 50 });
+      set(bar, { transform: narrow ? `translate(65 ${see.top})` : '' });
+      if (backdrop) cover(backdrop, 452, narrow ? see : undefined);
+      candies.forEach((c) => { c.x = column(c.lane); });
+      drop();
+    },
     key(ch) {
       if (ch === ' ') {
         if (power < POWER) return;

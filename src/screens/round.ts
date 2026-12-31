@@ -10,6 +10,9 @@ import type { Game } from '../games/types';
 import { h } from '../ui/dom';
 import { Keyboard } from '../ui/keyboard';
 
+/** Fields narrower than this get the arrangement for phones. */
+const SMALL = 700;
+
 /** After a mistake, the key lights up at once this many times. */
 const HELP_TURNS = 3;
 
@@ -22,6 +25,8 @@ interface Setup {
   letters: string;
   pacer: Pacer;
   keepBrew?(brew: Brew): void;
+  /** What a tap on a key does; it types, if not given. */
+  tap?(ch: string): void;
   /** Called once, when the game is over. */
   finish(won: boolean, feats?: string[], detail?: Record<string, number>): void;
 }
@@ -44,16 +49,19 @@ export class Round {
   time = 0;
   paused = false;
   ended = false;
+  /** Something was tapped instead of typed. */
+  tapped = false;
   private combo = 0;
   private lastKey = 0;
   private afterMiss = true;
   private frame = 0;
   private last = performance.now();
+  private readonly sizes: ResizeObserver;
 
-  constructor({ stage, profile: p, letters, pacer, keepBrew = () => {}, finish }: Setup) {
+  constructor({ stage, profile: p, letters, pacer, keepBrew = () => {}, tap = (ch) => this.tap(ch), finish }: Setup) {
     const pace = () => this.pacer.pace;
     const help: Record<string, number> = {};
-    const keyboard = this.keyboard = new Keyboard(letters, p.showKeyboard);
+    const keyboard = this.keyboard = new Keyboard(letters, p.showKeyboard, (ch) => tap(ch), stage.game === 'door');
     this.pacer = pacer;
     // Games ask for their first key while being created, so the screen must exist already.
     this.game = GAMES[stage.game]({
@@ -104,6 +112,11 @@ export class Round {
         finish(won, feats, detail);
       },
     });
+    this.sizes = new ResizeObserver(([entry]) => {
+      const { width, height } = entry!.contentRect, small = width < SMALL && height > 0;
+      this.game.el.classList.toggle('small', small);
+      this.game.fit?.(small ? width / height : undefined);
+    });
   }
 
   /** The key the game waits for; empty or null when there is none. */
@@ -112,6 +125,13 @@ export class Round {
   /** Everything the player types goes through here, wherever the key came from. */
   type(ch: string): void {
     if (!this.paused && !this.ended) this.game.key(ch);
+  }
+
+  /** A key on the screen; the round is no longer a round of real typing. */
+  tap(ch: string): void {
+    if (this.paused || this.ended) return;
+    this.tapped = true;
+    this.type(ch);
   }
 
   /** Runs until `stop`. `each` is called every frame, also while paused and after the end. */
@@ -125,10 +145,12 @@ export class Round {
       each?.(dt);
     };
     this.frame = requestAnimationFrame(loop);
+    this.sizes.observe(this.game.el);
   }
 
   stop(): void {
     cancelAnimationFrame(this.frame);
+    this.sizes.disconnect();
     this.keyboard.show('');
   }
 }

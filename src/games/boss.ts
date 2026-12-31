@@ -6,7 +6,7 @@ import { behind } from '../ui/backdrops';
 import { DRAAK, GORGEL, heroMarkup, KOLOS } from '../ui/character';
 import { markup, s, set, wordLabel } from '../ui/dom';
 import { Choices, differentWords, type Option } from './choices';
-import { floatText, hearts, jolt, moveTo, pick } from './fx';
+import { cover, floatText, hearts, jolt, moveTo, pick, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
 const LIVES = 5, DAMAGE = 1.5, DIZZY_DAMAGE = 0.35;
@@ -18,14 +18,19 @@ const DIZZY_LETTERS = 12;
 const SLIPS = 4, SHIELD_SLIPS = 6;
 /** Seconds to breathe out while the fire hits the finished shield. */
 const REST = 1.5;
-const PADS = [100, 262, 424], PAD_Y = 340;
-const PLACES = [[650, 235], [785, 205], [865, 245], [715, 215]] as const;
+const WIDE_PADS = [100, 262, 424], PAD_Y = 340;
+const WIDE_PLACES = [[650, 235], [785, 205], [865, 245], [715, 215]] as const;
+/** On a small screen the boss floats above the pads instead of next to them. */
+const SMALL_PADS = [325, 500, 675], SMALL_PLACES = [[420, 150], [560, 130], [610, 155], [480, 140]] as const;
 
 interface Spot extends Option { pad: number }
 
 /** The boss moves about and shows what he is going to do; every word is a dodge, a jump or a throw. */
 export function boss(api: GameApi): Game {
   const fight = api.stage.boss!;
+  let PADS = WIDE_PADS, PLACES: readonly (readonly [number, number])[] = WIDE_PLACES;
+  /** Room for the word at the bottom. */
+  let room = W;
   const look = markup({ gorgel: GORGEL, kolos: KOLOS, draak: DRAAK }[fight.who]);
   // The animated groups carry no transform of their own, because an animation would replace it.
   const body = s('g', {}, s('g', { transform: 'scale(.82)' }, look));
@@ -33,19 +38,23 @@ export function boss(api: GameApi): Game {
   const hero = markup(heroMarkup(api.profile.character));
   const heroBody = s('g', {}, hero);
   const heroBox = s('g', { class: 'hopper' }, heroBody);
-  const pads = PADS.map((x) => s('ellipse', { cx: x, cy: PAD_Y, rx: 72, ry: 19, class: fight.who === 'gorgel' ? 'leaf' : 'leaf biscuit' }));
+  // Placed by a wrapper, because pads are animated.
+  const pads = PADS.map(() => s('ellipse', { rx: 72, ry: 19, class: fight.who === 'gorgel' ? 'leaf' : 'leaf biscuit' }));
   const warning = s('g', { class: 'warning-mark' }, s('ellipse', { rx: 78, ry: 23 }), s('text', { y: -14, 'font-size': 44 }, '!'));
   const shield = s('g');
   const effects = s('g');
   const life = hearts(LIVES, 40, 40);
+  const padBoxes = pads.map((x) => s('g', {}, x));
+  const backdrop = behind(api.stage.scene, 332);
   const hpBar = s('rect', { x: 520, y: 24, width: 440, height: 22, rx: 11, fill: '#ff4f79' });
+  const health = s('g', {}, s('rect', { x: 520, y: 24, width: 440, height: 22, rx: 11, class: 'track' }), hpBar);
   const timerTrack = s('rect', { x: 330, y: 384, width: 340, height: 10, rx: 5, class: 'track' });
   const timer = s('rect', { x: 330, y: 384, width: 340, height: 10, rx: 5, fill: '#ffd23f' });
   const words = s('g');
   const water = fight.who === 'gorgel' ? 'swamp-water' : 'choco';
   const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `field ${fight.who === 'gorgel' ? 'swamp' : fight.who === 'draak' ? 'volcano' : ''}` },
-    behind(api.stage.scene, 332), s('path', { d: 'M-900 330Q-625 312-500 330T-250 330T0 330T250 330T500 330T750 330T1000 330T1250 330T1500 330T1900 330V500H-900Z', class: water }),
-    ...pads, warning, bossBox, heroBox, shield, effects, life.el, s('rect', { x: 520, y: 24, width: 440, height: 22, rx: 11, class: 'track' }), hpBar, timerTrack, timer, words);
+    backdrop, s('path', { d: 'M-900 330Q-625 312-500 330T-250 330T0 330T250 330T500 330T750 330T1000 330T1250 330T1500 330T1900 330V500H-900Z', class: water }),
+    ...padBoxes, warning, bossBox, heroBox, shield, effects, life.el, health, timerTrack, timer, words);
 
   const choices = new Choices<Spot>(api);
   let hp = fight.health, lives = LIVES, pad = 1, place = 0;
@@ -106,8 +115,8 @@ export function boss(api: GameApi): Game {
   /** One word on a plate at the bottom. */
   function plate(text: string, cls: string): Spot {
     const word = new TypedWord(text);
-    const label = wordLabel(text, 500, 456, text.length > 7 ? 50 : 62);
-    const half = Math.max(170, text.length * 21 + 30);
+    const label = wordLabel(text, 500, 456, Math.min(text.length > 7 ? 50 : 62, (room - 40) / (text.length * 0.56)));
+    const half = Math.min(room / 2 - 8, Math.max(170, text.length * 21 + 30));
     const g = s('g', {}, s('rect', { x: 500 - half, y: 400, width: half * 2, height: 84, rx: 30, class: cls }), label.el);
     words.append(g);
     return { word, el: g, update: label.update, pad };
@@ -153,11 +162,10 @@ export function boss(api: GameApi): Game {
     warning.classList.add('show');
     const free = PADS.map((_, i) => i).filter((i) => i !== pad);
     const spots = differentWords(api, 2).map((word, i): Spot => {
-      const x = PADS[free[i]!]!;
-      const label = wordLabel(word.text, x, 299, word.text.length > 6 ? 27 : 34);
+      const label = wordLabel(word.text, 0, 299, word.text.length > 6 ? 27 : 34);
       const half = Math.max(52, word.text.length * 10 + 16);
-      const g = s('g', { class: 'spot' }, s('rect', { x: x - half, y: 262, width: half * 2, height: 52, rx: 24, class: 'plate' }), label.el);
-      words.append(g);
+      const g = s('g', { class: 'spot' }, s('rect', { x: -half, y: 262, width: half * 2, height: 52, rx: 24, class: 'plate' }), label.el);
+      words.append(s('g', { transform: `translate(${PADS[free[i]!]!} 0)` }, g));
       return { word, el: g, update: label.update, pad: free[i]! };
     });
     clock(3 + 1.3 * Math.max(...spots.map((o) => o.word.text.length)));
@@ -209,13 +217,34 @@ export function boss(api: GameApi): Game {
     advance();
   }
 
+  /** Everything that does not move by itself. */
+  function arrange(): void {
+    padBoxes.forEach((x, i) => set(x, { transform: `translate(${PADS[i]} ${PAD_Y})` }));
+    moveTo(heroBox, PADS[pad]!, PAD_Y - 56);
+    moveTo(bossBox, at()[0], at()[1]);
+    moveTo(warning, PADS[pad]!, PAD_Y);
+    if (mode === 'attack' && attack === 'spit') choices.items.forEach((o) => set(o.el.parentElement!, { transform: `translate(${PADS[o.pad]} 0)` }));
+  }
+
   life.update(lives);
-  moveTo(heroBox, PADS[pad]!, PAD_Y - 56);
-  moveTo(bossBox, at()[0], at()[1]);
+  arrange();
   next();
 
   return {
     el,
+    fit(aspect) {
+      const see = zoom(el, aspect, 225, 0, 550, 495, 0.8), small = !!aspect;
+      [PADS, PLACES] = small ? [SMALL_PADS, SMALL_PLACES] : [WIDE_PADS, WIDE_PLACES];
+      room = see.right - see.left;
+      set(life.el, { transform: small ? `translate(${see.left - 8} ${see.top - 6})` : '' });
+      const scale = (room - 250) / 440;
+      set(health, { transform: small ? `translate(${see.right - 14 - 960 * scale} ${see.top - 6}) scale(${scale} 1)` : '' });
+      cover(backdrop, 332, small ? see : undefined);
+      arrange();
+      // A long sentence that was already there, after turning the phone.
+      const plate = choices.items[0]?.el.firstElementChild;
+      if (small && mode !== 'rest' && attack === 'breath' && plate) { choices.items[0]!.el.querySelector('.word')!.setAttribute('font-size', String(Math.min(50, (room - 40) / (choices.items[0]!.word.text.length * 0.56)))); set(plate, { x: 500 - room / 2 + 8, width: room - 16 }); }
+    },
     key(ch) {
       if (over || mode === 'rest') return;
       // Only the sentences have spaces. A wrong or forgotten one is no mistake: the word gives a nudge.

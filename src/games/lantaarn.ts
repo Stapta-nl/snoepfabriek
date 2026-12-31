@@ -3,12 +3,14 @@ import type { Backdrop } from '../content/story';
 import { sound } from '../core/audio';
 import { behind } from '../ui/backdrops';
 import { actorMarkup, heroMarkup, PORTRAITS } from '../ui/character';
-import { markup, s, wordLabel } from '../ui/dom';
+import { markup, s, set as attrs, wordLabel } from '../ui/dom';
 import { Choices, differentWords, type Option } from './choices';
-import { floatText, jolt, moveTo, pick, shuffled } from './fx';
+import { cover, floatText, jolt, moveTo, pick, shuffled, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
 const SPOTS = Array.from({ length: 12 }, (_, i) => ({ x: 130 + (i % 4) * 245 + (Math.floor(i / 4) % 2) * 20, y: 115 + Math.floor(i / 4) * 145 }));
+/** Turned a quarter for a small screen: three wide and four high. Neighbours stay neighbours, so warm and cold still fit. */
+const SMALL_SPOTS = SPOTS.map((_, i) => ({ x: 302 + Math.floor(i / 4) * 198, y: 92 + (i % 4) * 112 }));
 const VISIBLE = 5, REACH = 135;
 const TREASURES = ['🍭', '🧁', '🍩', '🍪', '🍫', '🍓', '🔔', '🎁'];
 
@@ -28,9 +30,10 @@ export function lantaarn(api: GameApi): Game {
   // The dark layer has a hole for every place that was lit.
   const id = `dark${Math.random().toString(36).slice(2)}`;
   const holes = s('g', { fill: '#000' });
-  const mask = s('mask', { id }, s('rect', { x: -900, width: 2800, height: H, fill: '#fff' }), holes);
-  const dark = s('rect', { x: -900, width: 2800, height: H, fill: '#06121a', mask: `url(#${id})`, class: 'darkness' });
-  const picture = s('g', {}, behind(set, 424, ''));
+  const mask = s('mask', { id }, s('rect', { x: -900, y: -H, width: 2800, height: 3 * H, fill: '#fff' }), holes);
+  const dark = s('rect', { x: -900, y: -H, width: 2800, height: 3 * H, fill: '#06121a', mask: `url(#${id})`, class: 'darkness' });
+  const backdrop = behind(set, 424, '');
+  const picture = s('g', {}, backdrop);
   if (story && set === 'mijn') picture.append(markup(actorMarkup('mol', api.profile.character), { transform: 'translate(760 366) scale(1.4)', class: 'asleep' }), s('text', { x: 820, y: 270, 'font-size': 60 }, '💤'), s('text', { x: 300, y: 400, 'font-size': 90 }, '⛏️'));
   else if (story) picture.append(markup(actorMarkup('drop', api.profile.character), { transform: 'translate(760 360) scale(1.5)' }), markup(actorMarkup('reiger', api.profile.character), { transform: 'translate(330 358) scale(1.3)' }), s('text', { x: 820, y: 270, 'font-size': 60 }, '💤'));
   const finds = s('g');
@@ -42,13 +45,23 @@ export function lantaarn(api: GameApi): Game {
   const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field' }, s('defs', {}, mask), picture, dark, finds, lamp, words, status);
 
   const choices = new Choices<Spot>(api);
-  let found = 0, over = false;
+  let found = 0, over = false, at: number | undefined;
+  let places = SPOTS;
+  /** Moves everything that belongs to a place, when the phone is turned. */
+  const pinned: [node: SVGElement, spot: number, dx: number, dy: number][] = [];
+  const pin = <T extends SVGElement>(node: T, spot: number, dx = 0, dy = 0): T => {
+    pinned.push([node, spot, dx, dy]);
+    attrs(node, { transform: `translate(${places[spot]!.x + dx} ${places[spot]!.y + dy})` });
+    return node;
+  };
   moveTo(lamp, 500, 455);
 
   const heat = (i: number): 0 | 1 | 2 => {
     const near = Math.min(...[...hidden.keys()].filter((h) => !visited.has(h)).map((h) => Math.hypot(SPOTS[h]!.x - SPOTS[i]!.x, SPOTS[h]!.y - SPOTS[i]!.y)));
     return near < 260 ? 2 : near < 400 ? 1 : 0;
   };
+
+  const halfOf = (text: string) => (places === SPOTS ? 34 + text.length * 10 : text.length > 7 ? 95 : 28 + text.length * 9.5);
 
   function offer(): void {
     const old = choices.items.filter((o) => !visited.has(o.i));
@@ -58,9 +71,9 @@ export function lantaarn(api: GameApi): Game {
     choices.set([...old, ...fresh.map((i, n): Spot => {
       const word = typed[n]!;
       const label = wordLabel(word.text, 0, 11, word.text.length > 7 ? 26 : 32);
-      const half = 34 + word.text.length * 10;
+      const half = halfOf(word.text);
       const el = s('g', { class: 'spot' }, s('rect', { x: -half, y: -26, width: half * 2, height: 52, rx: 26, class: 'plate' }), label.el);
-      const box = s('g', { transform: `translate(${SPOTS[i]!.x} ${SPOTS[i]!.y})` }, el);
+      const box = pin(s('g', {}, el), i);
       words.append(box);
       return { word, el, update: label.update, i, box };
     })]);
@@ -72,21 +85,30 @@ export function lantaarn(api: GameApi): Game {
 
   return {
     el,
+    fit(aspect) {
+      const see = zoom(el, aspect, 200, 0, 600, 492, 0.4);
+      places = aspect ? SMALL_SPOTS : SPOTS;
+      cover(backdrop, 424, aspect ? see : undefined);
+      choices.items.forEach((o) => { const half = halfOf(o.word.text); attrs(o.el.firstElementChild!, { x: -half, width: half * 2 }); });
+      pinned.forEach(([node, spot, dx, dy]) => attrs(node, { transform: `translate(${places[spot]!.x + dx} ${places[spot]!.y + dy})` }));
+      if (at !== undefined) moveTo(lamp, places[at]!.x, places[at]!.y + 18);
+    },
     get linger() { return over ? 3.5 : 1; },
     key(ch) {
       if (over || ch === ' ') return;
       const { done } = choices.key(ch);
       if (!done) return;
-      const { x, y } = SPOTS[done.i]!;
+      const { x, y } = places[done.i]!;
+      at = done.i;
       visited.add(done.i);
       done.box.remove();
       moveTo(lamp, x, y + 18);
-      holes.append(s('circle', { cx: x, cy: y, r: REACH, class: 'hole' }));
+      holes.append(pin(s('g', {}, s('circle', { r: REACH, class: 'hole' })), done.i));
       const piece = hidden.get(done.i);
       if (piece) {
         found++;
         sound.power();
-        finds.append(s('g', { transform: `translate(${x + 62} ${y - 30})` }, s('text', { 'font-size': 62, 'text-anchor': 'middle', class: 'prop' }, piece)));
+        finds.append(pin(s('g', {}, s('text', { 'font-size': 62, 'text-anchor': 'middle', class: 'prop' }, piece)), done.i, 62, -30));
         floatText(el, t.lampFound, x, y - 30);
       } else sound.pop();
       if (found >= pieces.length) {

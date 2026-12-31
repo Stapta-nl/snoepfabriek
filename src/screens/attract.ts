@@ -11,6 +11,7 @@ import { jolt } from '../games/fx';
 import { show } from '../ui/app';
 import { portrait } from '../ui/character';
 import { h } from '../ui/dom';
+import { touch } from '../ui/touch';
 import { createScreen } from './create';
 import { homeScreen, newPlayerButton, playerButton } from './home';
 import { letterKey, Round } from './round';
@@ -88,11 +89,11 @@ export function attractScreen(): void {
     const profile = newProfile('demo', { ...DEFAULT_CHARACTER, ...hero } as Character);
     const stage = arcadeStage(game, t.games[game], [...WORLDS[0]!.stages]);
     round?.stop();
-    const now = round = new Round({ stage, profile, letters: WORLDS[0]!.keys, pacer: new Pacer(mine ? GENTLE : pace, mine), finish: () => { over = 0; } });
+    const now = round = new Round({ stage, profile, letters: WORLDS[0]!.keys, pacer: new Pacer(mine ? GENTLE : pace, mine), tap: (ch) => type(ch), finish: () => { over = 0; } });
     const robot = new Robot(now);
     const say = h('p', { 'aria-live': 'polite' });
     const bubble = h('div', { class: 'demo-say' }, portrait('spekkie'), say);
-    const invite = h('p', { class: 'demo-invite' }, t.demo.join);
+    const invite = h('p', { class: 'demo-invite' }, touch.on ? t.touch.join : t.demo.join);
     let time = 0, next = 0, said = -READ, taken = 0, hold = 0;
     let over: number | undefined;
 
@@ -105,7 +106,7 @@ export function attractScreen(): void {
       shell.setAttribute('data-by', 'you');
       bubble.classList.add('welcome');
       say.textContent = t.demo.yours;
-      invite.textContent = t.demo.go;
+      invite.textContent = touch.on ? t.touch.go : t.demo.go;
     }
 
     function takeOver(ch: string): void {
@@ -126,7 +127,7 @@ export function attractScreen(): void {
         if (over !== undefined && (over += dt) >= (now.game.linger ?? 1)) return end(now);
         if ((quiet += dt) >= away) return forward(false);
         if (hold > 0 && (hold -= dt) <= 0) now.paused = false;
-        if (time - taken >= WELCOME && bubble.classList.contains('welcome')) { bubble.classList.remove('welcome'); say.textContent = stage.goal; }
+        if (time - taken >= WELCOME && bubble.classList.contains('welcome')) { bubble.classList.remove('welcome'); say.textContent = touch.goal(stage.goal); }
         return;
       }
       if (time >= seconds) return forward(false);
@@ -137,7 +138,7 @@ export function attractScreen(): void {
         robot.tick(dt);
         // A caption about a mistake waits for the mistake.
         if (cue.slip && now.misses === before) return;
-        say.textContent = cue.text;
+        say.textContent = touch.on && cue.tapText || cue.text;
         said = time;
         next++;
         return;
@@ -182,7 +183,7 @@ export function attractScreen(): void {
     sound.win();
     type = () => { quiet = 0; };
     // No autofocus: whoever is still typing must not press a button with the space bar.
-    spot.replaceChildren(h('main', { class: 'screen result demo-end' }, portrait('spekkie'), h('h1', {}, t.demo.done), h('p', { class: 'tip' }, t.demo.doneText),
+    spot.replaceChildren(h('main', { class: 'screen result demo-end' }, portrait('spekkie'), h('h1', {}, t.demo.done), h('p', { class: 'tip' }, t.demo.doneText), touch.tipDue() && h('p', { class: 'touch-tip' }, t.touch.tip),
       h('div', { class: 'row' }, h('button', { class: 'btn large', onclick: () => forward(true) }, t.demo.more), h('button', { class: 'btn primary large', onclick: () => createScreen() }, t.demo.make))));
     done.start((dt) => { if ((quiet += dt) >= away) forward(false); });
   }

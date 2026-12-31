@@ -53,6 +53,7 @@ Worlds 2 and 3 have **not** been played by children yet. Ask about them, and for
    the draft side by side. Add the result to design.md.
 3. Build (below). `dutch-editor` checks the text, `playtester` plays it.
 4. `npm test`, `npm run e2e`, and `npm run look -- <room>` for every new room. Look at the pictures.
+   Also play it on a phone, or at 390 x 844 and 844 x 390 with touch: is every word readable, and can everything be done by tapping?
 5. Raise the version, open a pull request. Merging publishes, so the owner decides when.
 
 What worked for worlds 2 and 3: 7 rooms, two new letters at a time followed by a room without new letters, a different
@@ -95,6 +96,13 @@ These need a change as soon as world 4 has rooms:
 - `worlds.ts`: give the world a `map` picture. `nl.ts`: `theEnd` says that the clouds are still being built.
 - `tests/e2e/game.spec.ts`: add the rooms to `ROOMS`, the world to `WORLD_NAMES` and riddles to `RIDDLES`; count the locked cabinets.
 - `docs/design.md` and this page.
+
+### Games on a phone
+
+`Round` calls `fit(aspect)` on a game when its field is narrow, and `fit()` when there is room again; this can happen halfway a game.
+Show less of the picture with `zoom` or `cover` from `src/games/fx.ts` and move words closer together. Keep the desktop arrangement as
+it is. `tests/e2e/touch.spec.ts` checks every game in the Speelhal: words inside the field and at least 16 pixels high.
+Texts say *Tik op* instead of *Druk op* on touch screens; `touch.goal` does that for goals of rooms.
 
 ### Traps we fell into
 

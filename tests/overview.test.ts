@@ -24,6 +24,13 @@ test('practice counts as time but not as accuracy, and breaks not at all', () =>
   expect(o.letters.j).toBeUndefined();
 });
 
+test('tapped games count as time and as played, without saying anything about typing', () => {
+  const o = look(make(1), make(1, { touch: true, keys: { f: { hits: 0, misses: 90 } }, mixups: { 'f>d': 90 } }), make(1, { kind: 'practice', touch: true }));
+  expect(o).toMatchObject({ rounds: 2, tapped: 1, seconds: 360, letters: { f: { right: 90, presses: 100 } }, mixups: [] });
+  expect(o.games).toMatchObject([{ game: 'splash', played: 2 }]);
+  expect(look(make(1)).tapped).toBe(0);
+});
+
 test('riddles count as played, without saying anything about typing', () => {
   const o = look(make(1, { stage: 'w1-deur' }), make(1, { stage: 'w2-reiger' }), make(1, { stage: 'arcade-wie' }));
   expect(o).toMatchObject({ rounds: 3, accuracy: [], letters: {} });

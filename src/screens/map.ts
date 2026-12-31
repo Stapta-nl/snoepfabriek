@@ -10,6 +10,7 @@ import { show } from '../ui/app';
 import { backdropMarkup } from '../ui/backdrops';
 import { heroSvg } from '../ui/character';
 import { h, markup, modal, s } from '../ui/dom';
+import { touch } from '../ui/touch';
 import { arcadeScreen, clockChoice, ICONS, openGames } from './arcade';
 import { bookScreen } from './book';
 import { createScreen } from './create';
@@ -76,7 +77,7 @@ export function mapScreen(p: Profile, world?: number): void {
   const here = shown === furthest ? rooms.indexOf(current) : rooms.length - 1;
   const title = h('h2');
   const goal = h('p');
-  const describe = (i: number) => { title.textContent = rooms[i]!.title; goal.textContent = rooms[i]!.goal; };
+  const describe = (i: number) => { title.textContent = rooms[i]!.title; goal.textContent = touch.goal(rooms[i]!.goal); };
   describe(here);
   const path = rooms.map(({ at }, i) => {
     if (!i) return `M${at[0]} ${at[1]}`;
@@ -105,7 +106,7 @@ export function mapScreen(p: Profile, world?: number): void {
       ...rooms.map((st, i) => {
         const open = i <= here, stars = p.stages[st.id]?.stars ?? 0;
         return h('button', {
-          class: `node ${st.game}${i === here ? ' here' : ''}${stars ? ' done' : ''}`, style: `left:${st.at[0]}%;top:${st.at[1]}%`,
+          class: `node ${st.game}${i === here ? ' here' : ''}${stars ? ' done' : ''}`, style: `--x:${st.at[0]}%;--y:${st.at[1]}%`,
           disabled: !open, autofocus: i === here, 'aria-label': `${st.title}, ${stars} ${t.stars}`,
           onclick: () => playScreen(p, st), onfocus: () => describe(i), onmouseenter: () => describe(i),
         }, i === here && heroSvg(p.character), h('span', { class: 'disc' }, open ? ICONS[st.game] : '🔒'),

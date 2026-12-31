@@ -131,10 +131,11 @@ export function parentsScreen(p: Profile): void {
   function draw(id: string): void {
     const real = overview(records, id), example = !real, o = real ?? overview(exampleRecords(new Date()), EXAMPLE)!;
     const total = minutes(o.seconds);
-    view.replaceChildren(
+    view.replaceChildren(...[
       example ? h('p', { class: 'example-note' }, h('span', { class: 'example-tag' }, text.example), ' ', text.noData(nameOf(id))) : h('p', {}, text.period(date(o.first), date(o.last)), ' ', text.called(nameOf(id), anonymous(ids.indexOf(id)))),
+      o.tapped > 0 && h('p', {}, text.tapped(o.tapped)),
       h('ul', { class: 'totals' }, ...([[o.days, text.days(o.days)], [total, text.minutes(total)], [o.rounds, text.rounds(o.rounds)]] as const).map(([n, label]) => h('li', {}, h('b', {}, number.format(n)), ` ${label}`))),
-      timeCard(o, example), accuracyCard(o, example), lettersCard(o, example), gamesCard(o, example));
+      timeCard(o, example), accuracyCard(o, example), lettersCard(o, example), gamesCard(o, example)].filter((x) => x !== false));
   }
   draw(p.id);
 
