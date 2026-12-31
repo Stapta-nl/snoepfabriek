@@ -6,6 +6,7 @@ import { unlockAchievements } from '../core/achievements';
 import { sound } from '../core/audio';
 import { levelOf } from '../core/level';
 import { PACE_START, Pacer } from '../core/pace';
+import { openParts, partOf, type Part } from '../core/parts';
 import { applyRound, BREWS_KEPT, HARD_LETTER, passRoom, TEMPO, type Profile } from '../core/profile';
 import { session } from '../core/session';
 import { store } from '../core/store';
@@ -20,6 +21,7 @@ import { Keyboard } from '../ui/keyboard';
 import { playScene } from '../ui/scene';
 import { arcadeScreen } from './arcade';
 import { withBreak } from './break';
+import { createScreen } from './create';
 import { mapScreen } from './map';
 
 /** After this many losses in a row the secret passage opens. */
@@ -179,15 +181,18 @@ function game(p: Profile, stage: Stage): void {
       const level = levelOf(p.sweets).level;
       const speed = time > 0 && typing ? Math.round((hits / time) * 60) : 0;
       const stars = starsFor(won, accuracy);
+      const had = openParts(p);
       const mastered = applyRound(p, {
         stageId: stage.id, stars, accuracy, speed, bestCombo, keys: recorder.keys, attempts: recorder.attempts,
         clean: recorder.clean, feats: extra, clue: won ? stage.clue : undefined, day: today,
       });
+      // Parts from prizes are announced with the prize.
+      const parts = openParts(p).filter((x) => !had.includes(x));
       const fresh = unlockAchievements(p);
       store.save(p);
       if (won) sound.win(); else sound.lose();
       const summary = () => result(p, stage, {
-        stars, accuracy, speed, typing: typing && hits > 0, clue: firstClue, fresh, mastered, sweets: recorder.clean,
+        stars, accuracy, speed, typing: typing && hits > 0, clue: firstClue, fresh, parts, mastered, sweets: recorder.clean,
         levelUp: levelOf(p.sweets).level > level, streak: firstToday ? { ...streakOf(p.days, today), old: bestStreak } : undefined,
       });
       // Short pause so the last move can be seen, unless the player has already left.
@@ -247,6 +252,8 @@ function game(p: Profile, stage: Stage): void {
 interface Summary {
   stars: number; accuracy: number; speed: number; typing: boolean; clue?: string;
   fresh: ReturnType<typeof unlockAchievements>;
+  /** Parts of the hero that a new level opened. */
+  parts: Part[];
   mastered: string[]; sweets: number; levelUp: boolean;
   /** Only after the first game of the day. */
   streak?: ReturnType<typeof streakOf> & { old: number };
@@ -287,10 +294,13 @@ function result(p: Profile, stage: Stage, r: Summary): void {
     h('div', { class: 'finds' },
       clue && h('div', { class: 'clue' }, h('span', { class: 'clue-icon' }, clue.icon), h('div', {}, h('small', {}, t.foundClue), h('strong', {}, clue.title), h('p', {}, clue.text))),
       ...r.fresh.map((a) => h('div', { class: 'trophy got' }, h('span', { class: 'clue-icon' }, a.icon),
-        h('div', {}, h('small', {}, t.newTrophy), h('strong', {}, a.title), h('p', {}, a.hat ? t.newHat : a.text))))),
+        h('div', {}, h('small', {}, t.newTrophy), h('strong', {}, a.title), h('p', {}, partOf(a) ? t.newPart(partOf(a)!.option) : a.text)))),
+      ...r.parts.map(({ kind, option }) => h('div', { class: 'trophy got' }, heroSvg({ ...p.character, [kind]: option }),
+        h('div', {}, h('small', {}, t.newHat), h('strong', {}, option), h('p', {}, t.partLevel(level.level)))))),
     fun,
     h('div', { class: 'row' },
       go(arcade ? t.arcade : t.toMap, () => (arcade ? arcadeScreen(p) : mapScreen(p))),
+      (r.parts.length > 0 || r.fresh.some(partOf)) && go(t.hero, () => createScreen(p)),
       won && !arcade && go(t.again, retry),
       passage && go(t.passage, takePassage, 'btn primary large'),
       theEnd ? go(t.arcade, () => arcadeScreen(p), 'btn primary large', true) : won && !arcade ? go(t.next, onward, 'btn primary large', true) : go(t.again, retry, 'btn primary large', true))));

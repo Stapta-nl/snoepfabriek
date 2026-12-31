@@ -1,6 +1,7 @@
 import { t } from '../content/nl';
 import { STAGES, worldOf, WORLDS } from '../content/worlds';
 import { levelOf } from '../core/level';
+import { newParts } from '../core/parts';
 import { exportProfile, type Profile, type Tempo } from '../core/profile';
 import { store } from '../core/store';
 import { dayKey, streakOf } from '../core/streak';
@@ -88,7 +89,7 @@ export function mapScreen(p: Profile, world?: number): void {
 
   show(h('main', { class: 'screen map' },
     h('header', { class: 'bar' },
-      h('button', { class: 'who', onclick: () => createScreen(p), title: t.edit }, heroSvg(p.character), h('strong', {}, p.name)),
+      h('button', { class: 'who', onclick: () => createScreen(p) }, heroSvg(p.character), h('span', {}, h('strong', {}, p.name), h('span', { class: 'who-edit' }, t.hero)), newParts(p).length > 0 && h('span', { class: 'new-mark' }, t.newMark)),
       h('span', { class: 'level' }, h('b', {}, t.level(level)), h('progress', { max: size, value: into, 'aria-label': t.level(level) })),
       h('button', { class: `stat streak${streak.playedToday ? ' lit' : ''}`, title: t.streak, onclick: () => streakInfo(p) }, `🔥 ${streak.current}`),
       h('span', { class: 'stat', title: t.stars }, `★ ${totalStars(p)}`),

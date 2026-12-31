@@ -69,7 +69,8 @@ a riddle just before the boss, and a boss that uses everything.
 | Game with a clock | also `CLOCKED` in `screens/arcade.ts` and `PACED` in `screens/play.ts`; it must work with `api.timed` false |
 | New boss | `boss` in the room; drawing in `ui/character.ts`; `who`, `Attack` in `stage.ts`; `games/boss.ts` |
 | New actor or set | `story.ts`, `ui/character.ts` or `ui/backdrops.ts`, sizes in `ui/scene.ts`, voice in `core/audio.ts`, name in `nl.ts` |
-| Prizes and hats | `core/achievements.ts`, `content/character.ts`, `ui/character.ts` |
+| Prizes | `core/achievements.ts`; `hat`, `shape` or `extra` names the part a prize opens |
+| Parts of the hero (characters, hats, accessories) | name in `CHARACTER_OPTIONS` in `content/character.ts`, drawing in `ui/character.ts`. Free unless it is in `PART_LEVELS` or belongs to a prize. The "Nieuw" mark comes by itself; never add to `FIRST_OPTIONS`. Snouts go in `LOW_MOUTH`, narrow or odd bodies in `NECK`. Look at it with every hat and accessory, and in the movement break |
 
 `Choices` and `differentWords` in `src/games/choices.ts` handle several words on screen. `koor.ts`, `brouw.ts`,
 `lantaarn.ts`, `trein.ts`, `bonbon.ts` and `theater.ts` are good examples of games without a clock. `api.offer` lights up several keys to

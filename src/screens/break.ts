@@ -9,7 +9,7 @@ import { store } from '../core/store';
 import { dayKey } from '../core/streak';
 import { show } from '../ui/app';
 import { backdropMarkup } from '../ui/backdrops';
-import { actorMarkup, moverMarkup } from '../ui/character';
+import { actorMarkup, behindMarkup, heroMarkup, moverMarkup } from '../ui/character';
 import { h, markup, s } from '../ui/dom';
 import { homeScreen } from './home';
 
@@ -35,7 +35,7 @@ export function breakScreen(p: Profile, next: () => void): void {
   store.save(p);
   const moves = pickMoves();
   const figure = (who: 'hero' | 'spekkie', x: number, scale: number) => s('g', { transform: `translate(${x} 450) scale(${scale})` },
-    s('g', { class: 'mover' }, markup(moverMarkup(actorMarkup(who, p.character), who === 'hero' ? COLORS[p.character.color]! : '#ffd9e6'), { transform: `translate(0 ${who === 'hero' ? -58 : -44})` })));
+    s('g', { class: 'mover' }, markup(who === 'hero' ? behindMarkup(p.character) + moverMarkup(heroMarkup(p.character, ''), COLORS[p.character.color]!, p.character.shape === 'octopus') : moverMarkup(actorMarkup(who, p.character), '#ffd9e6'), { transform: `translate(0 ${who === 'hero' ? -58 : -44})` })));
   const stage = s('svg', { viewBox: '0 0 1000 560', 'aria-hidden': 'true' }, markup(backdropMarkup('hal')), figure('spekkie', 700, 1.4), figure('hero', 400, 2));
   const text = h('p', { class: 'break-text', 'aria-live': 'polite' });
   const caution = h('p', { class: 'break-note' });

@@ -28,7 +28,7 @@ test('every world teaches exactly the letters it promises', () => {
 
 test('references exist and ids are unique', () => {
   for (const stage of STAGES) for (const clue of [stage.clue, ...(stage.clues ?? [])]) if (clue) expect(CLUES).toHaveProperty(clue);
-  for (const a of ACHIEVEMENTS) if (a.hat) expect(CHARACTER_OPTIONS.hat).toContain(a.hat);
+  for (const a of ACHIEVEMENTS) for (const part of ['hat', 'shape', 'extra'] as const) if (a[part]) expect(CHARACTER_OPTIONS[part]).toContain(a[part]);
   for (const a of ARCADE) expect(STAGES.map((x) => x.id)).toContain(a.room);
   expect(new Set(STAGES.map((x) => x.id)).size).toBe(STAGES.length);
   expect(new Set(ACHIEVEMENTS.map((x) => x.id)).size).toBe(ACHIEVEMENTS.length);
