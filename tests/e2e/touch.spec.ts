@@ -257,9 +257,7 @@ for (const size of SIZES) {
 }
 
 for (const size of SIZES.slice(0, 4)) {
-  test(`story, practice, riddle, result and break fit ${size.width} x ${size.height}`, async ({ page }) => {
-    // Losing takes a few rounds by the clock, and a busy computer draws too few frames to keep up.
-    test.slow();
+  test(`story, riddle and result fit ${size.width} x ${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
     await openRoom(page, 4);
     await check(page, 'story');
@@ -268,15 +266,17 @@ for (const size of SIZES.slice(0, 4)) {
     for (const ch of 'kajak') await tapKey(page, ch);
     await play(page);
     await check(page, 'result');
-    await page.evaluate(() => { localStorage.snoepfabriek = JSON.stringify({ profiles: [{ id: 'test', name: 'Testje', stages: {} }] }); });
-    await page.reload();
-    await page.locator('.player', { hasText: 'Testje' }).tap();
-    await page.locator('.node.here').tap();
+  });
+
+  // Its own page, not a reload: Chrome can lose the storage of a file page that reloads at once.
+  test(`practice, losing and break fit ${size.width} x ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openRoom(page, 0);
     await skip(page);
     await check(page, 'practice');
     await skip(page);
     for (let round = 1; round <= 4; round++) {
-      await expect(page.getByRole('heading', { name: 'Bijna!' })).toBeVisible({ timeout: 80_000 });
+      await expect(page.getByRole('heading', { name: 'Bijna!' })).toBeVisible({ timeout: 20_000 });
       await check(page, 'lost');
       await page.getByRole('button', { name: round < 4 ? 'Nog een keer' : 'Geheime gang' }).tap();
     }
@@ -288,13 +288,15 @@ for (const size of SIZES.slice(0, 4)) {
 
 test.describe('with a mouse', () => {
   test.use({ viewport: { width: 1280, height: 720 }, hasTouch: false, isMobile: false });
-  test('keys can be clicked too, and the riddle door stays without a keyboard', async ({ page }) => {
+  test('keys can be clicked too', async ({ page }) => {
     await open(page);
     await expect(page.locator('.demo-invite')).toHaveText('Druk op een letter en speel mee!');
     await page.locator('.key[data-k="f"]').click();
     await expect(page.locator('.attract')).toHaveAttribute('data-by', 'you');
-    await page.evaluate((rooms) => { localStorage.snoepfabriek = JSON.stringify({ profiles: [{ id: 'test', name: 'Testje', stages: Object.fromEntries(rooms.map((r) => [r, { stars: 1, accuracy: 1, plays: 1 }])) }] }); }, ROOMS.slice(0, 4));
-    await page.reload();
+  });
+
+  test('the riddle door stays without a keyboard', async ({ page }) => {
+    await open(page, { done: 4 });
     await page.locator('.player', { hasText: 'Testje' }).click();
     await page.locator('.node.here').click();
     await page.getByRole('button', { name: 'Overslaan' }).click();
