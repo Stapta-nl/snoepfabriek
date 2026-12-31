@@ -13,13 +13,15 @@ on:
         default: '3'
   push:
     branches: [main]
+    paths-ignore: ['**.md', '.claude/**']
 
 permissions:
   contents: read
 
 concurrency:
   group: long-test-${{ github.ref }}
-  cancel-in-progress: true
+  # A run that has started is finished first; of the ones that wait, only the newest is kept.
+  cancel-in-progress: false
 
 jobs:
   play:
