@@ -62,6 +62,17 @@ a clock.
 - **"Met de klok" or "Op jouw beurt".** One switch per player. Opponents then move on key presses instead of a clock. Same stars and clues.
 - After world 1, three of the new games open in the Speelhal straight away, with the letters known so far.
 
+### Snoeptweeling
+
+An idea of one of the children, only in the Speelhal (`tweeling`); it opens after world 1. Twelve cards lie face down, each
+with a word; typing the word turns the card. Find the six pairs. Cannot be lost.
+
+- **Nothing hurries.** Two cards that differ stay open until the space bar or the next word, so everybody looks as long as they like.
+- **A new word every time a card turns back.** What you remember is the place of the picture, and there is always something new to type.
+- **Words are matched on everything typed so far** and none is the beginning of another. Backspace drops a word that was started by accident.
+- **Your own hero** is one of the pairs. After 12 turns the twin wiggles if it has been seen before, so it never drags on.
+- The name of the well-known card game is a trademark, so we do not use it.
+
 ## World 3: De Chocoladevulkaan
 
 Designed before children had played world 2, so it keeps to what worked and has no room with new letters and a clock.

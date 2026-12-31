@@ -309,6 +309,10 @@ dialog .end { width: 100%; }
 .order circle { fill: #ffe0b8; } .order { opacity: .5; } .order.now, .order.done { opacity: 1; } .order.now circle { stroke: var(--pink); stroke-width: 7; } .field .order.done text { fill: #1d8f7a; }
 .tin-back { visibility: hidden; } .turned .tin-back { visibility: visible; } .turned .word { display: none; } .turned { animation: turn .5s; opacity: .7; } .nudge { animation: none; } .nudge .jar { animation: shake .5s 3; } .giggle { animation: shake .2s 4; }
 .asleep .eyes { animation: none; transform: scaleY(.15); }
+.twins { background: #2c3566; } .card-paper { fill: var(--pink); stroke: var(--ink); stroke-width: 5; } .card-edge { fill: none; stroke: #ffd9e6; stroke-width: 5; stroke-dasharray: 2 13; stroke-linecap: round; }
+.card { transition: filter .2s; } .card-face { visibility: hidden; } .open .card-face { visibility: visible; } .open .card-back { display: none; } .open .card-paper { fill: var(--cream); }
+.flip { animation: flip .3s; } .found .card-paper { fill: #a5e8c0; } .found { animation: swell .5s; } .card.hint { animation: shake .5s 3; }
+.started .card.now .card-paper { stroke: var(--lemon); stroke-width: 9; } .started .card:not(.now):not(.open) { filter: brightness(.6); } .twins:not(.started) .next, .card:not(.now) .next { fill: var(--ink); text-decoration: none; }
 .caption { fill: #2a1430cc; }
 .does { transform-box: fill-box; transform-origin: 50% 100%; } .danst { animation: sway .5s infinite; } .rolt { transform-origin: center; animation: rotate 1.1s linear infinite; } .gilt { animation: shake .18s infinite; } .fluit { animation: bob .5s infinite; }
 .groeit { animation: grows 2.4s ease-in-out infinite; } .stinkt { animation: sway 1.6s infinite; } .niest { animation: sneeze 1.5s infinite; } .toetert { animation: talk .3s infinite; } .orbit { animation: orbit 2.6s ease-in-out infinite; }
@@ -324,6 +328,7 @@ dialog .end { width: 100%; }
 @keyframes nudge { 50% { transform: translateX(5px); } }
 @keyframes hop { 40% { transform: translateY(-62px) scale(.95, 1.06); } 85% { transform: scale(1.08, .9); } }
 @keyframes turn { 50% { transform: scaleX(-1); } }
+@keyframes flip { from { transform: scaleX(0); } }
 @keyframes swell { 40%, 70% { transform: scale(1.3); } }
 @keyframes faint { 30% { transform: rotate(-8deg); } to { transform: translateY(26px) scale(1.08, .72); } }
 @keyframes quake { 20%, 60% { transform: translate(-11px, 5px); } 40%, 80% { transform: translate(11px, -5px); } }

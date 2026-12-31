@@ -111,6 +111,43 @@ for (const [game, done] of [['sprong', 6], ['koor', 6], ['lantaarn', 6], ['brouw
   });
 }
 
+/** The word on the first closed card with (or without) this picture, or on any closed card. */
+const cardWord = (page: Page, face?: string, same = true) => page.evaluate(([f, equal]) => {
+  const card = [...document.querySelectorAll('.card:not(.open):not(.found)')].find((c) => f === undefined || (c.querySelector('.card-face')!.innerHTML === f) === equal)!;
+  return { word: card.querySelector('.word')!.textContent!, face: card.querySelector('.card-face')!.innerHTML };
+}, [face, same] as const);
+
+test('twins are found by typing the words on the cards', async ({ page }) => {
+  await openMap(page, 6);
+  await page.getByRole('button', { name: 'Speelhal' }).click();
+  await page.locator('.cabinet.tweeling').click();
+  await expect(page.locator('.card')).toHaveCount(12);
+  // Two different pictures stay open until the player has seen enough, and then get new words.
+  const first = await cardWord(page);
+  await page.keyboard.type(first.word);
+  await expect(page.locator('.card.open')).toHaveCount(1);
+  const other = await cardWord(page, first.face, false);
+  await page.keyboard.type(other.word);
+  await expect(page.locator('.card.open')).toHaveCount(2);
+  await page.waitForTimeout(500);
+  await expect(page.locator('.card.open')).toHaveCount(2);
+  await page.keyboard.press('Space');
+  await expect(page.locator('.card.open')).toHaveCount(0);
+  expect((await cardWord(page, first.face)).word).not.toBe(first.word);
+  // A word that was started by accident can be dropped.
+  await page.keyboard.press((await cardWord(page)).word[0]!);
+  await expect(page.locator('.twins.started')).toHaveCount(1);
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('.twins.started')).toHaveCount(0);
+  for (let pair = 1; pair <= 6; pair++) {
+    const one = await cardWord(page);
+    await page.keyboard.type(one.word);
+    await page.keyboard.type((await cardWord(page, one.face)).word);
+    await expect(page.locator('.card.found')).toHaveCount(pair * 2);
+  }
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+});
+
 test('the dragon can be beaten without a clock, sentences and all', async ({ page }) => {
   await openMap(page, 19, { timed: false });
   await page.locator('.node.here').click();
@@ -196,7 +233,7 @@ test('losing opens a secret passage, and later a movement break', async ({ page 
 test('free play works for a game that was found, and keeps the streak', async ({ page }) => {
   await openMap(page, 2);
   await page.getByRole('button', { name: 'Speelhal' }).click();
-  await expect(page.locator('.cabinet:disabled')).toHaveCount(11);
+  await expect(page.locator('.cabinet:disabled')).toHaveCount(12);
   await page.locator('.cabinet.hap').click();
   await play(page);
   await expect(page.locator('.stars .on')).toHaveCount(3);

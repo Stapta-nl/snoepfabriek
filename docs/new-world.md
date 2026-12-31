@@ -67,6 +67,7 @@ a riddle just before the boss, and a boss that uses everything.
 | Rooms, scenes, word lists, clues | new `src/content/world4.ts`, same shape as `world3.ts`; words that only one game uses in a file like `volcano.ts` |
 | Add the world | `WORLDS`, `CLUES` and `ARCADE` in `src/content/worlds.ts` |
 | New kind of game | `GameKind` in `stage.ts`, a file in `src/games`, `GAMES` in `src/games/index.ts`, `t.games` in `nl.ts`, `ICONS` in `screens/arcade.ts` |
+| Game without a room in the story | also `ARCADE_ONLY` in `worlds.ts`, with its goal in `nl.ts`; `tweeling.ts` is an example |
 | Game with a clock | also `CLOCKED` in `screens/arcade.ts` and `PACED` in `screens/play.ts`; it must work with `api.timed` false |
 | Game in the demo | `DEMOS` in `src/content/demo.ts`, captions in `t.demo` in `nl.ts`; see below |
 | New boss | `boss` in the room; drawing in `ui/character.ts`; `who`, `Attack` in `stage.ts`; `games/boss.ts` |

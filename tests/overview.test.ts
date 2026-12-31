@@ -97,4 +97,5 @@ test('the example fills every part of the overview', () => {
   expect(o.mixups.length).toBeGreaterThan(1);
   expect(new Set(Object.values(o.letters).map(band))).toEqual(new Set([0, 1, 2]));
   expect(exampleRecords(new Date()).every((r) => gameOf(r.stage))).toBe(true);
+  expect(gameOf('arcade-tweeling')).toBe('tweeling');
 });
