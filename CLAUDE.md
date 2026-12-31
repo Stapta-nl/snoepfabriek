@@ -33,7 +33,8 @@ are, what is next and what to watch out for.
 
 ## Publishing
 
-Work on a branch and open a pull request. Merging to `main` publishes to GitHub Pages. To also make a
+Work on a branch and open a pull request. Merging to `main` publishes to GitHub Pages. All tests run first, side by side. The workflow
+*Long test* plays everything several times next to that, without holding up publishing; start it by hand in the Actions tab for any branch. To also make a
 release with the offline file, raise the version with `npm version minor --no-git-tag-version` in the
 pull request.
 

@@ -5,7 +5,7 @@ and the teaching plan. Keep this page up to date: after a world is built, replac
 
 ## Where we are
 
-Worlds 1, 2 and 3 are built (version 0.5.0). World 4, **De Suikerspinwolken**, is next: letters b v p c z.
+Worlds 1, 2 and 3 are built (version 0.6.0). World 4, **De Suikerspinwolken**, is next: letters b v p c z.
 Only its line in the table of design.md is decided; rooms, games and clues still need a design.
 
 ### Learned from playtests
