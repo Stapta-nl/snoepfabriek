@@ -1,3 +1,4 @@
+import { DEMOS } from '../src/content/demo';
 import { expect, test } from 'vitest';
 import { ANIMALS, misfits, questionsFor, THIEVES } from '../src/content/animals';
 import { FIRST_NAMES, INGREDIENTS, LAST_NAMES, SPELLS } from '../src/content/brew';
@@ -88,4 +89,13 @@ test('the questions about the animals always leave only the culprit', () => {
 test('a lemonade always has a bright colour of its own', () => {
   expect(mix(Object.keys(INGREDIENTS))).toMatch(/^hsl\(\d+ 78% 62%\)$/);
   expect(mix(['gras', 'sla'])).not.toBe(mix(['kersen', 'gelei']));
+});
+
+test('demo captions are short, and its games can be played with the letters of world 1', () => {
+  for (const d of DEMOS) {
+    for (const cue of d.cues) expect(cue.text.length, cue.text).toBeLessThanOrEqual(70);
+    const words = arcadeStage(d.game, '', [...WORLDS[0]!.stages]).words;
+    expect(words.length).toBeGreaterThan(8);
+    for (const w of words) expect(w).toMatch(/^[asdfjkl]+$/);
+  }
 });

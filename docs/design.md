@@ -115,6 +115,18 @@ Designed before children had played world 2, so it keeps to what worked and has 
 - **"Nieuw"** marks open parts the player has not seen in the editor yet, just earned or added in an update, and a small mark on *Mijn held* points there. Looking once clears it. Nothing is ever temporary.
 - **Locked parts say how to earn them** when chosen with the mouse or the arrow keys.
 
+## The opening screen
+
+The game opens like an arcade cabinet: real mini games play by themselves, one after the other (`src/screens/attract.ts`).
+
+- **A demo you can grab.** A simulated player types like a practised child, with a mistake now and then. Any letter or the space bar takes over, in the same game and at the same point.
+- **A fair handover.** The key that takes over is a hit if it was the right one and never a mistake. The game stands still until the next letter (at most 3 seconds) and goes on at a gentle pace that follows the player. Winning or losing, the end is friendly.
+- **One idea at a time.** Captions are above the game, never over it, and appear when they are happening: a mistake, a golden word, a full bar.
+- **Your own hero is always one click away.** The latest five players, *Nieuwe speler* and the home screen are next to the demo, also by Tab. Escape goes to the home screen, which stays calm: no demo starts there by itself.
+- **Nobody there?** After 20 seconds without a key (40 on the end screen) the demo goes on.
+- **No trace.** Demo rounds use a player that is never saved: no stars, streak, breaks or play data. The demo is silent until somebody joins in.
+- **No spoilers.** Only games and story from world 1, and never who did it.
+
 ## Keeping it going
 
 - **Show, don't tell.** Moving characters in illustrated scenes play out the story, with at most 70 characters per speech bubble. Scenes and practice are skipped when a room is replayed.
