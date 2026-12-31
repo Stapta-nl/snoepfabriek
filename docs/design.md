@@ -82,6 +82,18 @@ Designed before children had played world 2, so it keeps to what worked and has 
 - **Sentences under fire** get more time per letter than words, the first one waits for the first letter, half a shield saves the heart, and a finished shield gives 1.5 seconds of rest.
 - **Finger load:** no words with M next to U or N next to U (one finger jumping two rows). `wow` ties only two of the five ribbons, because it is all ring fingers. The theatre pauses 3 seconds after an act.
 
+## The opening screen
+
+The game opens like an arcade cabinet: real mini games play by themselves, one after the other (`src/screens/attract.ts`).
+
+- **A demo you can grab.** A simulated player types like a practised child, with a mistake now and then. Any letter or the space bar takes over, in the same game and at the same point.
+- **A fair handover.** The key that takes over is a hit if it was the right one and never a mistake. The game stands still until the next letter (at most 3 seconds) and goes on at a gentle pace that follows the player. Winning or losing, the end is friendly.
+- **One idea at a time.** Captions are above the game, never over it, and appear when they are happening: a mistake, a golden word, a full bar.
+- **Your own hero is always one click away.** The latest five players, *Nieuwe speler* and the home screen are next to the demo, also by Tab. Escape goes to the home screen, which stays calm: no demo starts there by itself.
+- **Nobody there?** After 20 seconds without a key (40 on the end screen) the demo goes on.
+- **No trace.** Demo rounds use a player that is never saved: no stars, streak, breaks or play data. The demo is silent until somebody joins in.
+- **No spoilers.** Only games and story from world 1, and never who did it.
+
 ## Keeping it going
 
 - **Show, don't tell.** Moving characters in illustrated scenes play out the story, with at most 70 characters per speech bubble. Scenes and practice are skipped when a room is replayed.

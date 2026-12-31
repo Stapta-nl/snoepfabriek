@@ -224,6 +224,8 @@ test('a new hero is saved and can move to another computer', async ({ page, brow
 
   const other = await (await browser.newContext()).newPage();
   await other.goto(URL);
+  // The game opens with the demo; loading a player is on the home screen.
+  await other.getByRole('button', { name: 'Beginscherm' }).click();
   await other.locator('input[type=file]').setInputFiles(file);
   await expect(other.locator('.player', { hasText: 'Testje' })).toBeVisible();
 });

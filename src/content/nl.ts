@@ -5,6 +5,27 @@ import type { Actor } from './story';
 /** All interface text. For another language: make a copy with the same shape. Story text is in world*.ts. */
 export const t = {
   title: 'De Snoepfabriek', subtitle: 'en het gestolen recept',
+  /** Opening screen: captions have at most 70 characters. */
+  demo: {
+    tag: 'Demo', join: 'Druk op een letter en speel mee!', yours: 'Nu ben jij!', go: 'Typ de letter die oplicht. Rustig aan!',
+    own: 'Speel met je eigen held', home: 'Beginscherm', all: (n: number) => `Alle spelers (${n})`, watch: '▶ Probeer de demo',
+    done: 'Goed gedaan!', doneText: 'Met je eigen held bewaar je sterren en vind je aanwijzingen.', more: 'Nog een spel', make: 'Maak je eigen held',
+    magic: 'Typ een letter en je verft de vloer!',
+    keys: 'Kijk onderaan: de toets én de vinger lichten op.',
+    mistake: 'Foutje? Geeft niks! Goed typen telt, snel zijn niet.',
+    kart: 'Elke goede letter geeft gas!',
+    gold: 'Een gouden woord! Zonder fout krijg je een verrassing.',
+    clock: 'Met de klok of op jouw beurt? Jij kiest hoe je speelt.',
+    pads: 'Hier tikt geen klok. Kies een blad en spring!',
+    hero: 'Maak je eigen held. Welk snoepje of dier word jij?',
+    many: 'Er zijn nog veel meer spellen. Elk spel gaat anders!',
+    eat: 'Hap! Typ wat er valt en je held eet het op.',
+    private: 'Alles wat je speelt, blijft op deze computer.',
+    power: 'De balk is vol! Met de spatie hap je alles op.',
+    boss: 'Een baas! Typ een woord en spring weg.',
+    story: 'Het geheime recept is gestolen! Help jij zoeken?',
+    clues: 'Vind aanwijzingen en ontdek zelf wie het deed.',
+  },
   who: 'Wie gaat er op avontuur?', newPlayer: 'Nieuwe speler', load: 'Speler inladen', stars: 'sterren',
   cantSave: 'Let op: deze browser kan je avontuur niet bewaren. Sla je speler op als bestand via Instellingen.',
   create: 'Maak je held', edit: 'Verander je held', name: 'Naam', namePlaceholder: 'Hoe heet je held?', needName: 'Geef je held eerst een naam.',

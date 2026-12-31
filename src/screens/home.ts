@@ -6,6 +6,7 @@ import { canSave, store } from '../core/store';
 import { show } from '../ui/app';
 import { heroSvg } from '../ui/character';
 import { h, modal } from '../ui/dom';
+import { attractScreen } from './attract';
 import { createScreen } from './create';
 import { mapScreen } from './map';
 
@@ -25,17 +26,20 @@ async function load(input: HTMLInputElement): Promise<void> {
     [{ label: t.cancel }, { label: t.replace, primary: true, run: accept }]);
 }
 
+export const playerButton = (p: Profile, autofocus = false) => h('button', { class: 'player', autofocus, onclick: () => mapScreen(p) },
+  heroSvg(p.character), h('strong', {}, p.name), h('span', {}, `★ ${totalStars(p)}`));
+export const newPlayerButton = (autofocus = false) => h('button', { class: 'player new', autofocus, onclick: () => createScreen() },
+  heroSvg({ ...DEFAULT_CHARACTER, color: 'munt', eyes: 'blij' }), h('strong', {}, t.newPlayer), h('span', {}, '+'));
+
 export function homeScreen(): void {
   const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => void load(file) });
   show(h('main', { class: 'screen home' },
     h('header', { class: 'logo' }, h('h1', {}, t.title), h('p', {}, t.subtitle)),
     h('h2', {}, t.who),
     h('div', { class: 'players' },
-      ...store.profiles.map((p, i) => h('button', { class: 'player', autofocus: i === 0, onclick: () => mapScreen(p) },
-        heroSvg(p.character), h('strong', {}, p.name), h('span', {}, `★ ${totalStars(p)}`))),
-      h('button', { class: 'player new', autofocus: !store.profiles.length, onclick: () => createScreen() },
-        heroSvg({ ...DEFAULT_CHARACTER, color: 'munt', eyes: 'blij' }), h('strong', {}, t.newPlayer), h('span', {}, '+'))),
-    h('button', { class: 'btn quiet', onclick: () => file.click() }, t.load), file,
+      ...store.profiles.map((p, i) => playerButton(p, i === 0)), newPlayerButton(!store.profiles.length)),
+    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: attractScreen }, t.demo.watch),
+      h('button', { class: 'btn quiet', onclick: () => file.click() }, t.load)), file,
     !canSave && h('p', { class: 'warning' }, t.cantSave),
     h('p', { class: 'small' }, `${t.version} ${__APP_VERSION__}`)));
 }

@@ -67,6 +67,7 @@ a riddle just before the boss, and a boss that uses everything.
 | Add the world | `WORLDS`, `CLUES` and `ARCADE` in `src/content/worlds.ts` |
 | New kind of game | `GameKind` in `stage.ts`, a file in `src/games`, `GAMES` in `src/games/index.ts`, `t.games` in `nl.ts`, `ICONS` in `screens/arcade.ts` |
 | Game with a clock | also `CLOCKED` in `screens/arcade.ts` and `PACED` in `screens/play.ts`; it must work with `api.timed` false |
+| Game in the demo | `DEMOS` in `src/content/demo.ts`, captions in `t.demo` in `nl.ts`; see below |
 | New boss | `boss` in the room; drawing in `ui/character.ts`; `who`, `Attack` in `stage.ts`; `games/boss.ts` |
 | New actor or set | `story.ts`, `ui/character.ts` or `ui/backdrops.ts`, sizes in `ui/scene.ts`, voice in `core/audio.ts`, name in `nl.ts` |
 | Prizes and hats | `core/achievements.ts`, `content/character.ts`, `ui/character.ts` |
@@ -74,6 +75,17 @@ a riddle just before the boss, and a boss that uses everything.
 `Choices` and `differentWords` in `src/games/choices.ts` handle several words on screen. `koor.ts`, `brouw.ts`,
 `lantaarn.ts`, `trein.ts`, `bonbon.ts` and `theater.ts` are good examples of games without a clock. `api.offer` lights up several keys to
 choose from.
+
+### Adding a game to the demo
+
+Add it to `DEMOS` with a pace, 12 to 20 seconds, a hero and two or three captions of at most 70 characters; also add it to
+`GAMES` in `tests/e2e/attract.spec.ts`. About five games is enough: replace one rather than making the loop longer.
+
+- It gets the letters and words of world 1 (`arcadeStage`), because beginners take over. A game with its own words (`trein`,
+  `brouw`, `bonbon`, `theater`) needs more letters, so it does not fit. Riddles do not either: the simulated player does not think.
+- The simulated player types what the game asks for with `api.expect`, and presses the space bar when `.ready.show` is there.
+- `at` in a caption is a time, or a selector for something that must be on screen first.
+- `Round` in `src/screens/round.ts` runs both the demo and the real rooms. Whatever saves something belongs in `play.ts`.
 
 ### Still tied to world 3
 
