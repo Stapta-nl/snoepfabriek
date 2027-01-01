@@ -9,7 +9,7 @@ import { h, markup, s } from '../ui/dom';
 import { mapScreen } from './map';
 import { playScreen } from './play';
 
-export const ICONS: Record<GameKind, string> = { splash: '🎨', hap: '🍬', kart: '🏎️', door: '🗝️', boss: '👾', sprong: '🪷', koor: '🎶', bellen: '🫧', brouw: '🥤', lantaarn: '🏮', wie: '🔎', trein: '🚂', bonbon: '🍫', theater: '🎭', tweeling: '🎴', sterren: '⭐', pluis: '🐑', bord: '🎲', stapel: '🏰', doolhof: '🌀', sluip: '🐾', recept: '📝' };
+export const ICONS: Record<GameKind, string> = { splash: '🎨', hap: '🍬', kart: '🏎️', door: '🗝️', boss: '👾', sprong: '🪷', koor: '🎶', bellen: '🫧', brouw: '🥤', lantaarn: '🏮', wie: '🔎', trein: '🚂', bonbon: '🍫', theater: '🎭', tweeling: '🎴', sterren: '⭐', pluis: '🐑', bord: '🎲', stapel: '🏰', doolhof: '🌀', sluip: '🐾', recept: '📝', rit: '📦' };
 /** Games where opponents move by the clock. */
 const CLOCKED: GameKind[] = ['splash', 'hap', 'kart', 'boss', 'bellen'];
 

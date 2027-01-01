@@ -1,6 +1,7 @@
 import { t } from '../content/nl';
 import type { Stage } from '../content/stage';
 import { sound } from '../core/audio';
+import type { Ride } from '../core/daily';
 import type { Pacer } from '../core/pace';
 import type { Brew, Profile, Recipe } from '../core/profile';
 import { Recorder } from '../core/telemetry';
@@ -38,6 +39,9 @@ interface Setup {
   pacer: Pacer;
   keepBrew?(brew: Brew): void;
   keepRecipe?(recipe: Recipe): void;
+  keepRide?(ride: Ride): void;
+  /** Words in an order of their own, instead of the ones of the stage by chance. */
+  nextWord?(): string;
   /** What a tap on a key does; it types, if not given. */
   tap?(ch: string): void;
   /** Called once, when the game is over. */
@@ -78,7 +82,7 @@ export class Round {
   private last = performance.now();
   private readonly sizes: ResizeObserver;
 
-  constructor({ stage, profile: p, letters, pacer, keepBrew = () => {}, keepRecipe = () => {}, tap = (ch) => this.tap(ch), finish }: Setup) {
+  constructor({ stage, profile: p, letters, pacer, keepBrew = () => {}, keepRecipe = () => {}, keepRide = () => {}, nextWord, tap = (ch) => this.tap(ch), finish }: Setup) {
     const pace = () => this.pacer.pace;
     const pressed = () => this.press;
     const names = stage.names?.length ? wordPicker(stage.names, {}) : undefined;
@@ -86,8 +90,10 @@ export class Round {
     const judge = new ShiftJudge((side, right) => this.recorder.shift(side, right));
     const lower = (ch: string) => ch.toLowerCase();
     /** Milliseconds before a key lights up. Shift and its letter go together. */
-    const wait = (ch: string): number => (isCapital(ch) ? Math.min(wait(lower(ch)), wait(shiftFor(ch))) : help[ch] ? 0 : hintDelay(p.attempts[ch]));
-    this.helpShift = (side) => { help[side] = HELP_TURNS; keyboard.remind(); keyboard.show(this.expected ?? ''); this.screen.classList.remove('no-cap-mark'); };
+    const wait = (ch: string, usual?: number): number => (isCapital(ch) ? Math.min(wait(lower(ch), usual), wait(shiftFor(ch), usual)) : help[ch] ? 0 : usual ?? hintDelay(p.attempts[ch]));
+    /** In a ride, help comes back once. */
+    const turns = stage.ride ? 1 : HELP_TURNS;
+    this.helpShift = (side) => { help[side] = turns; keyboard.remind(); keyboard.show(this.expected ?? ''); this.screen.classList.remove('no-cap-mark'); };
     const keyboard = this.keyboard = new Keyboard(letters, p.showKeyboard, (ch) => tap(ch), stage.game === 'door');
     this.pacer = pacer;
     // Games ask for their first key while being created, so the screen must exist already.
@@ -96,9 +102,9 @@ export class Round {
       get tempo() { return pace(); },
       timed: p.timed,
       struggle: () => this.pacer.struggle(),
-      keepBrew, keepRecipe,
+      keepBrew, keepRecipe, keepRide,
       get upper() { return pressed().shift !== pressed().caps; },
-      nextWord: stage.words.length ? wordPicker(stage.words, p.keys) : () => '',
+      nextWord: nextWord ?? (stage.words.length ? wordPicker(stage.words, p.keys) : () => ''),
       nextName: names ?? (() => ''),
       shift: (wanted) => {
         // Without capitals in the room, Shift changes nothing.
@@ -132,18 +138,18 @@ export class Round {
         this.comboEl.textContent = '';
         sound.miss();
         keyboard.miss(typed);
-        help[expected] = HELP_TURNS;
+        help[expected] = turns;
         keyboard.show(written);
       },
       forgot: (expected) => {
         this.recorder.forgot(expected);
         this.afterMiss = true;
-        help[expected] = HELP_TURNS;
+        help[expected] = turns;
         keyboard.show(expected);
       },
-      expect: (ch, secret) => {
+      expect: (ch, secret, usual) => {
         if (this.expected === ch && !this.hits) return;
-        keyboard.show(secret && !help[lower(ch)] ? '' : ch, ch ? wait(ch) : 0);
+        keyboard.show(secret && !help[lower(ch)] ? '' : ch, ch ? wait(ch, usual) : 0);
         if (isCapital(ch)) this.screen.classList.toggle('no-cap-mark', wait(shiftFor(ch)) > 0);
         this.screen.setAttribute('data-expect', ch);
       },

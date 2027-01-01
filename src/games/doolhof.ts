@@ -1,5 +1,6 @@
 import { MAZE, STEPS, SWEET, type Crossing } from '../content/labyrinth';
 import { t } from '../content/nl';
+import { freePlay } from '../content/stage';
 import { sound } from '../core/audio';
 import { TypedWord } from '../core/typing';
 import { heroMarkup } from '../ui/character';
@@ -37,7 +38,7 @@ export function doolhof(api: GameApi): Game {
   const choices = new Choices<Corridor>(api);
   const used = new Set<string>();
   /** The way out gives X and Y a turn each; without those letters any word will do. */
-  const story = !api.stage.id.startsWith('arcade');
+  const story = !freePlay(api.stage);
   let step = 0, sweets = 0, rest = 0, over = false;
   /** Side corridors of this crossing that were not visited yet. */
   let sides: Crossing['sides'] = [];

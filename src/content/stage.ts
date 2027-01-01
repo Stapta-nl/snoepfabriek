@@ -1,6 +1,7 @@
 import type { Actor, Backdrop, Beat } from './story';
+import type { CustomerId } from './village';
 
-export type GameKind = 'splash' | 'hap' | 'kart' | 'door' | 'boss' | 'sprong' | 'koor' | 'bellen' | 'brouw' | 'lantaarn' | 'wie' | 'trein' | 'bonbon' | 'theater' | 'tweeling' | 'sterren' | 'pluis' | 'bord' | 'stapel' | 'doolhof' | 'sluip' | 'recept';
+export type GameKind = 'splash' | 'hap' | 'kart' | 'door' | 'boss' | 'sprong' | 'koor' | 'bellen' | 'brouw' | 'lantaarn' | 'wie' | 'trein' | 'bonbon' | 'theater' | 'tweeling' | 'sterren' | 'pluis' | 'bord' | 'stapel' | 'doolhof' | 'sluip' | 'recept' | 'rit';
 /** spit: hop to another place. roll and wave: jump over it. swoop: duck. breath: nowhere to go, so type a sentence as a shield. bolt: float up, then choose where to land. */
 export type Attack = 'spit' | 'roll' | 'wave' | 'swoop' | 'breath' | 'bolt';
 
@@ -60,8 +61,28 @@ export interface Stage {
   clues?: string[];
   /** Extra hint after each wrong guess, from vague to clear. */
   nuggets?: string[];
+  /** What is driven in `rit`. */
+  ride?: RideStage;
   /** Position on the map, in percent. */
   at: [number, number];
 }
+
+/** `calm`: one line without a race, for who is not ready for that. */
+export interface RideStage {
+  kind: 'practice' | 'calm' | 'race';
+  /** In practice these take turns. */
+  lines: string[];
+  customer: CustomerId;
+  /** The player's own earlier self: letters per minute, and what it is called. */
+  ghost?: { speed: number; name: string };
+  /** How many parts the kart has. */
+  kart: number;
+}
+
+/** Ids in the Bezorgronde: the first order is this with the name of the game, the others are rides. */
+export const ROUND = 'ronde-', RIDE = `${ROUND}rit`, RACE = `${ROUND}race`;
+
+/** In the Speelhal and the Bezorgronde a game never uses the fixed words of the story. */
+export const freePlay = (stage: Stage): boolean => /^(arcade|ronde)-/.test(stage.id);
 
 export interface Clue { icon: string; title: string; text: string }

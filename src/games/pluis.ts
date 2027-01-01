@@ -1,6 +1,7 @@
 import type { Animal } from '../content/animals';
 import { ALIKE, WOOLLY } from '../content/clouds';
 import { t } from '../content/nl';
+import { freePlay } from '../content/stage';
 import { sound } from '../core/audio';
 import { TypedWord } from '../core/typing';
 import { animalMarkup } from '../ui/animals';
@@ -34,7 +35,7 @@ export function woolly(name: string): string {
 /** Pull the wool off and guess who is in it. Guessing early is allowed; no clock, no losing. */
 export function pluis(api: GameApi): Game {
   const names = Object.keys(WOOLLY);
-  const story = !api.stage.id.startsWith('arcade');
+  const story = !freePlay(api.stage);
   // In the story the mole comes last: he wanted to come along too.
   const herd = shuffled(story ? names.filter((x) => x !== 'mol') : names).slice(0, story ? ANIMALS - 1 : ANIMALS);
   if (story) herd.push('mol');

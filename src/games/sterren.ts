@@ -1,5 +1,6 @@
 import { MORE_PICTURES, PICTURES, type Point } from '../content/clouds';
 import { t } from '../content/nl';
+import { freePlay } from '../content/stage';
 import { sound } from '../core/audio';
 import { TypedWord } from '../core/typing';
 import { behind } from '../ui/backdrops';
@@ -27,7 +28,7 @@ export function starsOn(path: readonly Point[], letters: number): Point[] {
 /** Fly from star to star and draw a picture in the sky. No clock, no losing. */
 export function sterren(api: GameApi): Game {
   // The story has its own pictures; after that they are different every time.
-  const again = api.stage.id.startsWith('arcade') || !!api.profile.stages[api.stage.id];
+  const again = freePlay(api.stage) || !!api.profile.stages[api.stage.id];
   const pictures = again ? shuffled([...PICTURES, ...MORE_PICTURES]).slice(0, FLIGHT) : PICTURES;
 
   const shape = s('path', { class: 'star-shape' });

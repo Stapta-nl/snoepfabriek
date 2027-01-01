@@ -1,5 +1,6 @@
 import { ANIMALS } from '../content/animals';
 import { t } from '../content/nl';
+import { freePlay } from '../content/stage';
 import { sound } from '../core/audio';
 import { TypedWord } from '../core/typing';
 import { animalMarkup } from '../ui/animals';
@@ -58,7 +59,7 @@ export function bord(api: GameApi): Game {
   const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field clouds' }, backdrop, board, marks, zoo, hero, plates, count);
 
   const choices = new Choices<Plate>(api);
-  const fresh = api.stage.id.startsWith('arcade') ? '' : 'vpbc';
+  const fresh = freePlay(api.stage) ? '' : 'vpbc';
   /** Animals that were woken walk behind the hero, over the clouds that came before. */
   const parade: SVGGElement[] = [], trail = [0];
   let at = 0, turns = 0, idle = 0, shown = false, over = false;

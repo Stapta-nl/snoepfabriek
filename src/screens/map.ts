@@ -17,6 +17,7 @@ import { createScreen } from './create';
 import { homeScreen, totalStars } from './home';
 import { parentsScreen } from './parents';
 import { playScreen } from './play';
+import { dayScreen, villageCalls, villageOpen } from './village';
 import { trophyScreen } from './trophies';
 
 const fileName = (p: Profile) => `snoepfabriek-${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'speler'}.json`;
@@ -96,6 +97,7 @@ export function mapScreen(p: Profile, world?: number): void {
       h('span', { class: 'stat', title: t.stars }, `★ ${totalStars(p)}`),
       h('span', { class: 'stat', title: t.recipe }, `📜 ${shards}/6`),
       h('nav', { class: 'row end' },
+        villageOpen(p) && h('button', { class: villageCalls(p) ? 'btn calls' : 'btn', onclick: () => dayScreen(p) }, `📦 ${t.daily.title}`),
         openGames(p).length > 0 && h('button', { class: 'btn primary', onclick: () => arcadeScreen(p) }, t.arcade),
         h('button', { class: 'btn', onclick: () => bookScreen(p) }, t.book),
         h('button', { class: 'btn', onclick: () => trophyScreen(p) }, t.trophies),

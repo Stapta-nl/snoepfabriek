@@ -98,4 +98,5 @@ test('the example fills every part of the overview', () => {
   expect(new Set(Object.values(o.letters).map(band))).toEqual(new Set([0, 1, 2]));
   expect(exampleRecords(new Date()).every((r) => gameOf(r.stage))).toBe(true);
   expect(gameOf('arcade-tweeling')).toBe('tweeling');
+  expect(['ronde-bord', 'ronde-rit', 'ronde-race', 'ronde-niks'].map(gameOf)).toEqual(['bord', 'rit', 'rit', undefined]);
 });
