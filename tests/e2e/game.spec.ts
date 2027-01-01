@@ -9,10 +9,11 @@ const ROOMS = ['w1-hal', 'w1-zuig', 'w1-siroop', 'w1-race', 'w1-deur', 'w1-baas'
   'w2-lelies', 'w2-koor', 'w2-bellen', 'w2-brouw', 'w2-lantaarn', 'w2-reiger', 'w2-baas',
   'w3-trein', 'w3-regen', 'w3-bonbon', 'w3-mijn', 'w3-theater', 'w3-deur', 'w3-baas',
   'w4-sterren', 'w4-regen', 'w4-pluis', 'w4-bord', 'w4-toren', 'w4-deur', 'w4-baas',
-  'w5-doolhof', 'w5-race', 'w5-brouw', 'w5-sluip', 'w5-potjes', 'w5-deur', 'w5-baas'];
+  'w5-doolhof', 'w5-race', 'w5-brouw', 'w5-sluip', 'w5-potjes', 'w5-deur', 'w5-baas',
+  'w6-trein', 'w6-bellen', 'w6-trap', 'w6-theater', 'w6-deur', 'w6-baas', 'w6-recept'];
 /** Riddles need thinking, so they have their own tests. */
-const RIDDLES = ['w1-deur', 'w2-reiger', 'w3-deur', 'w4-deur', 'w5-potjes', 'w5-deur'];
-const WORLD_NAMES = ['De Donkere Fabriek', 'Het Limonademoeras', 'De Chocoladevulkaan', 'De Suikerspinwolken', 'Het Droplabyrint'];
+const RIDDLES = ['w1-deur', 'w2-reiger', 'w3-deur', 'w4-deur', 'w5-potjes', 'w5-deur', 'w6-deur'];
+const WORLD_NAMES = ['De Donkere Fabriek', 'Het Limonademoeras', 'De Chocoladevulkaan', 'De Suikerspinwolken', 'Het Droplabyrint', 'De Toren van Smaken'];
 const CLUES = ['spoor', 'spiegel', 'peddel', 'letters'];
 /** Game clock speed-up. Frames are capped at 0.1 s, so more than 6 gains nothing. */
 const FAST = 6;
@@ -49,12 +50,14 @@ async function play(page: Page): Promise<void> {
   for (;;) {
     const now = await page.evaluate(() => {
       const main = document.querySelector('main')!;
-      return { screen: main.className, key: main.dataset.expect, big: document.querySelector('.bigkey')?.textContent };
+      return { screen: main.className, key: main.dataset.expect, big: document.querySelector<HTMLElement>('.bigkey')?.dataset.key, idea: document.querySelector('.idea .word')?.textContent };
     });
     if (now.screen.includes('result')) return;
     if (now.screen.includes('story')) await page.keyboard.press('Space');
-    else if (now.screen.includes('practise')) await page.keyboard.press(now.big!.toLowerCase());
+    else if (now.screen.includes('practise')) await page.keyboard.press(now.big!);
     else if (now.key) await page.keyboard.press(now.key);
+    // Nothing is asked when you make something up, but there are ideas.
+    else if (now.idea) await page.keyboard.press(now.idea[0]!);
     await page.waitForTimeout(25);
   }
 }
@@ -283,6 +286,96 @@ test('the Blob can be comforted without a clock', async ({ page }) => {
   await expect(page.locator('.stars .on')).toHaveCount(3);
 });
 
+test('the tower opens with the word that Florus never heard', async ({ page }) => {
+  await openMap(page, 38, { clues: ['bordje', 'brieven', 'tekening'] });
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect(page.locator('.door .clue')).toHaveCount(3);
+  await expect(page.locator('.lettercap')).toHaveCount(26);
+  await page.keyboard.type('sorry');
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+});
+
+test('the Slurper can be beaten without a clock', async ({ page }) => {
+  await openMap(page, 39, { timed: false });
+  await page.locator('.node.here').click();
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+});
+
+test('a capital needs Shift: forgetting it is no mistake, but it is remembered', async ({ page }) => {
+  await openMap(page, 34);
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  // The practice: press and let go, then a capital with the real Shift key.
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ShiftLeft');
+  await expect(page.locator('.bigkey')).toHaveAttribute('data-key', 'M');
+  await page.keyboard.press('m');
+  await expect(page.locator('.bigkey')).toHaveAttribute('data-key', 'M');
+  await page.keyboard.down('ShiftLeft');
+  await expect(page.locator('.shift-key.held').first()).toBeVisible();
+  await page.keyboard.press('KeyM');
+  await page.keyboard.up('ShiftLeft');
+  await expect(page.locator('.bigkey')).toHaveAttribute('data-key', 'K');
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  const key = () => page.locator('main').getAttribute('data-expect');
+  await typeWhenAsked(page, async () => /^[A-Z]$/.test((await key()) ?? ''));
+  const capital = (await key())!;
+  await page.keyboard.press(capital.toLowerCase());
+  await page.keyboard.press(capital.toLowerCase());
+  await expect(page.locator('.shift-tip')).toHaveText('Druk Shift even zacht in.');
+  expect(await key()).toBe(capital);
+  await page.keyboard.down('ShiftLeft');
+  await page.keyboard.press(`Key${capital}`);
+  await page.keyboard.up('ShiftLeft');
+  await expect(page.locator('.shift-tip')).toBeEmpty();
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.snoepfabriek).profiles[0]);
+  expect(saved.attempts['‹']).toContain('0');
+  expect(Object.values<{ misses: number }>(saved.keys).reduce((n, x) => n + x.misses, 0)).toBe(0);
+});
+
+test('a taste of your own is kept in the book and nowhere else, and only as text', async ({ page }) => {
+  await openMap(page, 40);
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  for (const own of ['<b>Oeps</b>!', 'sneeuw', 'zeep', 'zondag']) {
+    await typeWhenAsked(page, async () => (await page.locator('.field .caret').count()) > 0);
+    await page.keyboard.type(own);
+    await page.keyboard.press('x');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('.');
+    await expect(page.locator('.field .caret')).toHaveCount(0);
+  }
+  await play(page);
+  await expect(page.getByRole('heading', { name: 'Het avontuur is uit!' })).toBeVisible();
+  await expect(page.locator('.recipe-card')).toContainText('Ik meng sneeuw.');
+  await page.getByRole('button', { name: 'Naar de kaart' }).click();
+  await page.getByRole('button', { name: 'Speurdersboek' }).click();
+  await expect(page.locator('.tastes')).toContainText('Smaak 1000: bOepsb!');
+  const saved = await page.evaluate(() => [localStorage.snoepfabriek, localStorage['snoepfabriek-speeldata']]);
+  expect(saved[0]).toContain('sneeuw');
+  expect(saved[1]).not.toContain('sneeuw');
+  expect(saved[1]).not.toContain('Oeps');
+});
+
+test('a full stop with Shift still down is no mistake', async ({ page }) => {
+  await openMap(page, 37);
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await typeWhenAsked(page, async () => (await page.locator('main').getAttribute('data-expect')) === '.');
+  await page.keyboard.down('ShiftLeft');
+  await page.keyboard.press('Period');
+  await page.keyboard.up('ShiftLeft');
+  await expect(page.locator('.shift-tip')).toHaveText('Laat Shift maar los.');
+  await expect(page.locator('main')).not.toHaveAttribute('data-expect', '.');
+  await play(page);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.snoepfabriek).profiles[0]);
+  expect(Object.values<{ misses: number }>(saved.keys).reduce((n, x) => n + x.misses, 0)).toBe(0);
+});
+
 test('looking into a side corridor of the maze costs nothing', async ({ page }) => {
   await openMap(page, 27);
   await page.locator('.node.here').click();
@@ -453,7 +546,7 @@ test('losing opens a secret passage, and later a movement break', async ({ page 
 test('free play works for a game that was found, and keeps the streak', async ({ page }) => {
   await openMap(page, 2);
   await page.getByRole('button', { name: 'Speelhal' }).click();
-  await expect(page.locator('.cabinet:disabled')).toHaveCount(19);
+  await expect(page.locator('.cabinet:disabled')).toHaveCount(20);
   await page.locator('.cabinet.hap').click();
   await play(page);
   await expect(page.locator('.stars .on')).toHaveCount(3);

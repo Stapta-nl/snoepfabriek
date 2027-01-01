@@ -2,7 +2,7 @@ import { ANIMALS, type Animal } from '../content/animals';
 import { t } from '../content/nl';
 import { HORN } from '../content/volcano';
 import { sound } from '../core/audio';
-import { chooseTarget, suggested, TypedWord } from '../core/typing';
+import { chooseTarget, isCapital, suggested, TypedWord } from '../core/typing';
 import { animalMarkup } from '../ui/animals';
 import { behind } from '../ui/backdrops';
 import { heroMarkup, MOL } from '../ui/character';
@@ -13,14 +13,15 @@ import { H, W, type Game, type GameApi } from './types';
 
 /** Every ride: two words, a switch where the player chooses an animal, and the horn. */
 const RIDES = 4;
-const RIDE = ['word', 'word', 'switch', 'horn'] as const;
+const RIDE = ['word', 'word', 'switch', 'horn'] as const, NAMED = ['word', 'name', 'switch', 'horn'] as const;
 /** One letter is one sleeper. The next letter always waits at the same place on screen. */
 const STEP = 60, NEXT = 545, RAIL = 372, BRANCH = -112;
 
 interface Piece { word: TypedWord; at: number; tiles: SVGGElement[]; box: SVGGElement; animal?: Animal; rider?: SVGGElement }
 
-/** Lay the track letter by letter, choose who comes along, and toot. No clock, no losing. */
+/** Lay the track letter by letter, choose who comes along, and toot. In the tower everybody has a name tag and the track climbs. No clock, no losing. */
 export function trein(api: GameApi): Game {
+  const named = !!api.stage.names, horn = api.stage.horn ?? HORN, ride = named ? NAMED : RIDE;
   const track = s('g', { class: 'rails' });
   const rails = s('g'), pieces = s('g');
   const zoo = shuffled(ANIMALS);
@@ -34,9 +35,9 @@ export function trein(api: GameApi): Game {
     <circle class="wheel" cx="-34" cy="12" r="13"/><circle class="wheel" cx="4" cy="12" r="13"/><circle class="wheel" cx="42" cy="12" r="13"/>`);
   const train = s('g', { transform: `translate(${NEXT - 118} ${RAIL - 14})` }, ...wagons, s('g', { class: 'chug' }, loco));
   const status = s('text', { x: 500, y: 56, class: 'big', 'font-size': 34 }, t.trainStart);
-  const backdrop = behind('vulkaan', RAIL + 14);
+  const backdrop = behind(named ? 'toren' : 'vulkaan', RAIL + 14);
   let shape: number | undefined;
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field volcano' }, backdrop, track, train, status);
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: named ? 'field tower' : 'field volcano' }, backdrop, named ? s('g', { transform: `rotate(-4 ${NEXT} ${RAIL})` }, track, train) : s('g', {}, track, train), status);
 
   /** What comes next: one piece of track, or two at a switch. */
   const queue: Piece[][] = [];
@@ -45,7 +46,7 @@ export function trein(api: GameApi): Game {
   function lay(word: TypedWord, y = 0, animal?: Animal, gold = false): Piece {
     const box = s('g', { class: 'fork' });
     const tiles = [...word.text].map((c, i) => {
-      const tile = s('g', { class: 'tile' }, s('rect', { x: -26, y: -34, width: 52, height: 60, rx: 13, class: gold ? 'plate gold' : 'plate' }), s('text', { y: 12, 'font-size': 42 }, c));
+      const tile = s('g', { class: 'tile' }, s('rect', { x: -26, y: -34, width: 52, height: 60, rx: 13, class: gold ? 'plate gold' : 'plate' }), s('text', { y: 12, 'font-size': 42 }, c), isCapital(c) && s('text', { y: -40, 'font-size': 34, class: 'cap-mark' }, '⇧'));
       box.append(s('g', { transform: `translate(${i * STEP} ${RAIL - 50})` }, tile));
       return tile;
     });
@@ -58,11 +59,11 @@ export function trein(api: GameApi): Game {
 
   /** Lays track until two parts are known. Behind a switch nothing is known yet. */
   function plan(): void {
-    while (queue.length < 2 && (queue.at(-1)?.length ?? 1) === 1 && made < RIDES * RIDE.length) {
-      const kind = RIDE[made++ % RIDE.length]!;
-      if (kind === 'switch') queue.push(differentWords(api, 2).map((w, i) => lay(w, i ? 0 : BRANCH, zoo.shift())));
+    while (queue.length < 2 && (queue.at(-1)?.length ?? 1) === 1 && made < RIDES * ride.length) {
+      const kind = ride[made++ % ride.length]!;
+      if (kind === 'switch') queue.push(differentWords(api, 2, [], named ? api.nextName : api.nextWord).map((w, i) => lay(w, i ? 0 : BRANCH, zoo.shift())));
       else {
-        const piece = lay(new TypedWord(kind === 'horn' ? HORN : api.nextWord()), 0, undefined, kind === 'horn');
+        const piece = lay(new TypedWord(kind === 'horn' ? horn : kind === 'name' ? api.nextName() : api.nextWord()), 0, undefined, kind === 'horn');
         queue.push([piece]);
         end += piece.word.text.length + 1;
       }
@@ -128,6 +129,7 @@ export function trein(api: GameApi): Game {
         api.miss(wanted.word.next, ch);
         return jolt(wanted.tiles[wanted.word.pos]!, 'wobble');
       }
+      if (!api.shift(now.word.next)) return jolt(now.tiles[now.word.pos]!, 'pulse-once');
       if (queue[0]!.length > 1) { choose(now); riding = now; }
       const i = now.word.pos;
       now.word.type(ch);
@@ -138,9 +140,9 @@ export function trein(api: GameApi): Game {
       puff();
       queue.shift();
       status.textContent = picked ? `${picked}/${RIDES}` : '';
-      if (now.word.text === HORN && riding) {
+      if (now.word.text === horn && riding) {
         sound.horn();
-        floatText(el, t.trainHorn, 580, 210);
+        floatText(el, named ? t.trainHello : t.trainHorn, 580, 210);
         riding.box.remove();
         wagons[picked]!.prepend(s('g', { transform: 'translate(0 -52) scale(.62)' }, markup(animalMarkup(riding.animal!), { class: 'pop-in' })));
         riding = undefined;

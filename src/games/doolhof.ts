@@ -81,7 +81,7 @@ export function doolhof(api: GameApi): Game {
     choices.set([{ way, find: undefined as string | undefined }, ...sides].map((x): Corridor => {
       const text = word(words, story && !x.find ? 'xy'[step % 2] : '');
       words.push(text);
-      const size = text.length > 6 ? 27 : 34, half = Math.max(48, text.length * size * 0.31 + 18);
+      const size = text.length > 6 ? 29 : 34, half = Math.max(48, text.length * size * 0.31 + 18);
       const label = wordLabel(text, 0, size * 0.34, size);
       const el = s('g', { class: 'jar' }, s('rect', { x: -half, y: -28, width: half * 2, height: 56, rx: 24, class: 'plate' }), label.el);
       const [x0, y0] = along(x.way, 0), [dx, dy] = STEPS[x.way];

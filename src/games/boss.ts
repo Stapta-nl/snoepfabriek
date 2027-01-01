@@ -1,9 +1,9 @@
 import { t } from '../content/nl';
 import type { Attack } from '../content/stage';
 import { sound } from '../core/audio';
-import { TypedWord } from '../core/typing';
+import { effort, shiftFor, TypedWord } from '../core/typing';
 import { behind } from '../ui/backdrops';
-import { blobMarkup, BUI, DRAAK, GORGEL, heroMarkup, KOLOS, STAINS } from '../ui/character';
+import { blobMarkup, BUI, DRAAK, GORGEL, heroMarkup, KOLOS, actorMarkup, SLURPER, STAINS } from '../ui/character';
 import { markup, s, set, wordLabel } from '../ui/dom';
 import { Choices, differentWords, nudged, type Option } from './choices';
 import { cover, floatText, hearts, jolt, moveTo, pick, shuffled, zoom } from './fx';
@@ -38,7 +38,11 @@ export function boss(api: GameApi): Game {
   let PADS = WIDE_PADS, PLACES: readonly (readonly [number, number])[] = WIDE_PLACES;
   /** Room for the word at the bottom. */
   let room = W;
-  const look = markup({ gorgel: GORGEL, kolos: KOLOS, draak: DRAAK, bui: BUI, vlek: blobMarkup(0, false) }[fight.who]);
+  const look = markup({ gorgel: GORGEL, kolos: KOLOS, draak: DRAAK, bui: BUI, vlek: blobMarkup(0, false), slurper: SLURPER }[fight.who]);
+  /** A machine that sucks: whole sentences call friends, who stay to help. */
+  const machine = fight.who === 'slurper';
+  const team = s('g');
+  const called: string[] = [];
   /** The Blob is sad, not bad: nothing hurts him, and every throw gives some colour back. */
   const sad = fight.who === 'vlek';
   // The animated groups carry no transform of their own, because an animation would replace it.
@@ -61,10 +65,10 @@ export function boss(api: GameApi): Game {
   const timerTrack = s('rect', { x: 330, y: 384, width: 340, height: 10, rx: 5, class: 'track' });
   const timer = s('rect', { x: 330, y: 384, width: 340, height: 10, rx: 5, fill: '#ffd23f' });
   const words = s('g');
-  const water = fight.who === 'gorgel' ? 'swamp-water' : fight.who === 'bui' ? 'cloud-floor' : sad ? 'maze-floor' : 'choco';
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `field ${fight.who === 'gorgel' ? 'swamp' : fight.who === 'draak' ? 'volcano' : fight.who === 'bui' ? 'storm' : sad ? 'maze' : ''}` },
+  const water = fight.who === 'gorgel' ? 'swamp-water' : fight.who === 'bui' ? 'cloud-floor' : sad ? 'maze-floor' : machine ? 'tower-floor' : 'choco';
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `field ${fight.who === 'gorgel' ? 'swamp' : fight.who === 'draak' ? 'volcano' : fight.who === 'bui' ? 'storm' : sad ? 'maze' : machine ? 'tower' : ''}` },
     backdrop, s('path', { d: 'M-900 330Q-625 312-500 330T-250 330T0 330T250 330T500 330T750 330T1000 330T1250 330T1500 330T1900 330V1100H-900Z', class: water }),
-    ...padBoxes, warning, bossBox, heroBox, shield, effects, life.el, health, timerTrack, timer, words);
+    team, ...padBoxes, warning, bossBox, heroBox, shield, effects, life.el, health, timerTrack, timer, words);
 
   const choices = new Choices<Spot>(api);
   let hp = fight.health, lives = LIVES, pad = 1, place = 0;
@@ -107,7 +111,7 @@ export function boss(api: GameApi): Game {
       const [x, y] = at();
       body.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${-x + 200}px,${225 - y}px) rotate(-14deg)`, offset: 0.45 }, { transform: `translate(${-x - 260}px,${120 - y}px)`, offset: 0.7 }, { transform: `translate(${1250 - x}px,0)`, offset: 0.71 }, { transform: 'translate(0,0)' }], { duration: 1100 });
     } else if (attack === 'breath') {
-      [0, 1, 2, 3, 4].forEach((i) => setTimeout(() => { if (el.isConnected) fly(sad ? s('ellipse', { rx: 44, ry: 28, class: 'fog' }) : s('text', { 'font-size': 62 }, '🔥'), at(), [PADS[pad]! + (lands ? 0 : 92), PAD_Y - 40 - (i % 3) * 26], 20); }, i * 170));
+      [0, 1, 2, 3, 4].forEach((i) => setTimeout(() => { if (el.isConnected) machine ? fly(s('text', { 'font-size': 46 }, ['🍬', '🍭', '🍩', '🧁', '🍓'][i]!), [PADS[pad]! - 60 + i * 30, PAD_Y - 30], at(), 30) : fly(sad ? s('ellipse', { rx: 44, ry: 28, class: 'fog' }) : s('text', { 'font-size': 62 }, '🔥'), at(), [PADS[pad]! + (lands ? 0 : 92), PAD_Y - 40 - (i % 3) * 26], 20); }, i * 170));
     } else if (attack === 'bolt') {
       PADS.forEach((x, i) => setTimeout(() => { if (el.isConnected) { fly(s('text', { 'font-size': 84 }, '⚡'), [x, 60], [x, PAD_Y - 6], 0); jolt(pads[i]!, 'pulse-once'); } }, i * 90));
       sound.quake();
@@ -124,8 +128,31 @@ export function boss(api: GameApi): Game {
   /** One block of ice, or a light in the mist, in front of the hero for every finished word. */
   function block(): void {
     const n = shield.childElementCount;
-    shield.append(s('g', { transform: `translate(${PADS[pad]! + 78} ${PAD_Y - 14 - n * 40})` }, sad ? markup(LIGHT, { class: 'pop-in' }) : s('rect', { x: -26, y: -20, width: 52, height: 38, rx: 9, class: 'ice pop-in' })));
+    shield.append(s('g', { transform: `translate(${PADS[pad]! + 78} ${PAD_Y - 14 - n * 40})` }, sad || machine ? markup(LIGHT, { class: 'pop-in' }) : s('rect', { x: -26, y: -20, width: 52, height: 38, rx: 9, class: 'ice pop-in' })));
   }
+
+  /** Friends who were not here yet come first, and the first two sentences use a Shift each. */
+  function sentence(): string {
+    if (!machine) return pick(fight.shields!);
+    let free = fight.shields!.filter((x) => !called.includes(x));
+    if (!free.length) { called.length = 0; free = fight.shields!; }
+    const other = called.length === 1 ? free.filter((x) => shiftFor(x[0]!) !== shiftFor(called[0]![0]!)) : free;
+    const text = pick(other);
+    called.push(text);
+    return text;
+  }
+
+  /** The friend who was called comes running and stays, between the pads. */
+  function join(text: string): void {
+    const who = fight.helpers?.[text];
+    if (!who) return;
+    const big = ['blijkolos', 'gorgel', 'draak', 'bui', 'kleurvlek'].includes(who);
+    if (team.childElementCount >= 4) team.firstElementChild!.remove();
+    team.append(s('g', { class: 'hopper slow' }, s('g', { class: 'pop-in' }, markup(actorMarkup(who, api.profile.character), { transform: `scale(${big ? 0.5 : 0.9})` }))));
+    stand();
+    sound.talk(who);
+  }
+  const stand = () => [...team.children].forEach((x, i) => moveTo(x as SVGElement, PADS[0]! - 82 + i * (PADS[1]! - PADS[0]!), PAD_Y - 66));
 
   /** One word on a plate at the bottom. */
   function plate(text: string, cls: string): Spot {
@@ -162,12 +189,12 @@ export function boss(api: GameApi): Game {
     last = attack;
     jolt(look, 'pulse-once');
     if (attack === 'breath') {
-      const spot = plate(pick(fight.shields!), 'plate jump');
+      const spot = plate(sentence(), 'plate jump');
       pads.forEach((x) => x.classList.add('hot'));
       // This message goes before any other: it says what to do.
       el.querySelectorAll('.float-text').forEach((x) => x.remove());
-      floatText(el, sad ? t.bossMist : t.bossBreath, 380, 160);
-      clock(6 + 1.6 * spot.word.text.length);
+      floatText(el, sad ? t.bossMist : machine ? t.bossSuck : t.bossBreath, 380, 160);
+      clock(6 + 1.6 * effort(spot.word.text));
       waiting = !sentences++;
       return choices.set([spot]);
     }
@@ -177,7 +204,7 @@ export function boss(api: GameApi): Game {
       // Far away from the hero, so that there is room to float.
       place = PLACES.reduce((best, p, i) => (Math.abs(p[0] - PADS[pad]!) > Math.abs(PLACES[best]![0] - PADS[pad]!) ? i : best), 0);
       moveTo(bossBox, at()[0], at()[1]);
-      floatText(el, t.bossBolt, 500, 200);
+      floatText(el, machine ? t.bossShort : t.bossBolt, 500, 200);
       clock(3 + 1.5 * spot.word.text.length);
       return choices.set([spot]);
     }
@@ -218,6 +245,12 @@ export function boss(api: GameApi): Game {
     if (hp <= 0 && !over) {
       over = true;
       if (!sad) bossBox.classList.add('defeated');
+      if (machine) {
+        el.querySelectorAll('.float-text').forEach((x) => x.remove());
+        floatText(el, t.bossBurp, 500, 170);
+        for (let i = 0; i < 12; i++) setTimeout(() => { if (el.isConnected) fly(s('text', { 'font-size': 46 }, ['🍬', '🍭', '🍓', '🍋', '🧁', '🍩'][i % 6]!), at(), [PADS[0]! - 60 + i * 70, PAD_Y - 10], 190); }, i * 70);
+        [...team.children].forEach((x) => jolt(x.firstElementChild!, 'burp'));
+      }
       api.finish(true, lives === LIVES && api.timed ? ['boss-no-hit'] : [], { livesLeft: lives, bossHealth: 0 });
     } else if (phase() > before) { floatText(el, sad ? t.bossAlmost : t.bossAngry, 500, 150); sound[sad ? 'power' : 'quake'](); }
   }
@@ -262,6 +295,7 @@ export function boss(api: GameApi): Game {
     padBoxes.forEach((x, i) => set(x, { transform: `translate(${PADS[i]} ${PAD_Y})` }));
     heroAt();
     moveTo(bossBox, at()[0], at()[1]);
+    stand();
     moveTo(warning, PADS[pad]!, PAD_Y);
     if (mode === 'land' || (mode === 'attack' && attack === 'spit')) choices.items.forEach((o) => set(o.el.parentElement!, { transform: `translate(${PADS[o.pad]} 0)` }));
   }
@@ -332,7 +366,8 @@ export function boss(api: GameApi): Game {
       if (attack === 'breath') {
         // The fire melts on the ice, or the mist clears; nothing to type for a moment, so the hands can relax.
         strike(false, from);
-        floatText(el, sad ? t.bossMistGone : t.bossShield, PADS[pad]! + 80, 200);
+        join(done.word.text);
+        floatText(el, sad ? t.bossMistGone : machine ? t.bossTogether : t.bossShield, PADS[pad]! + 80, 200);
         words.replaceChildren();
         choices.items = [];
         api.expect('');

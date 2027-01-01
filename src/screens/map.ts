@@ -115,7 +115,7 @@ export function mapScreen(p: Profile, world?: number): void {
     h('footer', { class: 'info' }, h('div', { class: 'goal' }, title, goal), clockChoice(p),
       h('nav', { class: 'worlds', 'aria-label': t.world }, ...WORLDS.map((w, i) =>
         h('button', { class: i === shown ? 'open' : '', disabled: i > furthest, 'aria-current': i === shown, onclick: () => mapScreen(p, i) }, `${i > furthest ? '🔒' : '★'} ${w.name}`)),
-        !WORLDS[furthest + 1]?.stages.length && h('span', { class: 'small' }, t.soon)))));
+        WORLDS[furthest + 1]?.stages.length === 0 && h('span', { class: 'small' }, t.soon)))));
 }
 
 /** Factory skyline; a window lights up for every room that has been restored. */

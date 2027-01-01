@@ -5,8 +5,8 @@ export const CHARACTER_OPTIONS: Record<keyof Character, string[]> = {
   color: ['framboos', 'sinaas', 'citroen', 'appel', 'munt', 'bosbes', 'druif', 'cacao'],
   eyes: ['rond', 'blij', 'stoer', 'slaperig', 'knipoog'],
   mouth: ['lach', 'grijns', 'oeps', 'tong', 'tand'],
-  hat: ['geen', 'pet', 'koksmuts', 'strik', 'detective', 'helm', 'tovenaar', 'bloem', 'kroon', 'lelie', 'rietje', 'mijnlamp', 'ijsje', 'regenboog', 'wolk', 'kompas'],
-  extra: ['geen', 'bril', 'sjaal', 'ballon', 'vleugels', 'cape', 'medaille', 'paraplu', 'poes'],
+  hat: ['geen', 'pet', 'koksmuts', 'strik', 'detective', 'helm', 'tovenaar', 'bloem', 'kroon', 'lelie', 'rietje', 'mijnlamp', 'ijsje', 'regenboog', 'wolk', 'kompas', 'proefmuts'],
+  extra: ['geen', 'bril', 'sjaal', 'ballon', 'vleugels', 'cape', 'medaille', 'paraplu', 'poes', 'lepel'],
 };
 
 /** Parts that open at a snoepniveau. Prizes open parts too, see achievements.ts; everything else is free. */

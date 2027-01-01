@@ -9,16 +9,18 @@ import { MORE_PICTURES, PICTURES, STACK, WOOLLY } from '../src/content/clouds';
 import { RIDDLES } from '../src/content/riddles';
 import { JARS, MAZE, POTION, STEPS, SWEET } from '../src/content/labyrinth';
 import { DOES, FILLINGS, HORN, MORE_FILLINGS, RIBBONS, WHERE, WHO } from '../src/content/volcano';
+import { ACTIONS, BUBBLE_NAMES, CALLS, CAST, FRIENDS, IDEAS, LEFT_NAMES, PLACES, RECIPE, RIGHT_NAMES, SCRIPT } from '../src/content/tower';
+import { t } from '../src/content/nl';
 import { ACHIEVEMENTS } from '../src/core/achievements';
-import { fingerFor, ROWS, TypedWord, wordPicker } from '../src/core/typing';
-import { changeMind, freshWord } from '../src/games/choices';
+import { fingerFor, isCapital, LEFT, RIGHT, ROWS, shiftFor, TypedWord, wordPicker } from '../src/core/typing';
+import { changeMind, freshWord, near } from '../src/games/choices';
 import { starsOn } from '../src/games/sterren';
 import type { GameApi } from '../src/games/types';
 import { mix } from '../src/ui/bottle';
 import { heroMarkup } from '../src/ui/character';
 
 const onlyKnown = (words: string[], room: string) => {
-  for (const ch of words.join('')) expect(knownKeys(room) + ' ', room).toContain(ch);
+  for (const ch of words.join('').toLowerCase()) expect(knownKeys(room) + ' ', room).toContain(ch);
 };
 
 test('every room only uses letters that were already taught', () => {
@@ -42,10 +44,44 @@ test('every world teaches exactly the letters it promises', () => {
 
 /** The row of a key, to find one finger that jumps over the home row. */
 const rowOf = (ch: string) => ROWS.findIndex((r) => r.includes(ch));
-const jumps = (text: string) => [...text.replaceAll(' ', '')].flatMap((c, i, all) => (i && c !== all[i - 1] && fingerFor(c) === fingerFor(all[i - 1]!) && Math.abs(rowOf(c) - rowOf(all[i - 1]!)) === 2 ? [all[i - 1]! + c] : []));
+const jumps = (raw: string, text = raw.toLowerCase()) => [...text.replaceAll(' ', '')].flatMap((c, i, all) => (i && c !== all[i - 1] && fingerFor(c) === fingerFor(all[i - 1]!) && Math.abs(rowOf(c) - rowOf(all[i - 1]!)) === 2 ? [all[i - 1]! + c] : []));
+
+/** Everything that is typed in the tower, apart from the words of the rooms. */
+const sentences = Object.keys(CAST).flatMap((who) => Object.keys(ACTIONS).flatMap((a) => [`${who} ${a}.`, ...Object.keys(PLACES).map((where) => `${who} ${a} ${where}.`), ...Object.keys(ACTIONS).filter((b) => b !== a).map((b) => `${who} ${a}, ${b} en ${b}.`)]));
+const tower = [...LEFT_NAMES, ...BUBBLE_NAMES, ...RIGHT_NAMES, ...FRIENDS.map((x) => x.name), ...sentences, ...RECIPE, ...IDEAS.flatMap((x, i) => Object.keys(x).map((y) => `${RECIPE[i]}${y}.`))];
+
+test('a capital only asks for a Shift that was taught, and never for two little fingers next to each other', () => {
+  const taught = (names: string[], room: string) => { for (const n of names) for (const c of n) if (isCapital(c)) expect(knownKeys(room), `${room}: ${n}`).toContain(shiftFor(c)); };
+  onlyKnown(tower, 'w6-trein');
+  taught([...LEFT_NAMES, 'Hoi'], 'w6-trein');
+  taught(BUBBLE_NAMES, 'w6-bellen');
+  expect([...LEFT_NAMES, ...BUBBLE_NAMES, 'Hoi'].every((n) => shiftFor(n[0]!) === LEFT)).toBe(true);
+  expect([...RIGHT_NAMES].every((n) => shiftFor(n[0]!) === RIGHT)).toBe(true);
+  for (const n of [...LEFT_NAMES, ...BUBBLE_NAMES, ...RIGHT_NAMES]) expect(n).toMatch(/^[A-OR-Y][a-z]+$/);
+  for (const n of [...LEFT_NAMES, ...BUBBLE_NAMES]) expect(n).not.toMatch(/^A/);
+  expect(SCRIPT.map((x) => x.at(-1)!.after)).toEqual(['.', '.', '.']);
+});
+
+test('the names in the game are not those of the makers', () => {
+  const makers = t.credits.match(/[A-Z][a-z]+/g)!;
+  expect([...LEFT_NAMES, ...BUBBLE_NAMES, ...RIGHT_NAMES].filter((n) => makers.includes(n))).toEqual([]);
+});
+
+test('the stage always has somebody for both Shift keys, and the Slurper too', () => {
+  for (const names of [Object.keys(CAST), Object.keys(CALLS)]) for (const side of [LEFT, RIGHT]) expect(names.filter((n) => shiftFor(n[0]!) === side).length).toBeGreaterThanOrEqual(3);
+  expect(Object.keys(CALLS).every((x) => /^[A-Z][a-z]+, [a-z ]+\.$/.test(x))).toBe(true);
+});
+
+test('there are always three ideas for a recipe that start with different letters', () => {
+  for (const list of IDEAS) for (const first of Object.keys(list)) {
+    const chosen = [first];
+    for (const x of Object.keys(list)) if (chosen.length < 3 && !chosen.some((o) => near(o[0]!, x[0]!))) chosen.push(x);
+    expect(chosen, first).toHaveLength(3);
+  }
+});
 
 test('from world 5 no finger jumps two rows, also not across a space', () => {
-  const typed = WORLDS.slice(4).flatMap((w) => w.stages).flatMap((x) => [...x.words, ...(x.boss?.shields ?? []), ...(x.sentences ?? [])]);
+  const typed = WORLDS.slice(4).flatMap((w) => w.stages).flatMap((x) => [...x.words, ...(x.boss?.shields ?? []), ...(x.sentences ?? [])]).concat(tower);
   for (const text of [...typed, ...JARS.map((x) => x.label), ...Object.keys(POTION.ingredients), ...POTION.spells, ...POTION.first.flatMap((a) => POTION.last.map((b) => `${a} ${b}`))]) expect(jumps(text), text).toEqual([]);
 });
 

@@ -13,6 +13,9 @@ export function mix(parts: string[]): string {
   return `hsl(${Math.round((Math.atan2(y, x) * 180) / Math.PI + 360) % 360} 78% 62%)`;
 }
 
+/** A bright colour that belongs to a text. */
+export const letterColor = (text: string): string => `hsl(${[...text].reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 360, 7)} 82% 62%)`;
+
 /** A bottle around 0,0, about 150 high. */
 export function bottleMarkup(parts: string[]): string {
   const icons = parts.filter((p) => Object.hasOwn(EVERYTHING, p)).slice(0, 3).map((p, i) => `<text x="${(i - 1) * 24}" y="34" font-size="20" text-anchor="middle">${EVERYTHING[p]!.icon}</text>`).join('');

@@ -35,11 +35,14 @@ export function wordLabel(text: string, x: number, y: number, size: number) {
   const typed = s('tspan', { class: 'typed' });
   const next = s('tspan', { class: 'next' });
   const rest = s('tspan', {});
-  const el = s('text', { x, y, class: 'word', 'font-size': size }, typed, next, rest);
+  // A capital at the start shows that Shift goes with it. It keeps its room, so the word stays where it is.
+  const arrow = /^[A-Z]/.test(text) && s('tspan', { class: 'cap-mark', 'font-size': size * 0.72 }, '⇧');
+  const el = s('text', { x, y, class: 'word', 'font-size': size }, arrow, typed, next, rest);
   const update = (pos: number) => {
     // A comma or full stop is tiny, so it grows when it is its turn.
     const mark = /[.,]/.test(text[pos] ?? '');
     if (mark) next.setAttribute('font-size', String(size * 1.6)); else next.removeAttribute('font-size');
+    if (arrow) arrow.classList.toggle('used', pos > 0);
     typed.textContent = text.slice(0, pos);
     next.textContent = text.slice(pos, pos + 1).replace(' ', '␣');
     rest.textContent = text.slice(pos + 1);

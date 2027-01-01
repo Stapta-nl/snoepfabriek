@@ -56,6 +56,12 @@ export const RIDDLES: Riddle[] = [
   ['paard', 'Ik slaap vaak staand.', 'Een ridder rijdt op mij. Ik zeg: hinnik!'],
   ['vlag', 'Ik wapper aan een stok.', 'Ik ben rood, wit en blauw.'],
   ['appel', 'Sneeuwwitje nam een hap van mij. Niet slim!', 'Ik ben fruit. Ik ben rood of groen en ik groei aan een boom.'],
+  // Letters of world 5.
+  ['taxi', 'Ik breng je weg, maar ik ben geen bus.', 'Ik ben een auto. De chauffeur vraagt geld voor de rit.'],
+  ['baby', 'Ik heb nog geen tanden en ik kan niet lopen.', 'Ik ben een heel klein mens. Ik huil als ik melk wil.'],
+  ['quiz', 'Ik zit vol vragen.', 'Wie bij mij de meeste antwoorden goed heeft, wint.'],
+  ['hockey', 'Bij deze sport heb je een stick nodig.', 'Je slaat een harde bal in het doel. Niet met je voet!'],
+  ['pixel', 'Ik ben een heel klein vierkantje.', 'Duizenden van mij maken samen het plaatje op je scherm.'],
 ];
 
 /** Words of this session, so that they only come back when all others have had a turn. */

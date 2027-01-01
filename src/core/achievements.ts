@@ -1,3 +1,4 @@
+import { LEFT, RIGHT } from './typing';
 import { INGREDIENTS } from '../content/brew';
 import type { Character } from '../content/character';
 import { ARCADE, WORLDS } from '../content/worlds';
@@ -48,6 +49,10 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'stars-w5', icon: '🌠', title: 'Dropsterren', text: 'Haal alle sterren van wereld 5.', goal: WORLDS[4]!.stages.length * 3, value: stars(4) },
   { id: 'explorer', icon: '🧭', title: 'Padvinder', text: 'Vind alle vier de lolly’s in het dropdoolhof.', goal: 1, value: feat('explorer'), hat: 'kompas' },
   { id: 'mouse', icon: '🐭', title: 'Muisstil', text: 'Sluip langs Poes zonder dat ze “Mrauw” zegt.', goal: 1, value: feat('mouse'), extra: 'poes' },
+  { id: 'world6', icon: '🥄', title: 'Smaakmaker', text: 'Bedenk smaak 1000.', goal: 1, value: done('w6-recept'), extra: 'lepel' },
+  { id: 'mastery-6', icon: '🔠', title: 'Grote letters', text: 'Word meester van de linker- en de rechter-Shift.', goal: 2, value: (p) => [LEFT, RIGHT].filter((c) => p.mastered.includes(c)).length },
+  { id: 'stars-w6', icon: '🗼', title: 'Torensterren', text: 'Haal alle sterren van wereld 6.', goal: WORLDS[5]!.stages.length * 3, value: stars(5) },
+  { id: 'recipe-friend', icon: '💌', title: 'Voor een vriend', text: 'Bedenk in de Speelhal een smaak voor een vriend.', goal: 1, value: done('arcade-recept'), hat: 'proefmuts' },
   { id: 'sharp-eye', icon: '👀', title: 'Scherpe ogen', text: 'Raad drie dieren in de wol al na één woord.', goal: 1, value: feat('sharp-eye'), hat: 'wolk' },
   { id: 'planner', icon: '🎲', title: 'Slimme stappen', text: 'Maak op het regenboogpad zes dieren wakker.', goal: 1, value: feat('planner'), extra: 'paraplu' },
   { id: 'waiter', icon: '🍫', title: 'Topkelner', text: 'Geef in de bonbonbar elk dier meteen wat het wil.', goal: 1, value: feat('waiter'), hat: 'ijsje' },
