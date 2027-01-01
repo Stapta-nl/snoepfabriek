@@ -5,8 +5,8 @@ and the teaching plan. Keep this page up to date: after a world is built, replac
 
 ## Where we are
 
-All six worlds are built (version 0.10.0) and the story is complete. What comes next depends on how children like worlds 4 to 6, so
-ask for that first. New rooms could be something extra after the end, such as numbers, or free play with wishes of friends.
+All six worlds are built and the story is complete. Since version 0.11.0 there is also *De Bezorgronde*, short practice for every day
+(see design.md). What comes next depends on how children like both, so ask for that first. New rooms could be something extra after the end, such as numbers, or free play with wishes of friends.
 
 ### Learned from playtests
 
@@ -36,6 +36,15 @@ Worlds 4, 5 and 6 have **not** been played by children yet. Ask about them, and 
 - Do they use the Shift of the other hand, or always the same one? Do they let go of it? Do their little fingers get tired?
 - Do they make up a taste of their own or take the ideas? Do they come back to make another one?
 - Did they expect that Florus was the thief, and were they happy with the end?
+
+The Bezorgronde has not been played by children yet either. Ask, after a week or two:
+
+- Do they come back to it by themselves, and do they stop after one round? Does five minutes feel short or long?
+- Which customer do they remember? Do they look at the village, and do they want to know the answer to last evening's question?
+- Is racing against *gewone ik* fun or stressful? Which one do they choose? Do they notice that the calm one is suggested?
+- Do they read ahead, or type letter by letter? Is the space bar forgotten, and with which thumb do they press it?
+- Do they get tired hands? Do they really let go of the keys during the rests?
+- Does the kart grow often enough?
 
 ### Where the story stands
 
@@ -76,6 +85,9 @@ a riddle just before the boss, and a boss that uses everything.
 | Game in the demo | `DEMOS` in `src/content/demo.ts`, captions in `t.demo` in `nl.ts`; see below |
 | New boss | `boss` in the room; drawing in `ui/character.ts`; `who`, `Attack` in `stage.ts`; `games/boss.ts` |
 | New actor or set | `story.ts`, `ui/character.ts` or `ui/backdrops.ts`, sizes in `ui/scene.ts`, voice in `core/audio.ts`, name in `nl.ts` |
+| Somebody in the village | `CUSTOMERS` in `content/village.ts`, drawings in `ui/village.ts`; a test checks the texts. No spoilers after world 2 |
+| Words for the Bezorgronde | `COMMON` and `SENTENCES` in `content/village.ts`; tests say which are too heavy for weak fingers |
+| Game for the first order | `PACKING` in `core/daily.ts`; it must use `api.nextWord` and no names, and `freePlay(stage)` must be true where the story has fixed words |
 | Prizes | `core/achievements.ts`; `hat`, `shape` or `extra` names the part a prize opens |
 | Parts of the hero (characters, hats, accessories) | name in `CHARACTER_OPTIONS` in `content/character.ts`, drawing in `ui/character.ts`. Free unless it is in `PART_LEVELS` or belongs to a prize. The "Nieuw" mark comes by itself; never add to `FIRST_OPTIONS`. Snouts go in `LOW_MOUTH`, narrow or odd bodies in `NECK`. Look at it with every hat and accessory, and in the movement break |
 
@@ -113,6 +125,8 @@ Texts say *Tik op* instead of *Druk op* on touch screens; `touch.goal` does that
 
 ### Traps we fell into
 
+- `localStorage` of a `file://` page can be empty after a quick reload in a test. `daily.spec.ts` plays from a made-up web address instead.
+- A button with an endless animation can never be pressed by Playwright, and it is restless too.
 - Games call `api.expect` while they are being created.
 - A CSS animation replaces the `transform` attribute of the same element. Animate an inner group without one.
 - When words on screen start with the same letter, the first in the list is taken. Use different first letters that
@@ -129,5 +143,4 @@ Texts say *Tik op* instead of *Druk op* on touch screens; `touch.goal` does that
 ## Ideas not used yet
 
 - Let characters drink a lemonade the child brewed, and react to what is in it.
-- Bring back letters that were not practised for a few days.
 - Let children pick favourite lemonades. The book keeps the newest 60.
