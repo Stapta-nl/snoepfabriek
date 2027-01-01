@@ -326,8 +326,8 @@ test('losing opens a secret passage, and later a movement break', async ({ page 
   await page.locator('.node.here').click();
   await page.getByRole('button', { name: 'Overslaan' }).click();
   await expect(page.locator('.practise')).toBeVisible();
-  // Two minutes of practice, so that a big break is due after four games.
-  await page.evaluate(() => { const now = performance.now.bind(performance); performance.now = () => now() + 120_000; });
+  // A little over a minute of practice, so that a big break is due after four games and not after three.
+  await page.evaluate(() => { const now = performance.now.bind(performance); performance.now = () => now() + 70_000; });
   await page.getByRole('button', { name: 'Overslaan' }).click();
   for (let round = 1; round <= 4; round++) {
     await expect(page.getByRole('heading', { name: 'Bijna!' })).toBeVisible({ timeout: 30_000 });
