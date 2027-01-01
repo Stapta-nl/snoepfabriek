@@ -5,7 +5,7 @@ and the teaching plan. Keep this page up to date: after a world is built, replac
 
 ## Where we are
 
-Worlds 1, 2 and 3 are built (version 0.6.0). World 4, **De Suikerspinwolken**, is next: letters b v p c z.
+Worlds 1 to 4 are built (version 0.7.0). World 5, **Het Droplabyrint**, is next: letters q x y and the comma and full stop.
 Only its line in the table of design.md is decided; rooms, games and clues still need a design.
 
 ### Learned from playtests
@@ -18,33 +18,37 @@ After world 1 (version 0.3.0):
 - The first boss was too static, the first story too long to read, and the word *kajak* too rare for a riddle.
 - It was unclear that the rest had not been built yet.
 
-Worlds 2 and 3 have **not** been played by children yet. Ask about them, and for a play data download, before designing world 4:
+After worlds 2 and 3:
 
-- Which mini game do they pick again by themselves, and why?
-- In "Wie is de dief?", is it clear that you type the animals that do *not* fit?
-- In the bonbon bar, do they see that the pictures are the order? Do they look for W on the screen or on their hands?
-- In the theatre, does a thumb press the space bar? Are three acts too long? Do they laugh?
-- Does *honing* come within about three guesses?
-- Is the sentence against the dragon's fire exciting or stressful with the clock on?
-- Which way do they play, with or without a clock, and why?
-- Speeds, streaks and break times are estimates, only tested with a simulated beginner.
+- Falling sweets, the theatre, the code door and the dragon were liked best. A code door with the same word every time was not;
+  that is why replays have a riddle of their own.
+- Choosing between tins in the bonbon bar was hardest, and *honing* took five guesses.
+
+World 4 has **not** been played by children yet. Ask about it, and for a play data download, before designing world 5:
+
+- Which mini game do they want to play again most?
+- On the rainbow path, do they count steps and pick a word for where it lands, or just take the suggestion?
+- In the wool, do they dare to guess early?
+- Do they find the golden letters by themselves? After how many guesses does *florus* come?
+- In the tower, is a crooked layer funny or annoying?
+- Is the lightning clear: first float up, then choose where to land?
+- Are B and V mixed up? Do P and Z tire the little fingers?
 
 ### Where the story stands
 
-- Drop confessed and helps. Dora confessed too: she sent her best taster away when he could no longer taste. She never asked
-  his name and wants to say sorry.
-- Three of the six recipe pieces are found, one per boss.
-- The children know: the thief is called "F", was the taster, loves honey, and can't taste. In a photo (`foto`) his face is
-  missing.
-- `dagboek` is an empty cover: "Dagboek van F." The pages blew up to the pink clouds. World 4 has to pick that up, and may
-  reveal the name Florus Grijs. It has not been mentioned anywhere yet.
-- Mol (train, bonbon bar, theatre) is a new friend. The dragon is grateful and could carry the children up.
+- Drop and Dora both confessed. Dora sent her best taster away when he could no longer taste, and wants to say sorry.
+- Four of the six recipe pieces are found, one per boss.
+- The thief is **Florus Grijs**. The children know his name, that he loved Dora's cake and that he wants the recipe to taste again.
+- Dora wrote him a letter; the Brombui blew it to him. His answer: "Het is te laat, Dora. Zoek mij NIET in het Droplabyrint."
+  So that is where he is. World 5 picks that up.
+- The pages of the diary are all found. Mol came along; the dragon and the Brombui are grateful and can help.
 
 ### Facts about the new letters
 
-- B and V are left index, P is right little finger, C is left middle, Z is left little finger. B, V, C and Z are on the bottom row.
-- P and Z are little fingers: keep bursts of them short. B and V are neighbours on one finger and easily mixed up.
-- With these letters nearly every Dutch word without capitals can be typed. `proever` and `Florus Grijs` need them too.
+- Q is left little finger, X is left ring, Y is right index, the comma is right middle and the full stop is right ring.
+- Q, X and Y are rare in Dutch: words like *taxi*, *mixer*, *baby*, *pony*, *quiz*. They need made-up names or spells to get enough practice.
+- The comma and the full stop are not letters. Check `TypedWord`, `near`, the letter colours and the play data before using them, and how a
+  sentence looks with them.
 
 ## Steps
 
@@ -56,7 +60,7 @@ Worlds 2 and 3 have **not** been played by children yet. Ask about them, and for
    Also play it on a phone, or at 390 x 844 and 844 x 390 with touch: is every word readable, and can everything be done by tapping?
 5. Raise the version, open a pull request. Merging publishes, so the owner decides when.
 
-What worked for worlds 2 and 3: 7 rooms, two new letters at a time followed by a room without new letters, a different
+What worked for worlds 2, 3 and 4: 7 rooms, two new letters at a time followed by a room without new letters, a different
 verb for every room, most games impossible to lose, 50 to 70 letters or 1.5 to 2.5 minutes per game for a beginner,
 a riddle just before the boss, and a boss that uses everything.
 
@@ -64,7 +68,7 @@ a riddle just before the boss, and a boss that uses everything.
 
 | What | Where |
 | --- | --- |
-| Rooms, scenes, word lists, clues | new `src/content/world4.ts`, same shape as `world3.ts`; words that only one game uses in a file like `volcano.ts` |
+| Rooms, scenes, word lists, clues | new `src/content/world5.ts`, same shape as `world4.ts`; words that only one game uses in a file like `clouds.ts` |
 | Add the world | `WORLDS`, `CLUES` and `ARCADE` in `src/content/worlds.ts` |
 | New kind of game | `GameKind` in `stage.ts`, a file in `src/games`, `GAMES` in `src/games/index.ts`, `t.games` in `nl.ts`, `ICONS` in `screens/arcade.ts` |
 | Game without a room in the story | also `ARCADE_ONLY` in `worlds.ts`, with its goal in `nl.ts`; `tweeling.ts` is an example |
@@ -76,7 +80,8 @@ a riddle just before the boss, and a boss that uses everything.
 | Parts of the hero (characters, hats, accessories) | name in `CHARACTER_OPTIONS` in `content/character.ts`, drawing in `ui/character.ts`. Free unless it is in `PART_LEVELS` or belongs to a prize. The "Nieuw" mark comes by itself; never add to `FIRST_OPTIONS`. Snouts go in `LOW_MOUTH`, narrow or odd bodies in `NECK`. Look at it with every hat and accessory, and in the movement break |
 
 `Choices` and `differentWords` in `src/games/choices.ts` handle several words on screen. `koor.ts`, `brouw.ts`,
-`lantaarn.ts`, `trein.ts`, `bonbon.ts` and `theater.ts` are good examples of games without a clock. `api.offer` lights up several keys to
+`lantaarn.ts`, `trein.ts`, `bonbon.ts`, `theater.ts`, `pluis.ts` and `bord.ts` are good examples of games without a clock. `changeMind` lets a
+child switch after one letter; set `secret` when choosing is a guess, so that only first letters light up and a wrong one is no mistake. `api.offer` lights up several keys to
 choose from.
 
 ### Adding a game to the demo
@@ -90,11 +95,11 @@ Add it to `DEMOS` with a pace, 12 to 20 seconds, a hero and two or three caption
 - `at` in a caption is a time, or a selector for something that must be on screen first.
 - `Round` in `src/screens/round.ts` runs both the demo and the real rooms. Whatever saves something belongs in `play.ts`.
 
-### Still tied to world 3
+### Still tied to world 4
 
-These need a change as soon as world 4 has rooms:
+These need a change as soon as world 5 has rooms:
 
-- `worlds.ts`: give the world a `map` picture. `nl.ts`: `theEnd` says that the clouds are still being built.
+- `worlds.ts`: give the world a `map` picture. `nl.ts`: `theEnd` says that the labyrinth is still being built.
 - `tests/e2e/game.spec.ts`: add the rooms to `ROOMS`, the world to `WORLD_NAMES` and riddles to `RIDDLES`; count the locked cabinets.
 - `docs/design.md` and this page.
 
@@ -111,6 +116,7 @@ Texts say *Tik op* instead of *Druk op* on touch screens; `touch.goal` does that
 - A CSS animation replaces the `transform` attribute of the same element. Animate an inner group without one.
 - When words on screen start with the same letter, the first in the list is taken. Use different first letters that
   are not neighbours on the keyboard, or match on everything typed so far, as `wie.ts` does.
+- A set behind a game must go on far below its floor: on an upright phone much more of it is in view.
 - Lists that are combined in a room must not share words; a test checks this.
 - Averaging many colours gives grey-brown, and in this story grey means something is wrong.
 - Simulated players are too quick when the clock is sped up a lot, because frames are capped at 0.1 second.

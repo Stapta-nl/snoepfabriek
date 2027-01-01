@@ -3,6 +3,7 @@ import { t } from './nl';
 import { CLUES1, WORLD1 } from './world1';
 import { CLUES2, WORLD2 } from './world2';
 import { CLUES3, WORLD3 } from './world3';
+import { CLUES4, WORLD4 } from './world4';
 import type { Backdrop } from './story';
 
 /** `map`: the picture behind the rooms; the factory has its own. */
@@ -13,12 +14,12 @@ export const WORLDS: World[] = [
   { name: 'De Donkere Fabriek', keys: 'asdfjkl', stages: WORLD1 },
   { name: 'Het Limonademoeras', keys: 'enirgh', stages: WORLD2, map: 'moeras' },
   { name: 'De Chocoladevulkaan', keys: 'tuowm', stages: WORLD3, map: 'vulkaan' },
-  { name: 'De Suikerspinwolken', keys: 'bvpcz', stages: [] },
+  { name: 'De Suikerspinwolken', keys: 'bvpcz', stages: WORLD4, map: 'wolken' },
   { name: 'Het Droplabyrint', keys: 'qxy,.', stages: [] },
   { name: 'De Toren van Smaken', keys: 'ABC', stages: [] },
 ];
 export const STAGES: Stage[] = WORLDS.flatMap((w) => w.stages);
-export const CLUES: Record<string, Clue> = { ...CLUES1, ...CLUES2, ...CLUES3 };
+export const CLUES: Record<string, Clue> = { ...CLUES1, ...CLUES2, ...CLUES3, ...CLUES4 };
 
 export const worldOf = (stage: Stage): number => WORLDS.findIndex((w) => w.stages.includes(stage));
 
@@ -31,9 +32,10 @@ export function knownKeys(stageId: string): string {
 /** Games in the Speelhal and the room that opens each. Some new ones open right after world 1. */
 export const ARCADE: { game: GameKind; room: string }[] = [
   { game: 'splash', room: 'w1-hal' }, { game: 'hap', room: 'w1-zuig' }, { game: 'kart', room: 'w1-race' }, { game: 'door', room: 'w1-deur' }, { game: 'boss', room: 'w1-baas' },
-  { game: 'sprong', room: 'w1-baas' }, { game: 'koor', room: 'w1-baas' }, { game: 'lantaarn', room: 'w1-baas' }, { game: 'tweeling', room: 'w1-baas' },
+  { game: 'sprong', room: 'w1-baas' }, { game: 'koor', room: 'w1-baas' }, { game: 'lantaarn', room: 'w1-baas' }, { game: 'tweeling', room: 'w1-baas' }, { game: 'bord', room: 'w1-baas' }, { game: 'stapel', room: 'w1-baas' },
   { game: 'bellen', room: 'w2-bellen' }, { game: 'brouw', room: 'w2-brouw' }, { game: 'wie', room: 'w2-reiger' },
   { game: 'trein', room: 'w3-trein' }, { game: 'bonbon', room: 'w3-bonbon' }, { game: 'theater', room: 'w3-theater' },
+  { game: 'sterren', room: 'w4-sterren' }, { game: 'pluis', room: 'w4-pluis' },
 ];
 /** Games that are only in the Speelhal and have no room in the story. */
 const ARCADE_ONLY: Stage[] = [
@@ -41,7 +43,7 @@ const ARCADE_ONLY: Stage[] = [
 ];
 export const arcadeSource = (game: GameKind): Stage => [...STAGES, ...ARCADE_ONLY].find((x) => x.game === game)!;
 
-const ARCADE_LENGTH: Partial<Record<GameKind, number>> = { splash: 2, hap: 4, bellen: 6, trein: 7, tweeling: 5 };
+const ARCADE_LENGTH: Partial<Record<GameKind, number>> = { splash: 2, hap: 4, bellen: 6, trein: 7, tweeling: 5, bord: 7, stapel: 8 };
 /** World 1 has too few letters for many short words, so loose pairs help out. */
 const FEW_LETTERS = 7;
 

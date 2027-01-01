@@ -102,7 +102,7 @@ export class Round {
         this.screen.setAttribute('data-expect', ch);
       },
       offer: (keys) => {
-        keyboard.show(keys);
+        keyboard.show(keys, Math.min(...[...keys].map((c) => hintDelay(p.attempts[c]))));
         this.screen.setAttribute('data-expect', '');
       },
       finish: (won, feats, detail) => {

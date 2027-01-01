@@ -69,6 +69,8 @@ const HATS: Record<string, string> = {
   rietje: `<path d="M-20-42L-16-72H20L24-42Z" fill="#ffd23f" ${st}/><path d="M6-72L14-92L32-88" fill="none" stroke="#ff4f79" stroke-width="7"/><path d="M-22-56H25" stroke="#fff" stroke-width="6"/>`,
   mijnlamp: `<path d="M-34-34Q-34-70 0-70Q34-70 34-34Z" fill="#ffd23f" ${st}/><path d="M-42-34H42" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><circle cy="-53" r="17" fill="#ffe9a8" fill-opacity=".5"/><circle cy="-53" r="10" fill="#fff" ${st}/>`,
   ijsje: `<path d="M-22-52L6-94L24-52Z" fill="#e0985a" ${st}/><path d="M-12-66L16-60M-4-78L20-66M14-76L-8-56" stroke="#8a5230" stroke-width="3"/><path d="M-32-40Q-36-60-14-58Q0-66 16-58Q36-60 32-40Q26-28 18-38Q10-22 0-38Q-10-26-16-38Q-26-28-32-40Z" fill="#ff8fb3" ${st}/>`,
+  regenboog: `<path d="M-34-36Q-34-82 0-82Q34-82 34-36" fill="none" stroke="${INK}" stroke-width="30"/>${['#ff4f79', '#ffd23f', '#4aa8ff'].map((c, i) => `<path d="M${-42 + i * 8}-36Q${-42 + i * 8} ${-90 + i * 8} 0 ${-90 + i * 8}Q${42 - i * 8} ${-90 + i * 8} ${42 - i * 8}-36" fill="none" stroke="${c}" stroke-width="8"/>`).join('')}<path d="M-54-34Q-54-46-40-44Q-32-52-24-42Q-14-40-18-30H-46Q-54-28-54-34ZM54-34Q54-46 40-44Q32-52 24-42Q14-40 18-30H46Q54-28 54-34Z" fill="#fff" ${st}/>`,
+  wolk: `<path d="M-38-38Q-50-58-28-62Q-20-84 4-76Q30-82 32-60Q50-54 38-38Q0-30-38-38Z" fill="#ffc0d9" ${st}/><path d="M-22-50Q-14-62 0-56M8-62Q18-66 22-56" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
   kroon: `<path d="M-28-38L-32-68L-14-54L0-76L14-54L32-68L28-38Z" fill="#ffd23f" ${st}/><circle cy="-49" r="5" fill="#ff4f79"/>`,
 };
 
@@ -88,6 +90,7 @@ const EXTRAS: Record<string, (c: Character) => { back?: string; front?: string }
   ballon: () => ({ back: `<path d="M-40 24Q-56 4-46-34" fill="none" stroke="#fff6dc" stroke-width="3"/><path d="M-46-38L-51-31H-41Z" fill="#ff4f79" ${st}/><ellipse cx="-46" cy="-57" rx="14" ry="18" fill="#ff4f79" ${st}/><path d="M-53-60Q-53-68-47-70" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` }),
   vleugels: () => ({ back: [1, -1].map((side) => `<g transform="scale(${side} 1)"><path d="M28 6Q34-42 58-42Q66-20 50-2Q64 4 58 22Q46 34 28 18Z" fill="#bfeaff" ${st}/><path d="M36-4Q42-24 54-32M36 8Q46 8 53 16" fill="none" stroke="#4aa8ff" stroke-width="3" stroke-linecap="round"/></g>`).join('') }),
   cape: () => ({ back: `<path d="M-30-22Q-46 6-58 50Q-44 60-30 53Q-14 62 0 54Q14 62 30 53Q44 60 58 50Q46 6 30-22Z" fill="#e0342f" ${st}/>`, front: `<path d="M-37 30Q0 50 37 30" fill="none" stroke="#e0342f" stroke-width="6"/><circle cy="41" r="7" fill="#ffd23f" ${st}/>` }),
+  paraplu: () => ({ back: `<path d="M50 46V-44" stroke="#8a5230" stroke-width="6" stroke-linecap="round"/><path d="M18-40Q20-76 50-78Q80-76 82-40Q74-48 66-40Q58-48 50-40Q42-48 34-40Q26-48 18-40Z" fill="#a77bff" ${st}/><path d="M50-78Q38-62 34-40M50-78Q62-62 66-40" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4"/>` }),
   medaille: () => ({ front: `<path d="M-30 27L0 43L30 27" fill="none" stroke="#4aa8ff" stroke-width="7" stroke-linejoin="round"/><circle cy="46" r="11" fill="#ffd23f" ${st}/><path d="M0 39L2 44H7L3 47L5 52L0 49L-5 52L-3 47L-7 44H-2Z" fill="#ff8a3d"/>` }),
 };
 
@@ -134,6 +137,14 @@ export const DRAAK = `<path d="M-96-6Q-190-96-196 0Q-172-14-164 14Q-144 0-132 26
 <circle cx="-13" cy="30" r="5" fill="${INK}"/><circle cx="13" cy="30" r="5" fill="${INK}"/>
 <path d="M-50 50Q0 34 50 50Q46 94 0 94Q-46 94-50 50Z" fill="${INK}"/><path d="M-26 82Q0 60 26 82Q14 92 0 92Q-14 92-26 82Z" fill="#ff4f3d"/><path d="M-36 50L-28 62L-20 48ZM20 48L28 62L36 50Z" fill="#fff"/>`;
 
+/** A thundercloud with puffed cheeks that does not want to cry. Pink when he is himself. */
+export const BUI = `<path d="M-112 104Q-166 84-146 34Q-172-22-116-42Q-106-100-50-88Q-10-136 42-100Q100-112 112-50Q166-34 148 26Q172 84 112 104Q60 132 4 116Q-60 132-112 104Z" fill="#ff9cc4" ${st}/>
+<path d="M-116-42Q-106-100-50-88Q-10-136 42-100Q100-112 112-50Q92-62 74-46Q40-76 10-50Q-26-78-54-46Q-86-64-116-42Z" fill="#ffe3ef"/>
+<path d="M-120 70Q-96 92-70 82M70 86Q98 94 120 70" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="9" stroke-linecap="round"/>
+<circle cx="-86" cy="34" r="24" fill="#ff6fa3"/><circle cx="86" cy="34" r="24" fill="#ff6fa3"/>
+<g class="kolos-eyes"><circle cx="-38" cy="-8" r="23" fill="#fff" ${st}/><circle cx="38" cy="-8" r="23" fill="#fff" ${st}/><circle cx="-34" cy="-2" r="11" fill="${INK}"/><circle cx="34" cy="-2" r="11" fill="${INK}"/><path d="M-66-32L-20-48M66-32L20-48" stroke="${INK}" stroke-width="10" stroke-linecap="round"/></g>
+<path d="M58 14Q74 38 58 42Q42 38 58 14Z" fill="#8fdcff" ${st}/><path d="M-30 64Q-15 46 0 58T30 62" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/>`;
+
 export const MOL = `<path d="M-42 48Q-50-42 0-44Q50-42 42 48Q0 58-42 48Z" fill="#84609c" ${st}/><path d="M-26 50Q-30 16 0 14Q30 16 26 50Q0 56-26 50Z" fill="#c9a8dc"/>
 <path d="M-40 14Q-66 14-62 34Q-52 44-38 32ZM40 14Q66 14 62 34Q52 44 38 32Z" fill="#ff9db5" ${st}/><path d="M-60 30L-68 36M-54 37L-58 45M60 30L68 36M54 37L58 45" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
 <circle cx="-16" cy="-10" r="13" fill="#fff" ${st}/><circle cx="16" cy="-10" r="13" fill="#fff" ${st}/><path d="M-3-10H3" stroke="${INK}" stroke-width="4"/><g class="eyes"><circle cx="-15" cy="-9" r="5" fill="${INK}"/><circle cx="15" cy="-9" r="5" fill="${INK}"/></g>
@@ -150,6 +161,7 @@ export const PORTRAITS: Record<Exclude<Actor, 'hero'>, string> = {
   kikker: heroMarkup({ shape: 'kikker', color: 'appel', eyes: 'rond', mouth: 'lach', hat: 'geen', extra: 'geen' }),
   mol: MOL,
   draak: DRAAK,
+  bui: BUI,
   schim: `<path d="M-30 10Q-34-44 0-46Q34-44 30 10Z" fill="#1b1230"/><path d="M-42-34Q0-54 42-34Q0-24-42-34ZM-22-38Q-18-66 0-66Q18-66 22-38Z" fill="#1b1230"/><circle cx="-10" cy="-18" r="4" fill="#fff"/><circle cx="10" cy="-18" r="4" fill="#fff"/><path d="M-56 6H42L64 24V36H-60Z" fill="#8f8a94" ${st}/><circle class="wheel" cx="-32" cy="38" r="12"/><circle class="wheel" cx="38" cy="38" r="12"/>`,
 };
 

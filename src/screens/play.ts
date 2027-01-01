@@ -17,6 +17,7 @@ import { Recorder, telemetry, type PlayRecord } from '../core/telemetry';
 import { fingerFor, hintDelay, starsFor } from '../core/typing';
 import { show } from '../ui/app';
 import { heroSvg } from '../ui/character';
+import { clueIcon } from '../ui/clue';
 import { h, modal } from '../ui/dom';
 import { Keyboard } from '../ui/keyboard';
 import { playScene } from '../ui/scene';
@@ -113,7 +114,7 @@ function game(p: Profile, stage: Stage): void {
   // Looking for a letter and tapping it takes longer, so tapping has a pace of its own and never changes the one for typing.
   const tapping = touch.on, paceKey = tapping ? `touch-${stage.game}` : stage.game;
   const paceStart = p.tempo === 'auto' ? p.paces[paceKey] || (tapping ? PACE_START * TAP_PACE : PACE_START) : TEMPO[p.tempo] * (tapping ? TAP_PACE : 1);
-  const pacer = new Pacer(paceStart, auto, [...stage.newKeys].some((c) => (p.keys[c]?.hits ?? 0) < 15));
+  const pacer = new Pacer(paceStart, auto, [...(tapping ? stage.newKeys : stage.newKeys + stage.words.join(''))].some((c) => (p.keys[c]?.hits ?? 0) < 15));
   const hinted = [...known(p, stage)].filter((c) => !hintDelay(p.attempts[c])).join('');
   const paceData = () => ({ pace: Math.round(pacer.pace * 100) / 100, paceStart: Math.round(paceStart * 100) / 100, hinted, ...(round.tapped && { touch: true }) });
 
@@ -237,7 +238,7 @@ function result(p: Profile, stage: Stage, r: Summary): void {
   /** Everything that has been built is finished. */
   const theEnd = won && !arcade && !next;
   const passage = !won && !arcade && !p.stages[stage.id] && (losses.get(p.id + stage.id) ?? 0) >= LOSSES_FOR_PASSAGE;
-  const takePassage = () => { passRoom(p, stage.id, stage.clue); store.save(p); onward(); };
+  const takePassage = () => { passRoom(p, stage.id, stage.clue); store.save(p); if (next) onward(); else story(p, stage, stage.outro, () => mapScreen(p)); };
 
   const fun = h('div', { class: 'fun' }, h('span', {}, t.fun), ...['🥱', '🙂', '🤩'].map((face, i) =>
     h('button', { 'aria-label': t.funOptions[i], title: t.funOptions[i], onclick: () => { telemetry.rate(p.id, i + 1); fun.replaceChildren(t.thanks); } }, face)));
@@ -253,7 +254,7 @@ function result(p: Profile, stage: Stage, r: Summary): void {
       r.streak && h('span', { class: 'streak-line' }, `🔥 ${streakLine(r.streak)}`),
       ...letters.map((line) => h('span', { class: 'streak-line' }, `👑 ${line}`))),
     h('div', { class: 'finds' },
-      clue && h('div', { class: 'clue' }, h('span', { class: 'clue-icon' }, clue.icon), h('div', {}, h('small', {}, t.foundClue), h('strong', {}, clue.title), h('p', {}, clue.text))),
+      clue && h('div', { class: 'clue' }, clueIcon(clue), h('div', {}, h('small', {}, t.foundClue), h('strong', {}, clue.title), h('p', {}, clue.text))),
       ...r.fresh.map((a) => h('div', { class: 'trophy got' }, h('span', { class: 'clue-icon' }, a.icon),
         h('div', {}, h('small', {}, t.newTrophy), h('strong', {}, a.title), h('p', {}, partOf(a) ? t.newPart(partName(partOf(a)!)) : a.text)))),
       ...r.parts.map(({ kind, option }) => h('div', { class: 'trophy got' }, heroSvg({ ...p.character, [kind]: option }),

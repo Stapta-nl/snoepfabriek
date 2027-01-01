@@ -8,7 +8,7 @@ import { animalMarkup } from '../ui/animals';
 import { behind } from '../ui/backdrops';
 import { MOL } from '../ui/character';
 import { markup, s, set, wordLabel } from '../ui/dom';
-import { near, type Option } from './choices';
+import { changeMind, near, type Option } from './choices';
 import { cover, floatText, jolt, moveTo, pick, say, sayAgain, shuffled, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
@@ -128,7 +128,7 @@ export function bonbon(api: GameApi): Game {
       if (over || ch === ' ') return;
       idle = 0;
       const started = tins.find((x) => x.word.pos > 0);
-      const tin = chooseTarget(tins, ch);
+      const tin = chooseTarget(tins, ch) ?? changeMind(tins, ch);
       if (!tin) {
         // Choosing is part of the game: only a letter inside a word can be a typing mistake.
         if (started || tins.length === 1) api.miss((started ?? tins[0]!).word.next, ch);

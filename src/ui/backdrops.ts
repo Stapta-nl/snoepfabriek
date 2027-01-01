@@ -17,6 +17,10 @@ const swamp = (sky: string, water: string, trees: string) => `<path d="M0 0H1000
 const crystal = (x: number, y: number, r: number, c: string) => `<path d="M${x - r} ${y}L${x - r * 0.6} ${y - r * 2}L${x} ${y - r * 2.7}L${x + r * 0.6} ${y - r * 2}L${x + r} ${y}Z" fill="${c}"/><path d="M${x} ${y - r * 2.7}V${y}" stroke="#fff" stroke-opacity=".4" stroke-width="4"/>`;
 const steam = (x: number, y: number) => [[0, 0, 34], [38, -30, 44], [-30, -42, 40], [14, -78, 48]].map(([dx, dy, r]) => `<circle class="bulb" cx="${x + dx!}" cy="${y + dy!}" r="${r}" fill="#a9a3b0" opacity=".6"/>`).join('');
 
+const puffs = (y: number, fill: string, shift = 0) => `<path d="M-40 900V${y}${Array.from({ length: 10 }, (_, i) => `q${30 + (i + shift) % 3 * 8}-${50 + (i * 7 + shift) % 3 * 16} ${108} 0`).join('')}V900Z" fill="${fill}"/>`;
+const fluff = (x: number, y: number, k: number, fill: string, o = 1) => `<path transform="translate(${x} ${y}) scale(${k})" d="M-60 14Q-70-16-36-20Q-22-52 10-36Q44-46 50-14Q76-6 62 16Q0 30-60 14Z" fill="${fill}" opacity="${o}"/>`;
+const starry = (list: number[][], fill = '#ffe9a8') => list.map(([x, y, r]) => `<circle class="bulb" cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`).join('');
+
 const SETS: Record<Backdrop, string> = {
   hal: room('#2b6a7c', '#1b4452', '#ff8fb3') +
     Array.from({ length: 10 }, (_, i) => `<path d="M${i * 110 - 30} 435L${i * 130 - 130} 560H${i * 130 - 65}L${i * 110 + 25} 435Z" fill="#225766"/>`).join('') +
@@ -59,6 +63,17 @@ const SETS: Record<Backdrop, string> = {
     `<path d="M380 430V270Q500 160 620 270V430Z" fill="#2f1845"/><path d="M362 430V270H396V430M604 430V270H638V430M346 246H654V276H346Z" fill="#e0985a"/>` + lamp(250, 70) + lamp(750, 70) +
     `<path d="M0 430H1000V560H0Z" fill="#8f4f5c"/><path d="M0 430H1000" stroke="#ffb03d" stroke-width="8"/><path d="M440 432L300 560M560 432L700 560" stroke="#d9c7ea" stroke-width="9"/>${[450, 480, 516, 552].map((y, i) => `<path d="M${430 - i * 34} ${y}H${570 + i * 34}" stroke="#5a2d3a" stroke-width="${9 + i * 3}"/>`).join('')}` +
     crystal(110, 432, 26, '#ff8fb3') + crystal(158, 432, 16, '#35d6b5') + crystal(846, 432, 18, '#ffd23f') + crystal(900, 432, 30, '#4aa8ff') + candy(300, 210, '#ffd23f') + candy(690, 190, '#35d6b5') + candy(180, 270, '#ff4f79') + candy(820, 280, '#a77bff'),
+  nacht: `<path d="M0 0H1000V560H0Z" fill="#1d1a4f"/><path d="M0 250Q500 130 1000 250V560H0Z" fill="#3a2a78" opacity=".7"/><circle cx="840" cy="100" r="54" fill="#ffe9a8"/><circle cx="818" cy="86" r="48" fill="#1d1a4f"/>` +
+    starry([[70, 70, 4], [160, 150, 3], [250, 50, 5], [340, 130, 3], [430, 60, 4], [520, 170, 3], [610, 40, 5], [690, 140, 3], [930, 190, 4], [90, 260, 3], [380, 240, 4], [760, 250, 3]]) +
+    puffs(440, '#5b3f97') + puffs(480, '#8a5cb8', 1),
+  wolken: `<path d="M0 0H1000V560H0Z" fill="#6f8fe0"/><path d="M0 180Q500 60 1000 180V560H0Z" fill="#c69be8" opacity=".55"/><circle cx="150" cy="96" r="46" fill="#ffe9a8"/>` +
+    fluff(330, 120, 1.1, '#fff', 0.8) + fluff(640, 80, 0.8, '#fff', 0.7) + fluff(880, 170, 1.2, '#ffd9e8', 0.9) + fluff(90, 260, 1, '#ffd9e8', 0.8) +
+    puffs(350, '#e58fbb') + puffs(400, '#f2a9cb', 1) + puffs(448, '#ffc8dd', 2),
+  kasteel: `<path d="M0 0H1000V560H0Z" fill="#7a6fd6"/><path d="M0 220Q500 90 1000 220V560H0Z" fill="#e3a0d8" opacity=".5"/>` + fluff(130, 120, 1.1, '#fff', 0.7) + fluff(330, 210, 0.8, '#ffd9e8', 0.8) +
+    `<path d="M560 440V180H600V150H640V180H800V150H840V180H880V440Z" fill="#fff6dc"/><path d="M530 440V120H610V440ZM830 440V120H910V440Z" fill="#ffe3ef"/><path d="M516 124L570 30L624 124ZM816 124L870 30L924 124Z" fill="#ff4f79"/><path d="M570 30V4L600 14L570 24M870 30V4L900 14L870 24" fill="#ffd23f" stroke="#ffd23f" stroke-width="4"/><path d="M556 200H584V240H556ZM856 200H884V240H856Z" fill="#4b3f9c"/>` +
+    `<path d="M650 440V300Q720 220 790 300V440Z" fill="#8a5230" stroke="#ffd23f" stroke-width="12"/><rect x="676" y="322" width="88" height="50" rx="11" fill="#122c38" stroke="#ffd23f" stroke-width="5"/><text x="720" y="358" text-anchor="middle" font-size="28" fill="#35d6b5" font-family="Lilita One">F...</text>` + puffs(446, '#ffc8dd'),
+  storm: `<path d="M0 0H1000V560H0Z" fill="#3b3566"/><path d="M0 200Q500 80 1000 200V560H0Z" fill="#6a4f94" opacity=".7"/>` + fluff(160, 70, 1.7, '#55498a') + fluff(460, 50, 1.9, '#5f5296') + fluff(800, 76, 1.8, '#55498a') +
+    Array.from({ length: 22 }, (_, i) => `<path d="M${(i * 97) % 1000} ${140 + (i * 61) % 230}l-9 30" stroke="#a9c8ff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/>`).join('') + puffs(430, '#8f6bb0') + puffs(470, '#b58ac8', 1),
   krater: `<path d="M0 0H1000V560H0Z" fill="#6e2464"/><path d="M0 330Q500 130 1000 330V430H0Z" fill="#ff8a3d" opacity=".55"/><path d="M0 0H160Q120 130 190 210T150 430H0ZM1000 0H840Q880 130 810 210T850 430H1000Z" fill="#43235c"/><path d="M160 0Q120 130 190 210T150 430M840 0Q880 130 810 210T850 430" fill="none" stroke="#ff5f8a" stroke-width="10"/>` +
     [[280, 210], [390, 120], [620, 150], [730, 240], [500, 60]].map(([x, y]) => `<circle class="bulb" cx="${x}" cy="${y}" r="7" fill="#ffd23f"/>`).join('') +
     `<path d="M0 414Q250 396 500 414T1000 414V560H0Z" fill="#a3456a"/><path class="river" d="M-200 500Q-150 484-100 500T0 500T100 500T200 500T300 500T400 500T500 500T600 500T700 500T800 500T900 500T1000 500T1100 500T1200 500V580H-200Z" fill="#b5542c"/>` + crystal(60, 416, 24, '#35d6b5') + crystal(945, 416, 24, '#ffd23f'),

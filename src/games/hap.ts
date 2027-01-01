@@ -24,22 +24,27 @@ export function hap(api: GameApi, rescue = false): Game {
   const goal = rescue ? 14 : api.stage.target ?? 24;
   /** The bonbon rain: sweets shoot out of the crater and spread to their lanes. */
   const rain = !rescue && api.stage.scene === 'vulkaan';
+  /** Candyfloss sticks: the hero grows a beard of it, and a sneeze blows it off. */
+  const soft = !rescue && api.stage.scene === 'wolken';
   /** How much higher and narrower the field is on a small screen; there the lanes make three columns. */
   let extra = 0, narrow = false;
   const height = (way: number) => (rescue ? 350 - way * (270 + extra) : TOP - extra + way * (GROUND - TOP + extra));
   const column = (lane: number) => (narrow ? 312 + (lane % 3) * 188 : 100 + lane * 160);
   const HERO = { x: 500, y: rescue ? 442 : 405 };
   const hero = markup(heroMarkup(api.profile.character));
+  const beard = s('g', { class: 'beard' });
+  if (soft) hero.append(beard);
+  const groom = () => beard.replaceChildren(...[[0, 30, 15], [-20, 24, 13], [20, 24, 13], [-10, 44, 14], [12, 46, 14], [0, 62, 12]].slice(0, power).map(([cx, cy, r]) => s('circle', { cx, cy, r, fill: '#ffc0d9', stroke: '#ff8fb3', 'stroke-width': 3 })));
   const heroBox = s('g', { transform: `translate(${HERO.x} ${HERO.y})${rescue ? ' scale(.75)' : ''}` }, hero);
   const layer = s('g');
   const life = hearts(LIVES, 40, 40);
   const count = s('text', { x: 960, y: 50, class: 'big right', 'font-size': 40 });
   const meter = s('rect', { x: 400, y: 24, width: 0, height: 22, rx: 11, fill: '#ffd23f' });
   const ready = s('text', { x: 500, y: 82, class: 'big ready', 'font-size': 32 }, t.power);
-  const backdrop = rescue ? behind('moeras', 452) : rain ? behind('vulkaan', 452) : undefined;
+  const backdrop = rescue ? behind('moeras', 452) : rain ? behind('vulkaan', 452) : soft ? behind('wolken', 452) : undefined;
   const bar = s('g', {}, s('rect', { x: 400, y: 24, width: 200, height: 22, rx: 11, class: 'track' }), meter, ready);
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `field${rescue ? ' swamp' : rain ? ' volcano' : ''}` }, backdrop,
-    s('path', { d: 'M-900 452H1900V500H-900Z', class: rescue ? 'swamp-water' : 'ground' }), s('path', { d: 'M-900 452H1900', class: rescue ? 'bank-line' : 'ground-line' }),
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `field${rescue ? ' swamp' : rain ? ' volcano' : soft ? ' clouds' : ''}` }, backdrop,
+    s('path', { d: 'M-900 452H1900V500H-900Z', class: rescue ? 'swamp-water' : soft ? 'cloud-floor' : 'ground' }), s('path', { d: 'M-900 452H1900', class: rescue ? 'bank-line' : soft ? 'cloud-line' : 'ground-line' }),
     layer, heroBox, life.el, count, bar);
 
   let candies: Candy[] = [];
@@ -56,7 +61,8 @@ export function hap(api: GameApi, rescue = false): Game {
     const half = 26 + word.text.length * 13;
     const fill = PALETTE[Math.floor(Math.random() * PALETTE.length)];
     const g = rescue ? s('g', { class: 'candy' }, markup(animalMarkup(pick(ANIMALS)), { transform: 'translate(0 -36) scale(.72)' }), s('circle', { cy: -20, r: 66, class: 'bubble' }),
-      s('rect', { x: -half + 4, y: -20, width: half * 2 - 8, height: 48, rx: 23, class: 'label' }), label.el) : s('g', { class: 'candy' },
+      s('rect', { x: -half + 4, y: -20, width: half * 2 - 8, height: 48, rx: 23, class: 'label' }), label.el) : soft ? s('g', { class: 'candy' }, ...Array.from({ length: Math.ceil(half / 17) + 1 }, (_, i) => s('circle', { cx: -half + (i * 2 * half) / Math.ceil(half / 17), cy: i % 2 ? -12 : 9, r: 30, fill: i % 2 ? '#ffd9e8' : '#ffb0d0' })),
+      s('rect', { x: -half + 4, y: -22, width: half * 2 - 8, height: 44, rx: 21, class: 'label' }), label.el) : s('g', { class: 'candy' },
       s('path', { d: `M${-half + 6} 0L${-half - 26}-22V22ZM${half - 6} 0L${half + 26}-22V22Z`, fill }),
       s('rect', { x: -half, y: -30, width: half * 2, height: 60, rx: 28, fill }),
       s('rect', { x: -half + 9, y: -22, width: half * 2 - 18, height: 44, rx: 21, class: 'label' }), label.el);
@@ -91,6 +97,7 @@ export function hap(api: GameApi, rescue = false): Game {
     count.textContent = `${Math.min(eaten, goal)}/${goal}`;
     set(meter, { width: (power / POWER) * 200 });
     ready.classList.toggle('show', power >= POWER);
+    if (soft) groom();
     life.update(lives);
     if (!over && (eaten >= goal || lives <= 0)) { over = true; api.finish(lives > 0, [], { livesLeft: lives, eaten }); }
   }
@@ -132,7 +139,7 @@ export function hap(api: GameApi, rescue = false): Game {
         if (power < POWER) return;
         power = 0;
         sound.power();
-        floatText(el, rescue ? t.freeAll : 'HAAAP!', HERO.x, 300);
+        floatText(el, rescue ? t.freeAll : soft ? t.sneeze : 'HAAAP!', HERO.x, 300);
         [...candies].forEach(eat);
         return refresh();
       }

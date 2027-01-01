@@ -1,8 +1,8 @@
 import type { Backdrop, Beat } from './story';
 
-export type GameKind = 'splash' | 'hap' | 'kart' | 'door' | 'boss' | 'sprong' | 'koor' | 'bellen' | 'brouw' | 'lantaarn' | 'wie' | 'trein' | 'bonbon' | 'theater' | 'tweeling';
-/** spit: hop to another place. roll and wave: jump over it. swoop: duck. breath: nowhere to go, so type a sentence as a shield. */
-export type Attack = 'spit' | 'roll' | 'wave' | 'swoop' | 'breath';
+export type GameKind = 'splash' | 'hap' | 'kart' | 'door' | 'boss' | 'sprong' | 'koor' | 'bellen' | 'brouw' | 'lantaarn' | 'wie' | 'trein' | 'bonbon' | 'theater' | 'tweeling' | 'sterren' | 'pluis' | 'bord' | 'stapel';
+/** spit: hop to another place. roll and wave: jump over it. swoop: duck. breath: nowhere to go, so type a sentence as a shield. bolt: float up, then choose where to land. */
+export type Attack = 'spit' | 'roll' | 'wave' | 'swoop' | 'breath' | 'bolt';
 
 export interface Stage {
   id: string;
@@ -17,7 +17,7 @@ export interface Stage {
   intro: Beat[];
   outro: Beat[];
   boss?: {
-    who: 'kolos' | 'gorgel' | 'draak';
+    who: 'kolos' | 'gorgel' | 'draak' | 'bui';
     health: number;
     /** Attacks per phase; the boss goes to the next phase as its health drops. */
     phases: Attack[][];

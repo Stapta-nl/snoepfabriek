@@ -7,7 +7,8 @@ const URL = pathToFileURL(resolve('dist/index.html')).href;
 const FAST = 6;
 const ROOMS = ['w1-hal', 'w1-zuig', 'w1-siroop', 'w1-race', 'w1-deur', 'w1-baas',
   'w2-lelies', 'w2-koor', 'w2-bellen', 'w2-brouw', 'w2-lantaarn', 'w2-reiger', 'w2-baas',
-  'w3-trein', 'w3-regen', 'w3-bonbon', 'w3-mijn', 'w3-theater', 'w3-deur', 'w3-baas'];
+  'w3-trein', 'w3-regen', 'w3-bonbon', 'w3-mijn', 'w3-theater', 'w3-deur', 'w3-baas',
+  'w4-sterren', 'w4-regen', 'w4-pluis', 'w4-bord', 'w4-toren', 'w4-deur', 'w4-baas'];
 const SIZES = [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 360, height: 640 }, { width: 640, height: 360 }, { width: 390, height: 664 }];
 
 const test = base.extend<{ page: Page }>({
@@ -202,7 +203,7 @@ async function check(page: Page, what: string): Promise<void> {
 for (const size of SIZES) {
   test(`every screen fits ${size.width} x ${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
-    await open(page, { done: 20, fast: 1 });
+    await open(page, { done: ROOMS.length, fast: 1 });
     await check(page, 'demo');
     await expect(page.getByRole('button', { name: 'Nieuwe speler' })).toBeInViewport({ ratio: 1 });
     await page.getByRole('button', { name: 'Beginscherm' }).tap();
