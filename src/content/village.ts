@@ -44,7 +44,7 @@ export const CUSTOMERS: Customer[] = [
       { id: 'tribune', name: 'een tribune', use: 'Jouw tribune zit elke avond vol!' },
     ],
     stories: [
-      { question: 'Ik zoek een woord dat rijmt op kikker. Weet jij er een?', answer: 'Ik vond een woord dat rijmt op kikker: dikker! Mijn lied is af.' },
+      { question: 'Ik zoek een woord dat rijmt op kikker. Weet jij er één?', answer: 'Ik vond een woord dat rijmt op kikker: dikker! Mijn lied is af.' },
       { question: 'Wie zou er vannacht meezingen? Ik hoorde een stem.', answer: 'Die stem in de nacht? Dat was Uil. Hij zingt best vals!' },
       { question: 'Hoe klinkt een lied zonder woorden, denk je?', answer: 'Mijn lied zonder woorden klinkt zo: kwaak, kwaak, boem!' },
     ],
@@ -65,9 +65,9 @@ export const CUSTOMERS: Customer[] = [
   {
     id: 'egel', name: 'Egel', problem: 'Mijn dak lekt! Ik slaap met een emmer op mijn buik.', more: 'Mijn neefje komt logeren. Maak je er iets leuks bij?',
     builds: [
-      { id: 'bladerdak', name: 'een dak van blad', use: 'Ik slaap heerlijk droog onder jouw dak van blad!' },
+      { id: 'bladerdak', name: 'een bladerdak', use: 'Ik slaap heerlijk droog onder jouw bladerdak!' },
       { id: 'paraplu', name: 'een reuzenparaplu', use: 'Tik, tik, tik! Onder jouw paraplu blijf ik droog.' },
-      { id: 'paddenstoel', name: 'een paddenstoelhuis', use: 'Ik woon nu in een paddenstoel. Zo lekker zacht!' },
+      { id: 'paddenstoel', name: 'een paddenstoelenhuis', use: 'Ik woon nu in een paddenstoel. Zo lekker zacht!' },
     ],
     stories: [
       { question: 'Ik kreeg een pakje, maar het prikt! Wat zou erin zitten?', answer: 'In het pakje dat prikte zat een borstel. Voor mijn stekels!' },
@@ -76,11 +76,11 @@ export const CUSTOMERS: Customer[] = [
     ],
   },
   {
-    id: 'slak', name: 'Slak', problem: 'Ik kom altijd te laat op het feest.', more: 'Het volgende feest is bij mij! Wat zetten we neer?',
+    id: 'slak', name: 'Slak', problem: 'Het feest is zo ver weg! Hoe kom ik daar?', more: 'Het volgende feest is bij mij! Wat zetten we neer?',
     builds: [
-      { id: 'skateboard', name: 'een skateboard', use: 'Ik kom nu altijd op tijd, met jouw skateboard!' },
-      { id: 'raket', name: 'een raket', use: 'Ik was er gisteren als eerste. Dankzij jouw raket!' },
-      { id: 'treintje', name: 'een treintje', use: 'Tuut! Met jouw treintje kom ik nooit meer te laat.' },
+      { id: 'skateboard', name: 'een skateboard', use: 'Met jouw skateboard rol ik zo naar het feest!' },
+      { id: 'raket', name: 'een raket', use: 'Woesj! Jouw raket landde precies naast de taart!' },
+      { id: 'treintje', name: 'een treintje', use: 'Tuut! Jouw treintje brengt mij naar elk feest.' },
     ],
     stories: [
       { question: 'Ik doe mee aan een wedstrijd. Tegen wie, denk je?', answer: 'De wedstrijd was tegen een steen. Ik heb gewonnen!' },
@@ -92,13 +92,13 @@ export const CUSTOMERS: Customer[] = [
     id: 'slang', name: 'Slang', problem: 'Brr, koud! Geen sjaal is lang genoeg voor mij.', more: 'Ik heb het nu lekker warm. Wat maken we erbij?',
     builds: [
       { id: 'sjaal', name: 'een heel lange sjaal', use: 'Jouw sjaal past precies. Van kop tot staart!' },
-      { id: 'kampvuur', name: 'een kampvuur', use: 'Ik rol mij elke avond op bij jouw vuur.' },
+      { id: 'kampvuur', name: 'een kampvuur', use: 'Ik rol me elke avond op bij jouw vuur.' },
       { id: 'bad', name: 'een warm bad', use: 'Ik lig elke dag in bad. Met heel veel schuim!' },
     ],
     stories: [
-      { question: 'Ik zit in de knoop! Hoe kom ik er weer uit?', answer: 'Ik moest zo lachen dat de knoop vanzelf los ging!' },
+      { question: 'Ik zit in de knoop! Hoe kom ik er weer uit?', answer: 'Ik moest zo lachen dat de knoop vanzelf losging!' },
       { question: 'Hoeveel sokken heeft een slang nodig, denk je?', answer: 'Ik heb maar één sok nodig. Wel een heel lange!' },
-      { question: 'Ssst, hoor je dat? Wie sist daar terug?', answer: 'Weet je wie er terug siste? Een lekke band!' },
+      { question: 'Ssst, hoor je dat? Wie sist daar terug?', answer: 'Weet je wie er terugsiste? Een lekke band!' },
     ],
   },
   {
@@ -124,24 +124,24 @@ export const CUSTOMERS: Customer[] = [
     stories: [
       { question: 'Ik ga op reis. Waar zou jij heen vliegen?', answer: 'Ik ben op reis geweest. Naar de overkant van de vijver!' },
       { question: 'Er zit een briefje aan mijn poot. Van wie?', answer: 'Het briefje was van mijzelf. Er stond: niet vergeten!' },
-      { question: 'Waarom vliegen ganzen in een V, denk je?', answer: 'Wij vliegen in een V, want achter een ander vliegt het licht!' },
+      { question: 'Waarom vliegen ganzen in een V, denk je?', answer: 'Wij vliegen in een V, want achter een ander vlieg je makkelijker!' },
     ],
   },
   {
-    id: 'reiger', name: 'Reiger', problem: 'De wind blaast al mijn post weg. Nooit een brief!', more: 'Ik krijg nu zoveel post! Maak je er iets bij?',
+    id: 'reiger', name: 'Reiger', problem: 'De wind blaast al mijn post weg. Ik krijg nooit een brief!', more: 'Ik krijg nu zoveel post! Maak je er iets bij?',
     builds: [
       { id: 'brievenbus', name: 'een brievenbus', use: 'Er zaten negen brieven in jouw brievenbus!' },
       { id: 'prikbord', name: 'een prikbord', use: 'Al mijn brieven hangen op jouw prikbord!' },
       { id: 'kluis', name: 'een kluis', use: 'Mijn brieven liggen veilig in jouw kluis!' },
     ],
     stories: [
-      { question: 'Ik kreeg een brief zonder naam. Wie schreef hem?', answer: 'De brief zonder naam kwam van Slak. Hij deed er lang over!' },
+      { question: 'Ik kreeg een brief zonder naam. Wie schreef hem?', answer: 'De brief zonder naam kwam van Slak. Hij bracht hem zelf!' },
       { question: 'Ik schrijf een brief aan de zee. Wat zal ik vragen?', answer: 'De zee schreef terug! Er stond alleen: ruis, ruis.' },
       { question: 'Welk cadeau past er in een envelop?', answer: 'In mijn envelop zat een plat cadeau: een vlieger!' },
     ],
   },
   {
-    id: 'uil', name: 'Uil', problem: 'Overdag is het veel te licht. Ik kan niet slapen!', more: 'Ik ben vannacht zo lekker wakker. Wat maken we?',
+    id: 'uil', name: 'Uil', problem: 'Overdag is het veel te licht. Ik kan niet slapen!', more: 'Ik slaap nu heerlijk overdag. Wat maken we erbij?',
     builds: [
       { id: 'boomhut', name: 'een boomhut', use: 'In jouw boomhut slaap ik de hele dag!' },
       { id: 'gordijn', name: 'een groot gordijn', use: 'Gordijn dicht, ogen dicht. Ik slaap heerlijk!' },
@@ -169,14 +169,14 @@ export const CUSTOMERS: Customer[] = [
   {
     id: 'vos', name: 'Vos', problem: 'Niemand speelt met mij. Ze denken dat ik stiekem ben.', more: 'Ik heb nu zoveel vrienden! Wat maken we erbij?',
     builds: [
-      { id: 'schommel', name: 'een schommel', use: 'Elke dag wil er iemand mee schommelen!' },
-      { id: 'wip', name: 'een wip', use: 'Op jouw wip ben je nooit alleen!' },
+      { id: 'schommel', name: 'een schommel', use: 'Elke dag wil er iemand meeschommelen!' },
+      { id: 'wip', name: 'een wipwap', use: 'Op jouw wipwap ben je nooit alleen!' },
       { id: 'doel', name: 'een doel met een bal', use: 'We voetballen elke dag. Ik ben de keeper!' },
     ],
     stories: [
       { question: 'Ik verstop me. Waar zou jij eerst zoeken?', answer: 'Niemand vond mij! Ik zat achter mijn eigen staart.' },
       { question: 'Er staan kleine pootjes in het zand. Van wie?', answer: 'De pootjes in het zand waren van Egel. Hij danste!' },
-      { question: 'Ik heb een geheim. Wat denk je dat het is?', answer: 'Mijn geheim: ik ben bang voor ballonnen. Jij niet?' },
+      { question: 'Ik heb een geheim. Wat denk je dat het is?', answer: 'Mijn geheim: ik ben bang voor ballonnen. Jij ook?' },
     ],
   },
 ];
@@ -196,39 +196,39 @@ export const buildsOf = (c: Customer): Build[] => [...c.builds, ...EXTRAS];
  * fingers; a test keeps those out of this list.
  */
 export const COMMON = `
-de het een en in er hij ik je die dan dit dat den eer
-deed heel hier hield kind deken eind eigen elke elk geen gek geel geld ding dingen dier dieren denk denken drink drinken eten eerder eerlijk einde eiland
+de het een en in er hij ik je die dan dit dat eer
+deed heel hier hield kind deken eind eigen elke elk geen geel geld ding dingen dier dieren denk denken drink drinken eten eerder eerlijk einde eiland
 hand handen hard heen heer held helder helft heldin hele herfst hen hert hek heks heb
 ijs ijsje idee ieder iedere iedereen jij jager jarig jeugd kijk kijken klein kleine kleren kleed kleden kring krijg krijgen kerk kern keer keren kin kinderen kikker krant knie
-land lang lange lade leeg leer leren lees leger leg leggen lig liggen lied lief liefde licht liedje lijn lijf lijkt
+land lang lange lade leeg leer leren lees leger leg leggen lig liggen lied lief liefde licht liedje lijn lijkt
 neer nee neef negen net niet niets niks nieuw nieuwe nek nichtje
 rijden rij rijk ring regen reis rek ren rennen rende riem rest
-dag dagen dak dik dikke drie drijf drijven dreef dijk dragen draken
+dag dagen dak drie drijf drijven dijk dragen draken
 gele gaf gang gangen ging gingen gids grens grijs grijze
 haring hark harken hengel hing hinken hangen halen hagel
 is iglo inkt ijzer ijzeren
-ster stem steen stil stift stijf stof
+ster sterren sterk stem steen stil stift stof
 tien tegen teken tekenen tent tijd tijger tik tikken toen tot tocht toch thee thuis trein trek trui tuin twee
 uit uur uil uren
 deur dicht duif duim dorp dorst doen doet donker dokter droom dromen droog droge
-fiets film fluit fijn feest fijne feit
+fiets film fluit fijn feest feestje fijne feit
 geluid goed goede goud groen groene groot grote grond gras groei groeien
 huis huizen hoed hoek hond honden hoofd hoog hoger hoe hout hut hotel
 jou jouw jong jongen juf juist jurk
 koe koek koken kom komen koning koud kroon kust kuiken kort konijn
-lucht luid lui
+lucht luid lekker
 maken man meer meisje melk mens met mij mijn mist moe moeder moeten mond mooi morgen minder midden
 neus nog noot nooit
 oma om ons ooit oog oor oud ouder onder ogen oren
 rond rood rug ruim rust rok ronde
 toren touw trots
-vader van veel veer veld ver verder verf vergeet verjaar vers vier vijf vijver vind vinden vinger vis vlieg vliegen vliegt vlinder vlag voet vogel vol voor vork vorm vuur
+vader van veel veer veld ver verder verf vergeet vers vier vijf vijver vind vinden vinger vis vlieg vliegen vliegt vlinder vlag voet vogel vol voor vork vorm vuur
 warm wat water weg weer week weet wel welke wereld werk werken weten wie wiel wij wijs wild wil willen wind winter wit worden wordt winkel
 bed beer been beest begin beker bel ben berg beter beurt bij bijna blij blijf blijven bloem boer boek boeken boom bomen boot boter boven buik buiten buurt
 pen pet pijl plek plein peer prijs prins
 zien zee zeker zelf zeven zijn zin zing zingen zomer zon zoet ziek zilver zit zitten gezin gezien
 cijfer citroen
-open spel spelen stop snoep soep help helpen kip spin groep knop poes spring springen kopje
+open spel spelen stop snoep soep help helpen kip spin groep knop spring springen kopje
 sneeuw snel samen best test eens iets steeds soms sok schip schoen schrijf stoel stoep straat gisteren kamer arm kast lach acht nacht wacht kracht gezicht bocht blauw over avond even leven geven
 baby jury typen yeti hobby
 extra taxi mixen mixer exit pixel
@@ -239,12 +239,12 @@ quokka quiche
 export const SENTENCES = [
   'Kijk, de hond rent met ons mee.', 'Vos bouwt een hut in het bos.', 'Eend drinkt thee, en Mol eet koek.',
   'Het regent, dus wij blijven binnen.', 'Gisteren vond ik een gouden ring.', 'Uil leest het liefst in het donker.',
-  'Rij rustig, het ei is nog heel.', 'Morgen bakken we een grote koek.', 'Egel vond een ring onder de boom.',
-  'In de tuin groeit een hoge bloem.', 'Doe je ogen dicht, en tel tot tien.', 'Kikker danst, en iedereen kijkt om.',
-  'Niet doen, de soep is nog heet.', 'Wie het eerst komt, krijgt een ijsje.', 'Kom binnen, het is hier lekker warm.',
+  'Rij rustig, het ei is nog heel.', 'Morgen bakken we een grote koek.', 'Egel vond een noot onder de boom.',
+  'In de tuin groeit een hoge bloem.', 'Doe je ogen dicht en tel tot tien.', 'Kikker danst, en iedereen kijkt om.',
+  'Niet doen, de soep is nog heet.', 'Wie mij helpt, krijgt een ijsje.', 'Kom binnen, het is hier lekker warm.',
   'Reiger leest, en Gans luistert mee.', 'Sneeuw is koud, en thee is heet.', 'Tien kuikens rennen door het gras.',
   'Bij de vijver hoor ik een kikker.', 'Het licht ging uit, en toen riep Uil.', 'Gans vliegt hoog, en Mol graaft diep.',
-  'Volg de weg, en kijk dan goed rond.', 'Ik eet het liefst een koek met jam.', 'Drie eenden drijven in de vijver.',
-  'Neem een trui mee, want het is koud.', 'Wij tellen de sterren, en jij ook.', 'Jij tekent een huis, en ik een boom.',
-  'Dit cadeau is voor Egel, denk ik.', 'Ons feest begint, de deur is open.', 'Vergeet je jas niet, het is guur.',
+  'Volg de weg en kijk dan goed rond.', 'Ik eet het liefst een koek met jam.', 'Drie eenden drijven in de vijver.',
+  'Neem een trui mee, het is fris buiten.', 'Wij tellen de sterren, en jij ook.', 'Jij tekent een huis, en ik een boom.',
+  'Dit cadeau is voor Egel, denk ik.', 'Ons feest begint, de deur is open.', 'Vergeet je jas niet, het is koud.',
 ];
