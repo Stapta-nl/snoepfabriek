@@ -30,7 +30,7 @@ export function knownKeys(stageId: string): string {
 
 /** Games in the Speelhal and the room that opens each. Some new ones open right after world 1. */
 export const ARCADE: { game: GameKind; room: string }[] = [
-  { game: 'splash', room: 'w1-hal' }, { game: 'hap', room: 'w1-zuig' }, { game: 'kart', room: 'w1-race' }, { game: 'boss', room: 'w1-baas' },
+  { game: 'splash', room: 'w1-hal' }, { game: 'hap', room: 'w1-zuig' }, { game: 'kart', room: 'w1-race' }, { game: 'door', room: 'w1-deur' }, { game: 'boss', room: 'w1-baas' },
   { game: 'sprong', room: 'w1-baas' }, { game: 'koor', room: 'w1-baas' }, { game: 'lantaarn', room: 'w1-baas' }, { game: 'tweeling', room: 'w1-baas' },
   { game: 'bellen', room: 'w2-bellen' }, { game: 'brouw', room: 'w2-brouw' }, { game: 'wie', room: 'w2-reiger' },
   { game: 'trein', room: 'w3-trein' }, { game: 'bonbon', room: 'w3-bonbon' }, { game: 'theater', room: 'w3-theater' },

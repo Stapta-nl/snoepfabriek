@@ -42,7 +42,7 @@ export const t = {
   download: 'Speler opslaan als bestand', downloadHelp: 'Zet het bestand op een andere computer en kies daar “Speler inladen”.',
   breaksOn: 'Beweegpauzes',
   arcade: 'Speelhal', arcadeHelp: 'Speel wat je wilt, zo vaak als je wilt. Elke keer andere woorden!', arcadeLocked: 'Vind dit spel eerst in het avontuur', surprise: 'Verras me',
-  games: { splash: 'Verfgevecht', hap: 'Snoephappen', kart: 'Snoepkart', boss: 'Bazen kietelen', door: '', sprong: 'Leliesprong', koor: 'Kikkerkoor', bellen: 'Bellenredding', brouw: 'Limonade brouwen', lantaarn: 'Lantaarntocht', wie: 'Wie is de dief?', trein: 'Stoomtrein', bonbon: 'Bonbonbar', theater: 'Gek theater', tweeling: 'Snoeptweeling' },
+  games: { splash: 'Verfgevecht', hap: 'Snoephappen', kart: 'Snoepkart', boss: 'Bazen kietelen', door: 'Codedeur', sprong: 'Leliesprong', koor: 'Kikkerkoor', bellen: 'Bellenredding', brouw: 'Limonade brouwen', lantaarn: 'Lantaarntocht', wie: 'Wie is de dief?', trein: 'Stoomtrein', bonbon: 'Bonbonbar', theater: 'Gek theater', tweeling: 'Snoeptweeling' },
   clock: 'Hoe wil je spelen?', clocks: { on: '⏱️ Met de klok', off: '🎲 Op jouw beurt' }, clockHelp: { on: 'Iedereen beweegt tegelijk.', off: 'Eerst typ jij, dan pas beweegt de rest.' },
   brews: 'Jouw limonades', noBrews: 'Hier komen de limonades die je zelf brouwt.',
   level: (n: number) => `Snoepniveau ${n}`, sweets: (n: number) => `+${n} snoepjes`, levelUp: (n: number) => `Hoera! Snoepniveau ${n}!`,
@@ -124,6 +124,8 @@ export const t = {
   twinGoal: 'Typ het woord op een kaart en draai de kaart om. Vind alle tweelingen!',
   twinFirst: 'Welke kaart draai je om?', twinSecond: 'Waar is de tweeling?', twinLook: 'Kijk goed! Klaar? Druk op spatie.', twinFound: 'TWEELING!', twinDone: 'Alle tweelingen gevonden!',
   whoTask: 'Welk dier past hier NIET bij? Typ de naam, dan gaat het weg.', whoLast: 'Er is er nog maar één!', whoLastTask: 'Typ de naam van de dief.', whoCaught: 'Oeps! Ik was het!',
+  doorGoal: 'Los het raadsel op en typ het woord! De kleuren helpen je.', doorRiddle: 'Raadsel: wat ben ik?',
+  doorEnds: (first: string, last: string) => `Het begint met een ${first} en eindigt met een ${last}.`,
   doorStart: 'Weet je het niet? Raad maar! De kleuren helpen je.', doorLetters: 'Deze letters kunnen erin zitten:', doorLetter: 'Een gouden letter! Die is cadeau.',
   doorMarks: { right: 'goede letter, goede plek', moved: 'goede letter, andere plek', wrong: 'zit er niet (vaker) in' },
   /** Playing on a touch screen. */

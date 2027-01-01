@@ -210,6 +210,30 @@ test('the riddle door helps after every guess until it opens', async ({ page }) 
   await expect(page.locator('.stars')).toBeVisible();
 });
 
+test('the code door has another word when it is played again, also in the Speelhal', async ({ page }) => {
+  await openMap(page, 5);
+  await page.locator('.node').nth(4).click();
+  for (const where of ['room', 'Speelhal']) {
+    await expect(page.locator('.door .clue')).toHaveCount(1);
+    await expect(page.locator('.door .clue')).toContainText('Raadsel');
+    // Every wrong guess helps; once all letters are given, they spell the word.
+    const length = await page.locator('.slot').count();
+    while (await page.locator('.slot.ghost').count() < length) {
+      await page.keyboard.type('f'.repeat(length));
+      await expect(page.locator('.slots.shake')).toHaveCount(1);
+      await expect(page.locator('.slots.shake')).toHaveCount(0);
+    }
+    const word = (await page.locator('.slots').textContent())!.toLowerCase();
+    expect(word).not.toBe('kajak');
+    await page.keyboard.type(word);
+    await expect(page.locator('.stars .on')).toHaveCount(3);
+    if (where !== 'room') break;
+    await page.getByRole('button', { name: 'Naar de kaart' }).click();
+    await page.getByRole('button', { name: 'Speelhal' }).click();
+    await page.locator('.cabinet.door').click();
+  }
+});
+
 test('losing opens a secret passage, and later a movement break', async ({ page }) => {
   await openMap(page, 0);
   await page.locator('.node.here').click();
@@ -233,7 +257,7 @@ test('losing opens a secret passage, and later a movement break', async ({ page 
 test('free play works for a game that was found, and keeps the streak', async ({ page }) => {
   await openMap(page, 2);
   await page.getByRole('button', { name: 'Speelhal' }).click();
-  await expect(page.locator('.cabinet:disabled')).toHaveCount(12);
+  await expect(page.locator('.cabinet:disabled')).toHaveCount(13);
   await page.locator('.cabinet.hap').click();
   await play(page);
   await expect(page.locator('.stars .on')).toHaveCount(3);

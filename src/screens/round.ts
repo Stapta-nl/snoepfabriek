@@ -65,7 +65,7 @@ export class Round {
     this.pacer = pacer;
     // Games ask for their first key while being created, so the screen must exist already.
     this.game = GAMES[stage.game]({
-      stage, profile: p,
+      stage, profile: p, letters,
       get tempo() { return pace(); },
       timed: p.timed,
       struggle: () => this.pacer.struggle(),

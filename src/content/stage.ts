@@ -32,6 +32,8 @@ export interface Stage {
   pieces?: string[];
   clue?: string;
   password?: string;
+  /** Riddle about the password, when the door is played again with another word. */
+  riddle?: string;
   /** Clues that belong to the riddle. */
   clues?: string[];
   /** Extra hint after each wrong guess, from vague to clear. */

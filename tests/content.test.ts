@@ -5,6 +5,7 @@ import { FIRST_NAMES, INGREDIENTS, LAST_NAMES, SPELLS } from '../src/content/bre
 import { CHARACTER_OPTIONS } from '../src/content/character';
 import { MAX_LINE } from '../src/content/story';
 import { ARCADE, arcadeStage, CLUES, knownKeys, STAGES, WORLDS } from '../src/content/worlds';
+import { RIDDLES, withRiddle } from '../src/content/riddles';
 import { DOES, FILLINGS, HORN, MORE_FILLINGS, RIBBONS, WHERE, WHO } from '../src/content/volcano';
 import { ACHIEVEMENTS } from '../src/core/achievements';
 import { wordPicker } from '../src/core/typing';
@@ -46,6 +47,27 @@ test('the answer to a riddle is not given away in an earlier room', () => {
   expect(Object.keys(FILLINGS)).not.toContain('honing');
 });
 
+test('the code door has a new word every time it is played again', () => {
+  const secret = STAGES.flatMap((x) => x.password ?? []);
+  expect(new Set(RIDDLES.map(([word]) => word)).size).toBe(RIDDLES.length);
+  for (const [word, riddle, hint] of RIDDLES) {
+    expect(word).toMatch(/^[a-z]{3,6}$/);
+    expect(secret).not.toContain(word);
+    expect((riddle + hint).toLowerCase(), word).not.toContain(word);
+  }
+  for (const stage of STAGES.filter((x) => x.game === 'door')) {
+    const letters = knownKeys(stage.id);
+    const words = Array.from({ length: 8 }, () => withRiddle(stage, letters).password!);
+    onlyKnown(words, stage.id);
+    expect(new Set(words).size, stage.id).toBe(8);
+    for (let i = 0, last = ''; i < 100; i++) {
+      const { password } = withRiddle(stage, letters);
+      expect(password).not.toBe(last);
+      last = password!;
+    }
+  }
+});
+
 test('free play knows words with only an O or U', () => {
   expect(arcadeStage('sprong', '', STAGES).words).toEqual(expect.arrayContaining(['mol', 'hut']));
 });
@@ -68,7 +90,7 @@ test('free play offers variety with known letters only', () => {
     const from = STAGES.findIndex((x) => x.id === room) + 1;
     for (const count of [from, STAGES.length]) {
       const { words } = arcadeStage(game, '', STAGES.slice(0, count));
-      if (game !== 'brouw' && game !== 'wie' && game !== 'theater') expect(words.length, game).toBeGreaterThanOrEqual(4);
+      if (game !== 'door' && game !== 'brouw' && game !== 'wie' && game !== 'theater') expect(words.length, game).toBeGreaterThanOrEqual(4);
       onlyKnown(words, STAGES[count - 1]!.id);
       expect(words).not.toContain('kajak');
     }
