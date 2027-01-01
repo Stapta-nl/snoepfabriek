@@ -5,7 +5,7 @@ and the teaching plan. Keep this page up to date: after a world is built, replac
 
 ## Where we are
 
-Worlds 1 to 4 are built (version 0.7.0). World 5, **Het Droplabyrint**, is next: letters q x y and the comma and full stop.
+Worlds 1 to 4 are built (version 0.8.0 added the finger gym). World 5, **Het Droplabyrint**, is next: letters q x y and the comma and full stop.
 Only its line in the table of design.md is decided; rooms, games and clues still need a design.
 
 ### Learned from playtests

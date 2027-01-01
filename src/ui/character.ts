@@ -169,7 +169,7 @@ export const actorMarkup = (who: Actor, hero: Character) => (who === 'hero' ? he
 
 /** The hero with arms, for showing movements. Shoulders are the turning points. Wide bodies need the arms in front. */
 export function moverMarkup(body: string, color: string, front = false): string {
-  const arm = (side: 1 | -1) => `<g transform="translate(${side * 34} 2) scale(${side} 1)"><g class="arm"><path d="M0 0L34 26" stroke="${INK}" stroke-width="20" stroke-linecap="round"/><path d="M0 0L34 26" stroke="${color}" stroke-width="12" stroke-linecap="round"/></g></g>`;
+  const arm = (side: 1 | -1) => `<g transform="translate(${side * 34} 2) scale(${side} 1)"><g class="arm${side > 0 ? ' other' : ''}"><path d="M0 0L34 26" stroke="${INK}" stroke-width="20" stroke-linecap="round"/><path d="M0 0L34 26" stroke="${color}" stroke-width="12" stroke-linecap="round"/></g></g>`;
   return front ? body + arm(-1) + arm(1) : arm(-1) + arm(1) + body;
 }
 

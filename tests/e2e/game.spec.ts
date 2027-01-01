@@ -325,6 +325,9 @@ test('losing opens a secret passage, and later a movement break', async ({ page 
   await openMap(page, 0);
   await page.locator('.node.here').click();
   await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect(page.locator('.practise')).toBeVisible();
+  // Two minutes of practice, so that a big break is due after four games.
+  await page.evaluate(() => { const now = performance.now.bind(performance); performance.now = () => now() + 120_000; });
   await page.getByRole('button', { name: 'Overslaan' }).click();
   for (let round = 1; round <= 4; round++) {
     await expect(page.getByRole('heading', { name: 'Bijna!' })).toBeVisible({ timeout: 30_000 });
@@ -410,4 +413,48 @@ test('the home screen has credits and a link to the source, which opens apart', 
   await expect(link).toHaveAttribute('href', 'https://github.com/Stapta-nl/snoepfabriek');
   await expect(link).toHaveAttribute('target', '_blank');
   expect(outside).toEqual([]);
+});
+
+/** Wins the room with the lily pads, slowly enough for a small break: two minutes of practice and then some of the game. */
+async function winSlowly(page: Page, extra = {}): Promise<void> {
+  await openMap(page, 6, extra);
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect(page.locator('.practise')).toBeVisible();
+  await page.evaluate(() => {
+    const now = performance.now.bind(performance), every = window.setInterval.bind(window);
+    performance.now = () => now() + 120_000;
+    // The exercise itself goes faster too.
+    window.setInterval = ((run: () => void, ms: number) => every(run, ms / 6)) as typeof window.setInterval;
+  });
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect(page.locator('main.play')).toBeVisible();
+  await page.waitForTimeout(8000);
+  await play(page);
+}
+
+test('a small exercise comes between two games, ignores stray keys and can win a prize', async ({ page }) => {
+  await winSlowly(page, { gym: ['fan', 'bunny', 'wave', 'bloom', 'swap', 'count', 'claws', 'croc', 'hide'] });
+  await page.getByRole('button', { name: 'Verder' }).click();
+  await expect(page.getByRole('heading', { name: 'Vingergym' })).toBeVisible();
+  await expect(page.locator('.hands')).toBeVisible();
+  for (const key of ['Space', 'Enter', 'f']) await page.keyboard.press(key);
+  await expect(page.locator('.gym[data-move]')).toBeVisible();
+  await expect(page.locator('.break-prize')).toContainText('Vingeracrobaat', { timeout: 20_000 });
+  const saved = await page.evaluate(() => JSON.parse(localStorage.snoepfabriek).profiles[0]);
+  expect(saved.gym).toHaveLength(10);
+  expect(saved.breaks).toBe(0);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.story')).toBeVisible();
+});
+
+test('no small exercise on the way to the map, and it can be skipped later', async ({ page }) => {
+  await winSlowly(page);
+  await page.getByRole('button', { name: 'Naar de kaart' }).click();
+  await expect(page.locator('.node.here')).toBeVisible();
+  await page.locator('.node').first().click();
+  await play(page);
+  await page.getByRole('button', { name: 'Nog een keer' }).click();
+  await page.getByRole('button', { name: 'Nu even niet' }).click();
+  await expect(page.locator('main.play')).toBeVisible();
 });

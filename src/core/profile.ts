@@ -28,6 +28,8 @@ export interface Profile {
   breaksOn: boolean;
   /** Movement breaks finished. */
   breaks: number;
+  /** Small exercises that were ever finished, see content/gym.ts. */
+  gym: string[];
   updatedAt: string;
   stages: Record<string, StageRecord>;
   clues: string[];
@@ -57,7 +59,7 @@ export const NAME_MAX = 14;
 export function newProfile(name: string, character: Character): Profile {
   return {
     id: `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
-    name: name.trim().slice(0, NAME_MAX), character, tempo: 'auto', paces: {}, showKeyboard: true, timed: true, brews: [], tasted: [], breaksOn: true, breaks: 0,
+    name: name.trim().slice(0, NAME_MAX), character, tempo: 'auto', paces: {}, showKeyboard: true, timed: true, brews: [], tasted: [], breaksOn: true, breaks: 0, gym: [],
     updatedAt: new Date().toISOString(), stages: {}, clues: [], feats: [], keys: {},
     attempts: {}, mastered: [], sweets: 0, taps: 0, lost: [], breaksToday: ['', 0], bestCombo: 0, bestSpeed: 0, days: [], achievements: [],
     seen: openParts().map(partId),
@@ -110,7 +112,7 @@ export function parseProfile(raw: unknown): Profile | null {
   return {
     id: raw.id, name: raw.name.trim().slice(0, NAME_MAX), character,
     tempo: old ? 'auto' : tempo, paces,
-    showKeyboard: raw.showKeyboard !== false, timed: raw.timed !== false, brews, tasted: strings(raw.tasted), breaksOn: raw.breaksOn !== false, breaks: count(raw.breaks),
+    showKeyboard: raw.showKeyboard !== false, timed: raw.timed !== false, brews, tasted: strings(raw.tasted), breaksOn: raw.breaksOn !== false, breaks: count(raw.breaks), gym: strings(raw.gym),
     updatedAt: date ? (raw.updatedAt as string) : new Date(0).toISOString(),
     stages, clues: strings(raw.clues), feats: strings(raw.feats), keys,
     attempts, mastered, sweets, taps: count(raw.taps), lost: strings(raw.lost),

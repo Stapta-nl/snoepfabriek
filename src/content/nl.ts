@@ -54,14 +54,15 @@ export const t = {
   passage: 'Geheime gang', passageText: 'Hé, een geheime gang! Ga je mee? Deze kamer kun je later nog winnen.',
   spaceBar: 'spatiebalk',
   mastered: (l: string) => `Je bent nu meester van de ${l}!`, tamed: (l: string) => `De ${l} ging eerst vaak mis. Nu bijna altijd goed!`,
-  breakTitle: 'Beweegpauze!', breakIntro: 'Even bewegen! Zorg voor genoeg ruimte.', breakGo: 'Doe mee', breakSkip: 'Nu even niet', breakDone: 'Lekker! Ga weer zitten.',
+  breakTitle: 'Beweegpauze!', breakIntro: 'Even bewegen! Zorg voor genoeg ruimte.', breakGo: 'Doe mee', breakSkip: 'Nu even niet', breakDone: 'Lekker! Ga maar weer zitten.',
+  gymTitle: 'Vingergym', gymCare: 'Zacht en rustig. Voelt het niet fijn? Sla de oefening over.', gymDone: 'Lekker los! Klaar voor het volgende spel?', gymBack: 'Vingers terug op de F en de J!',
   enough: 'Je hebt vandaag al veel gespeeld. Je reeks is veilig!', enoughStop: 'Klaar voor vandaag', enoughMore: 'Nog even spelen',
   posture: [
     { who: 'spekkie', text: 'Mijn schouders smelten als chocola. Die van jou ook?' },
     { who: 'drop', text: 'Mijn voeten slapen. Staan die van jou op de grond?' },
     { who: 'karamel', text: 'Laat je polsen zweven, als een wolk suikerspin.' },
   ] as { who: Actor; text: string }[],
-  healthHelp: 'Doet typen pijn, of tintelen de vingers? Stop dan. Gaat het niet over, vraag het dan aan de huisarts.',
+  healthHelp: 'Doet typen pijn, of tintelen de vingers? Stop dan. Gaat het niet over, vraag het dan aan de huisarts. Korte pauzes zorgen voor afwisseling. Ze zijn geen behandeling en geen garantie tegen klachten.',
   parents: 'Voor ouders', telemetry: 'Speelgegevens downloaden',
   telemetryHelp: 'Scores, fouten en speeltijd van alle spelers op dit apparaat, zonder namen. Er wordt niets verstuurd: jij kiest met wie je het bestand deelt.',
   /** The overview for parents: plain and calm, facts only, no judgement of the child. */

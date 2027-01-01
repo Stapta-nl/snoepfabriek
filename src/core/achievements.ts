@@ -53,6 +53,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'tamer', icon: '🦁', title: 'Lettertemmer', text: 'Word meester van een letter die vaak misging.', goal: 1, value: feat('letter-tamer') },
   { id: 'arcade', icon: '🕹️', title: 'Proeverij', text: 'Win vier verschillende spellen in de Speelhal.', goal: 4, value: (p) => ARCADE.filter(({ game }) => p.stages[`arcade-${game}`]?.stars).length, shape: 'robot' },
   { id: 'breaks', icon: '🤸', title: 'Stuiterbal', text: 'Doe 5 beweegpauzes.', goal: 5, value: (p) => p.breaks },
+  { id: 'gym', icon: '🖐️', title: 'Vingeracrobaat', text: 'Doe 10 verschillende oefeningen in de vingergym.', goal: 10, value: (p) => p.gym.length },
   { id: 'days-5', icon: '📅', title: 'Vaste kracht', text: 'Speel op 5 verschillende dagen.', goal: 5, value: (p) => p.days.length },
 ];
 
