@@ -171,7 +171,7 @@ function game(p: Profile, stage: Stage): void {
       if (!won) pacer.struggle();
       if (auto && typing && round.tapped === tapping) p.paces[paceKey] = pacer.pace;
       losses.set(p.id + stage.id, won ? 0 : (losses.get(p.id + stage.id) ?? 0) + 1);
-      session.played(time);
+      session.practised(time);
       record(p, stage, recorder, { kind: 'game', outcome: won ? 'won' : 'lost', seconds: time, bestCombo, detail, ...paceData() });
 
       const today = dayKey(new Date());
@@ -209,6 +209,7 @@ function game(p: Profile, stage: Stage): void {
   const recordQuit = () => {
     if (round.ended || round.time < 3) return;
     round.ended = true;
+    session.practised(round.time);
     record(p, stage, recorder, { kind: 'game', outcome: 'quit', seconds: round.time, bestCombo: round.bestCombo, detail: {}, ...paceData() });
   };
 
@@ -269,7 +270,7 @@ function result(p: Profile, stage: Stage, r: Summary): void {
   const arcade = isArcade(stage);
   const clue = r.clue ? CLUES[r.clue] : undefined;
   const level = levelOf(p.sweets);
-  const go = (label: string, run: () => void, cls = 'btn', focus = false) => h('button', { class: cls, autofocus: focus, onclick: () => withBreak(p, run) }, label);
+  const go = (label: string, run: () => void, cls = 'btn', focus = false, mini = false) => h('button', { class: cls, autofocus: focus, onclick: () => withBreak(p, run, mini) }, label);
   const retry = () => game(p, stage);
   const onward = () => (next ? playScreen(p, next) : mapScreen(p));
   /** Everything that has been built is finished. */
@@ -302,10 +303,11 @@ function result(p: Profile, stage: Stage, r: Summary): void {
     touch.tipDue() && h('p', { class: 'touch-tip' }, t.touch.tip),
     fun,
     h('div', { class: 'row' },
-      theEnd ? go(t.another, () => playScreen(p, arcadeStage('recept', t.games.recept, STAGES))) : go(arcade ? t.arcade : t.toMap, () => (arcade ? arcadeScreen(p) : mapScreen(p))),
+      // A small break only comes between two games: never on the way out, and never before another try after losing.
+      theEnd ? go(t.another, () => playScreen(p, arcadeStage('recept', t.games.recept, STAGES)), 'btn', false, true) : go(arcade ? t.arcade : t.toMap, () => (arcade ? arcadeScreen(p) : mapScreen(p)), 'btn', false, arcade && won),
       (r.parts.length > 0 || r.fresh.some(partOf)) && go(t.hero, () => createScreen(p)),
-      won && !arcade && !theEnd && go(t.again, retry),
+      won && !arcade && !theEnd && go(t.again, retry, 'btn', false, true),
       passage && go(t.passage, takePassage, 'btn primary large'),
-      theEnd && go(t.arcade, () => arcadeScreen(p)),
-      theEnd ? go(t.toMap, () => mapScreen(p), 'btn primary large', true) : won && !arcade ? go(t.next, onward, 'btn primary large', true) : go(t.again, retry, 'btn primary large', true))));
+      theEnd && go(t.arcade, () => arcadeScreen(p), 'btn', false, true),
+      theEnd ? go(t.toMap, () => mapScreen(p), 'btn primary large', true) : won && !arcade ? go(t.next, onward, 'btn primary large', true, true) : go(t.again, retry, 'btn primary large', true, won))));
 }

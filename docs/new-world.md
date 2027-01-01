@@ -5,7 +5,7 @@ and the teaching plan. Keep this page up to date: after a world is built, replac
 
 ## Where we are
 
-All six worlds are built (version 0.9.0) and the story is complete. What comes next depends on how children like worlds 4 to 6, so
+All six worlds are built (version 0.10.0) and the story is complete. What comes next depends on how children like worlds 4 to 6, so
 ask for that first. New rooms could be something extra after the end, such as numbers, or free play with wishes of friends.
 
 ### Learned from playtests

@@ -175,8 +175,24 @@ progress::-moz-progress-bar { background: var(--pink); }
 [data-move='wide'] .arm { animation: wide 2.6s ease-in-out infinite; }
 [data-move='shrug'] .arm { animation: lift 2.4s infinite; } [data-move='shrug'] .mover { animation: talk 2.4s infinite; }
 [data-move='shake'] .arm { animation: swing .22s infinite; }
-[data-move='stars'] .arm { animation: wide 2s infinite; }
 [data-move='gaze'] .mover { animation: breathe 5s ease-in-out infinite; }
+[data-move='skate'] .mover { animation: skate 2s ease-in-out infinite; } [data-move='skate'] .arm { animation: swing 2s infinite; }
+[data-move='climb'] .arm { animation: climb 1.4s ease-in-out infinite; } [data-move='climb'] .arm.other { animation-delay: -.7s; } [data-move='climb'] .mover { animation: bob .7s infinite; }
+[data-move='tiptoe'] .mover { animation: tiptoe 3s ease-in-out infinite; }
+[data-move='swim'] .arm { animation: swim 2.4s linear infinite; } [data-move='swim'] .arm.other { animation-delay: -1.2s; }
+[data-move='frog'] .mover { animation: squat 2.6s ease-in-out infinite; }
+[data-move='twist'] .mover { animation: twist 4s ease-in-out infinite; } [data-move='twist'] .arm { rotate: -40deg; }
+[data-move='sidebend'] .mover { animation: bend 5s ease-in-out infinite; } [data-move='sidebend'] .arm { rotate: -95deg; }
+[data-move='hug'] .arm { animation: hug 4s ease-in-out infinite; } [data-move='hug'] .mover { animation: breathe 4s ease-in-out infinite; }
+.hugging { display: none; } [data-move='hug'] .hugging { display: block; animation: hugging 4s infinite; }
+[data-move='melt'] .mover { animation: melt 6s ease-in-out infinite; } [data-move='melt'] .arm { rotate: 35deg; }
+[data-move='breathe'] .mover { animation: breathe 6.5s ease-in-out infinite; }
+[data-move='hang'] .arm { animation: dangle 3s ease-in-out infinite; }
+[data-move='binoculars'] .mover { animation: look 6s ease-in-out infinite; } .goggles { display: none; } [data-move='binoculars'] .goggles { display: block; } [data-move='binoculars'] .arm { display: none; }
+[data-move='blink'] .eyes { animation: owl 2.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.fingertip { fill: var(--finger); stroke: #fff; stroke-opacity: .7; stroke-width: 3; }
+.gym-time { display: block; width: 130px; height: 14px; border-radius: 7px; background: var(--lemon); transform-origin: right; transition: transform .125s linear; }
+.break-prize:empty { display: none; } .break .row { justify-content: center; } .break.won .break-stage { width: min(880px, 100%, calc((100vh - 400px) * 1000 / 560)); }
 
 .practise { align-items: center; }
 .practise .bar { width: 100%; }
@@ -365,6 +381,19 @@ dialog .end { width: 100%; }
 @keyframes floatup { 50% { transform: translateY(-90px) rotate(8deg); } }
 @keyframes glowing { 50% { filter: drop-shadow(0 0 22px #ffd23f) brightness(1.3); } }
 @keyframes fade-in { from { opacity: 0; } }
+@keyframes skate { 0%, 100% { transform: translateX(-26px) rotate(-8deg); } 50% { transform: translateX(26px) rotate(8deg); } }
+@keyframes climb { 0%, 100% { transform: rotate(-110deg) scale(1.2); } 50% { transform: rotate(-50deg) scale(.8); } }
+@keyframes tiptoe { 40%, 60% { transform: translateY(-14px) scale(.97, 1.05); } }
+@keyframes swim { from { transform: rotate(0); } to { transform: rotate(-360deg); } }
+@keyframes squat { 40%, 60% { transform: scale(1.08, .82); } }
+@keyframes twist { 0%, 100% { transform: skewY(-7deg) scaleX(.8); } 50% { transform: skewY(7deg) scaleX(.8); } }
+@keyframes bend { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+@keyframes hug { 0%, 46% { opacity: 0; transform: rotate(-10deg); } 50% { opacity: 1; transform: rotate(-10deg); } 72%, 88% { opacity: 1; transform: rotate(-45deg) scale(1.25); } 98% { opacity: 1; transform: rotate(-10deg); } 100% { opacity: 0; } }
+@keyframes hugging { 0%, 46%, 100% { opacity: 1; } 50%, 97% { opacity: 0; } }
+@keyframes melt { 50% { transform: scale(1.07, .88); } }
+@keyframes dangle { 0%, 100% { transform: rotate(12deg); } 50% { transform: rotate(26deg); } }
+@keyframes look { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes owl { 0%, 30%, 100% { transform: none; } 55%, 70% { transform: scaleY(.08); } }
 @keyframes sway { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
 
 @keyframes puff { to { transform: translate(-60px, -90px); opacity: 0; } }
@@ -585,7 +614,7 @@ button, label, .scene { touch-action: manipulation; -webkit-tap-highlight-color:
   .key.erase, .touch .key.erase { width: auto; grid-column: span 2; }
   .play .bar .combo { font-size: 15px; }
   .scene { width: min(100%, calc((100dvh - 20px) * 1000 / 560)); border-radius: 20px; } .story { padding: 10px; } .speech { width: 48%; padding: 9px 16px 11px; border-radius: 18px; } .speech p { font-size: 17px; line-height: 1.2; } .speech strong { font-size: 14px; }
-  .break { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px 18px; align-content: center; } .break h1, .break-text, .break-note, .break .row { grid-column: 2; } .break .row { justify-content: center; } .break-stage { grid-column: 1; grid-row: 1 / 5; width: 100%; } .break-text { font-size: 21px; } .break-note { font-size: 17px; }
+  .break { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px 18px; align-content: center; } .break h1, .break-text, .break-note, .break-prize, .break .row { grid-column: 2; } .break .break-stage { grid-column: 1; grid-row: 1 / 6; width: 100%; } .break-text { font-size: 21px; } .break-note { font-size: 17px; }
   .create form { grid-template-columns: 230px minmax(0, 1fr); gap: 18px; } .create-left { position: static; }
   .home { gap: 8px; } .logo h1 { font-size: 40px; text-shadow: 0 2px 0 #ffd5df, 0 5px 0 #8d1f45; } .logo p { font-size: 18px; margin-top: 8px; } .home h2 { font-size: 20px; } .home .player { padding: 8px 14px; } .home .player .hero { height: 84px; }
   .land { min-height: 300px; } .node .hero { height: 64px; margin: -60px 0 -4px; } .disc { width: 58px; height: 58px; font-size: 28px; } .node.boss .disc { width: 72px; height: 72px; font-size: 36px; } .node-stars { margin-top: 4px; font-size: 16px; }
@@ -619,8 +648,8 @@ button, label, .scene { touch-action: manipulation; -webkit-tap-highlight-color:
 /* World 6: the tower. */
 .tower { background: #4f4489; } .tower-floor { fill: #372c63; } .tower-line { stroke: #ffd23f; stroke-width: 9; } .slurper { fill: #ff8fb3; stroke: #2a1430; stroke-width: 4; }
 .tower .sleeper { fill: #2a1f55; } .zingt { animation: bob .45s infinite; } .shutter { transition: transform 1s ease-in-out; }
-.recipe-paper { fill: #fff6dc; stroke: #ffd23f; stroke-width: 9; transition: stroke 1s; } .field .recipe-line, .field .recipe-head { fill: #2a1430; text-anchor: start; } .field .recipe-head { fill: #b3143f; } .caret { animation: blink 1s steps(2) infinite; fill: #d41650; }
-@keyframes blink { 50% { opacity: 0; } }
+.recipe-paper { fill: #fff6dc; stroke: #ffd23f; stroke-width: 9; transition: stroke 1s; } .field .recipe-line, .field .recipe-head { fill: #2a1430; text-anchor: start; } .field .recipe-head { fill: #b3143f; } .caret { animation: caret 1s steps(2) infinite; fill: #d41650; }
+@keyframes caret { 50% { opacity: 0; } }
 .taster { transition: filter 2s; } .colourless { filter: grayscale(1); } .ring { fill: none; stroke-width: 16; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ring 1.6s ease-out 2; }
 @keyframes ring { from { transform: scale(1); opacity: 1; } to { transform: scale(26); opacity: 0; } }
 .recept .behind { transition: filter 2.5s; } .recept:has(.colourless) .behind { filter: grayscale(.85); }

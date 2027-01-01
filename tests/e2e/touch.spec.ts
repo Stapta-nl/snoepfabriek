@@ -337,6 +337,8 @@ for (const size of SIZES.slice(0, 4)) {
     await openRoom(page, 0);
     await skip(page);
     await check(page, 'practice');
+    // A little over a minute of practice, so that a big break is due after four games and not after three.
+    await page.evaluate(() => { const now = performance.now.bind(performance); performance.now = () => now() + 70_000; });
     await skip(page);
     for (let round = 1; round <= 4; round++) {
       await expect(page.getByRole('heading', { name: 'Bijna!' })).toBeVisible({ timeout: 20_000 });
@@ -346,6 +348,21 @@ for (const size of SIZES.slice(0, 4)) {
     await check(page, 'break');
     await page.getByRole('button', { name: 'Doe mee' }).tap();
     await check(page, 'moving');
+  });
+
+  test(`a small exercise fits ${size.width} x ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openRoom(page, 6);
+    await skip(page);
+    await expect(page.locator('.practise')).toBeVisible();
+    await page.evaluate(() => { const now = performance.now.bind(performance); performance.now = () => now() + 120_000; });
+    await skip(page);
+    await expect(page.locator('main.play')).toBeVisible();
+    await page.waitForTimeout(8000);
+    await play(page);
+    await page.getByRole('button', { name: 'Verder' }).tap();
+    await expect(page.locator('.gym .hands')).toBeVisible();
+    await check(page, 'exercise');
   });
 }
 

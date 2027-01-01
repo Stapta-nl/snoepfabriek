@@ -28,7 +28,7 @@ als bestand*, then *Speler inladen* on the start screen there.
 
 ## Healthy playing
 
-The game suggests a short movement break every six minutes or so, and stopping after about twenty minutes.
+After every two or three minutes of typing there is a small finger, wrist or eye exercise, and after five minutes a movement break. After about fifteen to twenty minutes the game suggests stopping.
 Feet on the floor or on a box, shoulders loose, wrists straight. If typing hurts or fingers tingle, stop, and
 ask a doctor if it doesn't go away. The game can't see fingers or eyes: watch whether the index fingers go back
 to F and J.
