@@ -21,13 +21,13 @@
 | Codedeur | Guess the word with coloured marks and nuggets | Recall without key hints |
 | Baas | Dodge, jump, throw back, a weak moment | Words under light pressure |
 
-The games of worlds 2, 3 and 4 are described below.
+The games of worlds 2 to 5 are described below.
 
 All characters are original; other games are inspiration for the feel only.
 
 ## Worlds
 
-Worlds 1 to 4 are built. The rest is the plan. To build the next one, start with [new-world.md](new-world.md).
+Worlds 1 to 5 are built. The rest is the plan. To build the next one, start with [new-world.md](new-world.md).
 
 | World | New letters | Mystery |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Worlds 1 to 4 are built. The rest is the plan. To build the next one, start with
 | 2 Het Limonademoeras | e n, i r, g h | Drop admits he fell asleep and lost his keys |
 | 3 De Chocoladevulkaan | t u o w m | Dora once sent a taster away |
 | 4 De Suikerspinwolken | b v p c z | The taster's old diary |
-| 5 Het Droplabyrint | q x y , . | The Grey Blob is made of forgotten flavours |
+| 5 Het Droplabyrint | q x y , . | The Grey Blob is made of forgotten flavours, and is sad rather than bad |
 | 6 De Toren van Smaken | capitals, sentences | Meeting the thief |
 
 **The thief** is Florus Grijs, once the factory's best taster, who lost his sense of taste and hoped
@@ -114,6 +114,27 @@ between tins in the bonbon bar was hardest, and *honing* took five guesses.
 - **Story:** the diary shows that the thief was kind about Dora. Now they know his name, Dora writes him a letter, and his answer gives away where he is.
 - **Finger load:** V comes before B, with a room in between, because they share a finger; P and Z (little fingers) are four rooms apart. No words with one finger jumping two rows (br, vr, bt, vt, ce, nu, mu).
 
+## World 5: Het Droplabyrint
+
+Made before children had played world 4, so it keeps to what worked. The rare letters Q, X and Y get real words from a short list,
+and every room after the letter's own keeps offering them.
+
+| Room | Game | Verb | Letters | How it works |
+| --- | --- | --- | --- | --- |
+| w5-doolhof | doolhof | explore | x y | A maze of licorice corridors: type the word in the corridor you want. Drops show the way out, side corridors hide lollies. Cannot be lost |
+| w5-race | kart | race | | A race of fixed length with the Grey Blob as one of the rivals |
+| w5-brouw | brouw | create | q | A potion that loosens everything, from strange ingredients, stirred with silly spells. Cannot be lost |
+| w5-sluip | sluip | sneak | , . | Each sentence is a walk past a sleeping cat. At a comma you hide behind a pillar, at a full stop you are safe. Cannot be lost |
+| w5-potjes | tweeling | remember | | Empty jars: find two the same, then write their label, and the colour comes back. Cannot be lost |
+| w5-deur | door | deduce | | What the Blob is made of: *smaken* |
+| w5-baas | boss | dodge, comfort | | The Grey Blob is sad. Every hit gives a flavour back, so it gets more colourful. Against the mist, type a kind sentence |
+
+- **Marks are learned as rest.** A comma is a short stop and a full stop a longer one, in the game and for the hands. The cat looks
+  after the comma **and** its space, so a sentence keeps its rhythm.
+- **Marks are easy to overlook,** so the next one is drawn larger, and the practice calls it *komma* or *punt*.
+- **The boss is comforted, not beaten.** Nobody in this story is bad.
+- **Finger load:** Q and X are for weak fingers on the same hand, so a room without new letters lies between them, and fast bursts do not use them.
+
 ## Overview for parents
 
 *Voor ouders* in the settings shows what is in the play data before a parent downloads it (`src/core/overview.ts`, `src/screens/parents.ts`).
@@ -146,6 +167,9 @@ between tins in the bonbon bar was hardest, and *honing* took five guesses.
 | Prize *Vierde receptstuk* | regenboog |
 | Prize *Scherpe ogen* | wolk |
 | Prize *Slimme stappen* | paraplu |
+| Prize *Vijfde receptstuk* | vlek |
+| Prize *Padvinder* | kompas |
+| Prize *Muisstil* | poes |
 
 - **"Nieuw"** marks open parts the player has not seen in the editor yet, just earned or added in an update, and a small mark on *Mijn held* points there. Looking once clears it. Nothing is ever temporary.
 - **Locked parts say how to earn them** when chosen with the mouse or the arrow keys.

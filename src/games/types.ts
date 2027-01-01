@@ -16,6 +16,8 @@ export interface GameApi {
   hit(ch: string): number;
   /** Record a mistake: the letter that was expected and the one typed. */
   miss(expected: string, typed: string): void;
+  /** Something was forgotten that costs nothing, such as a comma: no mistake, but the help for it comes back. */
+  forgot(expected: string): void;
   /** False when the player chose "Zonder tijd": opponents then move on key presses only. */
   readonly timed: boolean;
   /** Which key to light up ('' for none). `secret`: the player should remember it, so nothing lights up. */

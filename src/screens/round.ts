@@ -96,6 +96,12 @@ export class Round {
         help[expected] = HELP_TURNS;
         keyboard.show(expected);
       },
+      forgot: (expected) => {
+        this.recorder.forgot(expected);
+        this.afterMiss = true;
+        help[expected] = HELP_TURNS;
+        keyboard.show(expected);
+      },
       expect: (ch, secret) => {
         if (this.expected === ch && !this.hits) return;
         keyboard.show(secret && !help[ch] ? '' : ch, help[ch] ? 0 : hintDelay(p.attempts[ch]));

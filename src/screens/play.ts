@@ -79,9 +79,11 @@ function practise(p: Profile, stage: Stage): void {
   const draw = () => {
     const ch = drill[i]!;
     big.textContent = ch.toUpperCase();
+    const name = t.keyNames[ch] && `${t.keyNames[ch]!.replace(/^./, (c) => c.toUpperCase())}. `;
+    big.classList.toggle('mark', !!name);
     big.setAttribute('data-f', fingerFor(ch));
-    if (touch.on) tip.replaceChildren(t.touch.practise, ' ', h('small', {}, t.touch.finger(t.fingers[fingerFor(ch)])));
-    else tip.replaceChildren(t.practise(''), h('strong', {}, t.fingers[fingerFor(ch)]), '. ', 'fj'.includes(ch) ? t.bumps : 'asdjkl'.includes(ch) ? t.homeAgain : t.hopBack);
+    if (touch.on) tip.replaceChildren(name ?? '', t.touch.practise, ' ', h('small', {}, t.touch.finger(t.fingers[fingerFor(ch)])));
+    else tip.replaceChildren(name ?? '', t.practise(''), h('strong', {}, t.fingers[fingerFor(ch)]), '. ', 'fj'.includes(ch) ? t.bumps : 'asdjkl'.includes(ch) ? t.homeAgain : t.hopBack);
     keyboard.show(ch);
     [...dots.children].forEach((d, n) => d.classList.toggle('on', n < i));
   };
@@ -238,11 +240,12 @@ function result(p: Profile, stage: Stage, r: Summary): void {
   /** Everything that has been built is finished. */
   const theEnd = won && !arcade && !next;
   const passage = !won && !arcade && !p.stages[stage.id] && (losses.get(p.id + stage.id) ?? 0) >= LOSSES_FOR_PASSAGE;
-  const takePassage = () => { passRoom(p, stage.id, stage.clue); store.save(p); if (next) onward(); else story(p, stage, stage.outro, () => mapScreen(p)); };
+  // After a boss the story goes on with what he says at the end, so nobody misses that.
+  const takePassage = () => { passRoom(p, stage.id, stage.clue); store.save(p); if (next && stage.game !== 'boss') onward(); else story(p, stage, stage.outro, onward); };
 
   const fun = h('div', { class: 'fun' }, h('span', {}, t.fun), ...['🥱', '🙂', '🤩'].map((face, i) =>
     h('button', { 'aria-label': t.funOptions[i], title: t.funOptions[i], onclick: () => { telemetry.rate(p.id, i + 1); fun.replaceChildren(t.thanks); } }, face)));
-  const letters = r.mastered.map((ch) => (p.keys[ch]!.misses >= HARD_LETTER ? t.tamed : t.mastered)(ch === ' ' ? t.spaceBar : ch.toUpperCase()));
+  const letters = r.mastered.map((ch) => (p.keys[ch]!.misses >= HARD_LETTER ? t.tamed : t.mastered)(ch === ' ' ? t.spaceBar : t.keyNames[ch] ?? ch.toUpperCase()));
 
   show(h('main', { class: 'screen result' },
     heroSvg(p.character), h('h1', {}, won ? t.won[r.stars - 1]! : t.lost),

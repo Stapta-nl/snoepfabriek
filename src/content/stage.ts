@@ -1,6 +1,6 @@
 import type { Backdrop, Beat } from './story';
 
-export type GameKind = 'splash' | 'hap' | 'kart' | 'door' | 'boss' | 'sprong' | 'koor' | 'bellen' | 'brouw' | 'lantaarn' | 'wie' | 'trein' | 'bonbon' | 'theater' | 'tweeling' | 'sterren' | 'pluis' | 'bord' | 'stapel';
+export type GameKind = 'splash' | 'hap' | 'kart' | 'door' | 'boss' | 'sprong' | 'koor' | 'bellen' | 'brouw' | 'lantaarn' | 'wie' | 'trein' | 'bonbon' | 'theater' | 'tweeling' | 'sterren' | 'pluis' | 'bord' | 'stapel' | 'doolhof' | 'sluip';
 /** spit: hop to another place. roll and wave: jump over it. swoop: duck. breath: nowhere to go, so type a sentence as a shield. bolt: float up, then choose where to land. */
 export type Attack = 'spit' | 'roll' | 'wave' | 'swoop' | 'breath' | 'bolt';
 
@@ -17,7 +17,7 @@ export interface Stage {
   intro: Beat[];
   outro: Beat[];
   boss?: {
-    who: 'kolos' | 'gorgel' | 'draak' | 'bui';
+    who: 'kolos' | 'gorgel' | 'draak' | 'bui' | 'vlek';
     health: number;
     /** Attacks per phase; the boss goes to the next phase as its health drops. */
     phases: Attack[][];
@@ -26,8 +26,14 @@ export interface Stage {
     /** Short sentences against `breath`. */
     shields?: string[];
   };
-  /** How many sweets to eat, for a room with longer words. */
+  /** How many sweets to eat, or letters to race. */
   target?: number;
+  /** Whole sentences, to sneak with. */
+  sentences?: string[];
+  /** The kettle brews a potion instead of lemonade. */
+  potion?: boolean;
+  /** Twins are jars, and each pair gets a label. */
+  labels?: boolean;
   /** Things to find with the lantern. */
   pieces?: string[];
   clue?: string;
