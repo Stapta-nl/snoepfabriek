@@ -34,6 +34,11 @@ export function say(el: SVGTextElement, text: string, width = Infinity): void {
   const x = el.getAttribute('x')!;
   el.replaceChildren(s('tspan', { x }, `${first} `), s('tspan', { x, dy: size * 1.1 }, words.join(' ')));
 }
+/** Makes a text smaller until it fits; for words that nobody knows beforehand. It has to be on the page. */
+export function fitText(el: SVGTextElement, width: number): void {
+  const now = el.isConnected ? el.getComputedTextLength() : 0;
+  if (now > width) el.setAttribute('font-size', String((Number(el.getAttribute('font-size')) * width) / now));
+}
 /** The same text again, after the place or the width has changed. */
 export const sayAgain = (el: SVGTextElement, width?: number): void => say(el, el.getAttribute('data-text') ?? el.textContent!, width);
 

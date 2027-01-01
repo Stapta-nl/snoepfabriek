@@ -600,3 +600,31 @@ button, label, .scene { touch-action: manipulation; -webkit-tap-highlight-color:
 .vlek { fill: #a9a3b0; stroke: #2a1430; stroke-width: 4; } .stain { transition: opacity .6s; } .fog { fill: #cfc9d8; opacity: .85; }
 .empty-jar .filling { fill: #a39cad; } .maze > .big { stroke: #33234c; stroke-width: 9; stroke-linejoin: round; paint-order: stroke; } .empty-jar .taste { filter: grayscale(1) contrast(1.3); opacity: .8; } .filling { transition: fill 1.2s; } .taste { transition: filter 1.2s, opacity 1.2s; }
 .mark-key:not(.unknown) { font-size: 32px; line-height: 0; padding-bottom: 14px; } .riddle .mark-key { display: none; } .bigkey.mark { padding-bottom: 46px; }
+
+/* Capitals: two Shift keys around the lowest row, and one to tap on a touch screen. */
+.cap-mark { fill: #b97700; } .cap-mark.used, .no-cap-mark .cap-mark { opacity: 0; } .cap { overflow-wrap: anywhere; } .cap b.wide { font-size: 13px; line-height: 1.1; }
+.shift-key[data-k='‹'] { order: -1; width: 66px; } .shift-key[data-k='›'] { width: 84px; } .shift-key { font-size: 22px; }
+.shift-key.held { background: var(--lemon); opacity: 1; box-shadow: 0 0 0 4px #fff; z-index: 2; }
+.keyrow:nth-child(3):has(.shift-key) { margin-left: -33px; } .keyboard:has(.shift-key) { gap: 72px; }
+.shift-tip { height: 0; align-self: center; z-index: 3; font: 400 22px/1.2 var(--display); color: var(--ink); } .shift-tip:not(:empty) { height: auto; margin: -44px 0 0; background: var(--lemon); border-radius: 14px; padding: 7px 18px; text-align: center; animation: pop .25s; }
+.bigkey.pair { font-size: 80px; }
+.touch .shift-key[data-k='›'] { display: none; } .touch .shift-key { width: min(9vw, 76px); }
+@media (max-width: 640px) and (orientation: portrait) { .keyrow:nth-child(3):has(.shift-key) { margin-left: 0; } .keyboard:has(.shift-key) { gap: 0; } .shift-key[data-k='›'] { display: none; } .shift-key[data-k='‹'], .touch .shift-key[data-k='‹'] { width: calc((100vw - 2 * var(--side) - 38px) / 10); } .shift-tip { font-size: 18px; } }
+@media (max-height: 500px) and (max-width: 1000px) and (orientation: landscape) {
+  .shift-tip:not(:empty) { position: fixed; top: 44px; left: 50%; margin: 0; translate: -50% 0; }
+  .keyrow:nth-child(3):has(.shift-key) { margin-left: 0; } .keyrow:nth-child(3) .shift-key { display: none; } .keyrow:nth-child(4) .shift-key + .key, .keyrow:nth-child(4) .key.shift-key { display: grid; }
+  .keyrow:nth-child(4) .key.shift-key { grid-column: 1 / 3; grid-row: 1; width: auto; } .keyrow:nth-child(4):has(.shift-key) .key.space:first-child { grid-column: 3 / 6; } .shift-tip { font-size: 17px; }
+}
+
+/* World 6: the tower. */
+.tower { background: #4f4489; } .tower-floor { fill: #372c63; } .tower-line { stroke: #ffd23f; stroke-width: 9; } .slurper { fill: #ff8fb3; stroke: #2a1430; stroke-width: 4; }
+.tower .sleeper { fill: #2a1f55; } .zingt { animation: bob .45s infinite; } .shutter { transition: transform 1s ease-in-out; }
+.recipe-paper { fill: #fff6dc; stroke: #ffd23f; stroke-width: 9; transition: stroke 1s; } .field .recipe-line, .field .recipe-head { fill: #2a1430; text-anchor: start; } .field .recipe-head { fill: #b3143f; } .caret { animation: blink 1s steps(2) infinite; fill: #d41650; }
+@keyframes blink { 50% { opacity: 0; } }
+.taster { transition: filter 2s; } .colourless { filter: grayscale(1); } .ring { fill: none; stroke-width: 16; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ring 1.6s ease-out 2; }
+@keyframes ring { from { transform: scale(1); opacity: 1; } to { transform: scale(26); opacity: 0; } }
+.recept .behind { transition: filter 2.5s; } .recept:has(.colourless) .behind { filter: grayscale(.85); }
+.recipe-card { background: var(--cream); color: var(--ink); border: 8px solid var(--lemon); border-radius: 24px; padding: 18px 30px; font-size: 24px; line-height: 1.5; max-width: 620px; overflow-wrap: anywhere; } .recipe-card h2 { color: #b3143f; }
+.tastes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 13px; } .tastes .recipe-card { border-width: 6px; padding: 12px 18px; font-size: 18px; }
+.field text.cap-mark { fill: var(--lemon); } .field tspan.cap-mark { fill: #b97700; } .bigkey.pair { width: auto; padding: 0 22px; }
+.wipe { cursor: pointer; } .wipe rect { fill: var(--cream); stroke: #2a1430; stroke-width: 4; } .wipe text { fill: #b3143f; }

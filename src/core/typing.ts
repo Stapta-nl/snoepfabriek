@@ -2,17 +2,29 @@ export type Finger = 'lp' | 'lr' | 'lm' | 'li' | 'ri' | 'rm' | 'rr' | 'rp' | 'th
 
 export const ROWS = ['qwertyuiop', 'asdfghjkl;', 'zxcvbnm,.'] as const;
 
+/** The two Shift keys, as one character each, like every other key in saves and play data. */
+export const LEFT = '‹', RIGHT = '›';
+export const isShift = (ch: string): boolean => ch === LEFT || ch === RIGHT;
+export const isCapital = (ch: string): boolean => /^[A-Z]$/.test(ch);
+/** Shift goes with the hand that does not type the letter. */
+export const shiftFor = (ch: string): string => (fingerFor(ch).startsWith('l') ? RIGHT : LEFT);
+/** How much work a text is: a capital takes two keys. */
+export const effort = (text: string): number => text.length + [...text].filter(isCapital).length;
+
 const FINGER_KEYS: Record<Finger, string> = {
-  lp: 'qaz', lr: 'wsx', lm: 'edc', li: 'rfvtgb',
-  ri: 'yhnujm', rm: 'ik,', rr: 'ol.', rp: 'p;', th: ' ',
+  lp: 'qaz‹', lr: 'wsx', lm: 'edc', li: 'rfvtgb',
+  ri: 'yhnujm', rm: 'ik,', rr: 'ol.', rp: 'p;›', th: ' ',
 };
 
 export function fingerFor(ch: string): Finger {
   for (const [finger, keys] of Object.entries(FINGER_KEYS)) {
-    if (keys.includes(ch)) return finger as Finger;
+    if (keys.includes(ch.toLowerCase())) return finger as Finger;
   }
   return 'rp';
 }
+
+/** The key that has to be pressed. Words keep their capitals; whether Shift was right is for `GameApi.shift`. */
+const keyOf = (word: TypedWord): string => word.next.toLowerCase();
 
 /** A word on screen that the player is part-way through typing. */
 export class TypedWord {
@@ -22,7 +34,7 @@ export class TypedWord {
   get done(): boolean { return this.pos >= this.text.length; }
   /** Advances and returns true when `ch` is the next letter. */
   type(ch: string): boolean {
-    if (this.done || ch !== this.next) return false;
+    if (this.done || ch !== this.next.toLowerCase()) return false;
     this.pos++;
     return true;
   }
@@ -34,8 +46,8 @@ export class TypedWord {
  */
 export function chooseTarget<T extends { word: TypedWord }>(targets: T[], ch: string): T | undefined {
   const started = targets.find((t) => t.word.pos > 0);
-  if (started) return started.word.next === ch ? started : undefined;
-  return targets.find((t) => t.word.next === ch);
+  if (started) return keyOf(started.word) === ch ? started : undefined;
+  return targets.find((t) => keyOf(t.word) === ch);
 }
 
 /** The word the player should type now: the started one, or the most urgent. */

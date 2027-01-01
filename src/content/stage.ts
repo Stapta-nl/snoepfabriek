@@ -1,6 +1,6 @@
-import type { Backdrop, Beat } from './story';
+import type { Actor, Backdrop, Beat } from './story';
 
-export type GameKind = 'splash' | 'hap' | 'kart' | 'door' | 'boss' | 'sprong' | 'koor' | 'bellen' | 'brouw' | 'lantaarn' | 'wie' | 'trein' | 'bonbon' | 'theater' | 'tweeling' | 'sterren' | 'pluis' | 'bord' | 'stapel' | 'doolhof' | 'sluip';
+export type GameKind = 'splash' | 'hap' | 'kart' | 'door' | 'boss' | 'sprong' | 'koor' | 'bellen' | 'brouw' | 'lantaarn' | 'wie' | 'trein' | 'bonbon' | 'theater' | 'tweeling' | 'sterren' | 'pluis' | 'bord' | 'stapel' | 'doolhof' | 'sluip' | 'recept';
 /** spit: hop to another place. roll and wave: jump over it. swoop: duck. breath: nowhere to go, so type a sentence as a shield. bolt: float up, then choose where to land. */
 export type Attack = 'spit' | 'roll' | 'wave' | 'swoop' | 'breath' | 'bolt';
 
@@ -17,7 +17,7 @@ export interface Stage {
   intro: Beat[];
   outro: Beat[];
   boss?: {
-    who: 'kolos' | 'gorgel' | 'draak' | 'bui' | 'vlek';
+    who: 'kolos' | 'gorgel' | 'draak' | 'bui' | 'vlek' | 'slurper';
     health: number;
     /** Attacks per phase; the boss goes to the next phase as its health drops. */
     phases: Attack[][];
@@ -25,7 +25,23 @@ export interface Stage {
     burst: string[];
     /** Short sentences against `breath`. */
     shields?: string[];
+    /** Who comes to help after a sentence. */
+    helpers?: Record<string, Actor>;
   };
+  /** Words with a capital. */
+  names?: string[];
+  /** Capitals are typed with Shift here. */
+  capitals?: boolean;
+  /** What the train calls after a passenger gets on, instead of `tuut`. */
+  horn?: string;
+  /** Friends to find in the dark and call by their name. */
+  friends?: { who: Actor; name: string }[];
+  /** Whole sentences on stage, typed with capital and full stop, for somebody who has to laugh. */
+  audience?: Actor;
+  /** A friend has a wish for the recipe. */
+  wish?: boolean;
+  /** Where the end of the story takes place, when that is somewhere else. */
+  outroScene?: Backdrop;
   /** How many sweets to eat, or letters to race. */
   target?: number;
   /** Whole sentences, to sneak with. */

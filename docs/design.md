@@ -21,13 +21,13 @@
 | Codedeur | Guess the word with coloured marks and nuggets | Recall without key hints |
 | Baas | Dodge, jump, throw back, a weak moment | Words under light pressure |
 
-The games of worlds 2 to 5 are described below.
+The games of worlds 2 to 6 are described below.
 
 All characters are original; other games are inspiration for the feel only.
 
 ## Worlds
 
-Worlds 1 to 5 are built. The rest is the plan. To build the next one, start with [new-world.md](new-world.md).
+All six worlds are built, and with them the story is complete. To add something new, start with [new-world.md](new-world.md).
 
 | World | New letters | Mystery |
 | --- | --- | --- |
@@ -135,6 +135,37 @@ and every room after the letter's own keeps offering them.
 - **The boss is comforted, not beaten.** Nobody in this story is bad.
 - **Finger load:** Q and X are for weak fingers on the same hand, so a room without new letters lies between them, and fast bursts do not use them.
 
+## World 6: De Toren van Smaken
+
+The end of the story. Few words on screen, and no clock where a Shift key is new.
+
+| Room | Game | Verb | New | How it works |
+| --- | --- | --- | --- | --- |
+| w6-trein | trein | build | left Shift | The train climbs, and every passenger has a name. Cannot be lost |
+| w6-bellen | bellen | rescue | | The Slurper sucks up animals in bubbles; half of them have a name, one name at a time |
+| w6-trap | lantaarn | search | right Shift | Find four friends on dark stairs and call their names. Cannot be lost |
+| w6-theater | theater | make laugh | | Whole sentences, with capital, comma and full stop. Florus watches from behind a hatch that opens further with each act. Cannot be lost |
+| w6-deur | door | deduce | | The one word Florus never heard: *sorry* |
+| w6-baas | boss | dodge, call | | The Slurper is a machine that is out of order. A whole sentence calls a friend, who stays to help |
+| w6-recept | recept | invent | | Flavour 1000 does not exist yet: the player makes it up, and Florus tastes again. Cannot be lost |
+
+### Capitals with Shift
+
+- **The Shift of the other hand.** Both light up together with the letter. The left one comes first, and the right one two rooms later.
+- **Forgetting Shift is no mistake.** The letter waits, and after a second time a tip appears. It never costs a star, a heart or the streak of letters.
+- **The other Shift, a sticky key or Caps Lock** is never punished. The other Shift works, with one friendly tip per round.
+- **In the Speelhal** a known game may pick a room of this world, so capitals keep coming back. A mark typed with Shift still down counts, with a tip.
+- **Press softly and let go.** Practice starts with pressing and letting go three times. One letter after a capital may still come along; after that the game asks to let go.
+- **Shift has its own mastery,** apart from the letters: one try per capital, good only when the right Shift came first time. The ⇧ in front of a capital goes away as it gets better.
+- **Finger load:** names never start with P, Q or Z (two fingers of little strength at once), and with an A only after the right Shift has been taught. A test checks this, and that no finger jumps two rows.
+- **On a phone** there is one ⇧, which waits for the next letter.
+
+### A recipe of your own
+
+- **Own words have no mistakes.** Only the beginnings of the lines are practice. Everything else counts, Backspace works, and a full stop ends the line. After four quiet seconds there are three ideas.
+- **It stays with the player.** The newest 60 recipes are in the profile, in *Jouw smaken* in the book, and in the file when a player is saved. They are never in the play data, as a whole or letter by letter.
+- **No marks.** The last screen shows the recipe and no percentage or speed. In the Speelhal a friend has a wish, as an idea and not as a task.
+
 ## Overview for parents
 
 *Voor ouders* in the settings shows what is in the play data before a parent downloads it (`src/core/overview.ts`, `src/screens/parents.ts`).
@@ -170,6 +201,8 @@ and every room after the letter's own keeps offering them.
 | Prize *Vijfde receptstuk* | vlek |
 | Prize *Padvinder* | kompas |
 | Prize *Muisstil* | poes |
+| Prize *Smaakmaker* | lepel |
+| Prize *Voor een vriend* | proefmuts |
 
 - **"Nieuw"** marks open parts the player has not seen in the editor yet, just earned or added in an update, and a small mark on *Mijn held* points there. Looking once clears it. Nothing is ever temporary.
 - **Locked parts say how to earn them** when chosen with the mouse or the arrow keys.

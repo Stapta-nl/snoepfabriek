@@ -1,6 +1,6 @@
 /** The language of story scenes: short lines, and stage directions that carry the rest. */
-export type Actor = 'hero' | 'spekkie' | 'karamel' | 'drop' | 'kolos' | 'vlek' | 'schim' | 'gorgel' | 'reiger' | 'kikker' | 'mol' | 'draak' | 'bui' | 'poes' | 'slaappoes' | 'kleurvlek' | 'huilvlek';
-export type Backdrop = 'hal' | 'machine' | 'siroop' | 'band' | 'deur' | 'rivier' | 'steiger' | 'moeras' | 'brouwerij' | 'vulkaan' | 'mijn' | 'krater' | 'nacht' | 'wolken' | 'kasteel' | 'storm' | 'labyrint' | 'dropkelder';
+export type Actor = 'hero' | 'spekkie' | 'karamel' | 'drop' | 'kolos' | 'vlek' | 'schim' | 'gorgel' | 'reiger' | 'kikker' | 'mol' | 'draak' | 'bui' | 'poes' | 'slaappoes' | 'kleurvlek' | 'huilvlek' | 'florus' | 'slurper' | 'blijkolos';
+export type Backdrop = 'hal' | 'machine' | 'siroop' | 'band' | 'deur' | 'rivier' | 'steiger' | 'moeras' | 'brouwerij' | 'vulkaan' | 'mijn' | 'krater' | 'nacht' | 'wolken' | 'kasteel' | 'storm' | 'labyrint' | 'dropkelder' | 'toren' | 'torenkamer';
 
 export type Cue =
   /** Enter; `at` is the place on stage from 0 (left) to 100 (right). */

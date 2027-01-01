@@ -5,6 +5,7 @@ import { CLUES2, WORLD2 } from './world2';
 import { CLUES3, WORLD3 } from './world3';
 import { CLUES4, WORLD4 } from './world4';
 import { CLUES5, WORLD5 } from './world5';
+import { CLUES6, WORLD6 } from './world6';
 import type { Backdrop } from './story';
 
 /** `map`: the picture behind the rooms; the factory has its own. */
@@ -17,10 +18,10 @@ export const WORLDS: World[] = [
   { name: 'De Chocoladevulkaan', keys: 'tuowm', stages: WORLD3, map: 'vulkaan' },
   { name: 'De Suikerspinwolken', keys: 'bvpcz', stages: WORLD4, map: 'wolken' },
   { name: 'Het Droplabyrint', keys: 'qxy,.', stages: WORLD5, map: 'labyrint' },
-  { name: 'De Toren van Smaken', keys: 'ABC', stages: [] },
+  { name: 'De Toren van Smaken', keys: '‹›', stages: WORLD6, map: 'toren' },
 ];
 export const STAGES: Stage[] = WORLDS.flatMap((w) => w.stages);
-export const CLUES: Record<string, Clue> = { ...CLUES1, ...CLUES2, ...CLUES3, ...CLUES4, ...CLUES5 };
+export const CLUES: Record<string, Clue> = { ...CLUES1, ...CLUES2, ...CLUES3, ...CLUES4, ...CLUES5, ...CLUES6 };
 
 export const worldOf = (stage: Stage): number => WORLDS.findIndex((w) => w.stages.includes(stage));
 
@@ -38,10 +39,12 @@ export const ARCADE: { game: GameKind; room: string }[] = [
   { game: 'trein', room: 'w3-trein' }, { game: 'bonbon', room: 'w3-bonbon' }, { game: 'theater', room: 'w3-theater' },
   { game: 'sterren', room: 'w4-sterren' }, { game: 'pluis', room: 'w4-pluis' },
   { game: 'doolhof', room: 'w5-doolhof' }, { game: 'sluip', room: 'w5-sluip' },
+  { game: 'recept', room: 'w6-recept' },
 ];
 /** Games that are played differently in the Speelhal than in the story, or have no room there. */
 const ARCADE_ONLY: Stage[] = [
   { id: 'tweeling', game: 'tweeling', title: '', goal: t.twinGoal, newKeys: '', words: [], scene: 'machine', intro: [], outro: [], at: [0, 0] },
+  { id: 'recept', game: 'recept', title: '', goal: t.wishGoal, newKeys: '', words: [], wish: true, capitals: true, scene: 'torenkamer', intro: [], outro: [], at: [0, 0] },
 ];
 export const arcadeSource = (game: GameKind): Stage => [...ARCADE_ONLY, ...STAGES].find((x) => x.game === game)!;
 

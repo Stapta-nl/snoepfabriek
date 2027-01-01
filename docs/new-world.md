@@ -5,9 +5,8 @@ and the teaching plan. Keep this page up to date: after a world is built, replac
 
 ## Where we are
 
-Worlds 1 to 5 are built (version 0.8.0). World 6, **De Toren van Smaken**, is next and is the end of the story: capitals with
-Shift, and sentences. Plan: fewer words on screen, capitals always with the Shift of the other hand, no clock where Shift is new,
-and a last room in which children type a recipe of their own.
+All six worlds are built (version 0.9.0) and the story is complete. What comes next depends on how children like worlds 4 to 6, so
+ask for that first. New rooms could be something extra after the end, such as numbers, or free play with wishes of friends.
 
 ### Learned from playtests
 
@@ -25,7 +24,7 @@ After worlds 2 and 3:
   that is why replays have a riddle of their own.
 - Choosing between tins in the bonbon bar was hardest, and *honing* took five guesses.
 
-Worlds 4 and 5 have **not** been played by children yet. Ask about them, and for a play data download:
+Worlds 4, 5 and 6 have **not** been played by children yet. Ask about them, and for a play data download:
 
 - Which mini game do they want to play again most?
 - On the rainbow path, do they count steps and pick a word for where it lands, or just take the suggestion?
@@ -34,22 +33,22 @@ Worlds 4 and 5 have **not** been played by children yet. Ask about them, and for
 - In the maze, do they follow the drops or look for lollies? Do they ever feel lost?
 - With the sleeping cat, do they see the comma and the full stop in time? Is waiting nice or boring?
 - Is it clear that the Grey Blob is sad, and that the flavours help?
+- Do they use the Shift of the other hand, or always the same one? Do they let go of it? Do their little fingers get tired?
+- Do they make up a taste of their own or take the ideas? Do they come back to make another one?
+- Did they expect that Florus was the thief, and were they happy with the end?
 
 ### Where the story stands
 
-- Drop and Dora both confessed. Dora sent her best taster away when he could no longer taste, and wants to say sorry.
-- Five of the six recipe pieces are found, one per boss.
-- The thief is **Florus Grijs**. He loved Dora's cake and wants the recipe to taste again. He answered her letter that it is too late.
-- The Grey Blob was made of forgotten flavours. It has its colours back and is a friend now, like Mol, the dragon and the Brombui.
-- Florus is in the Tower of Flavours. The children have not met him yet.
+It has ended. Dora said sorry, Florus gave the recipe back and tasted the flavour that the player made up, and he works in the factory
+again. The Slurper, his machine, is unplugged. Everybody is a friend now.
 
 ### Facts about Shift
 
-- The left Shift goes with letters of the right hand and the other way round. Both are for the little finger, which is weak, so spread them.
-- `door.ts`, `Choices` and free play in the Speelhal use a to z only. Letters, play data and the overview for parents have
-  never seen a capital: look at all of them before using one.
-- Caps Lock, or the wrong Shift, still gives the right letter. Decide per case whether that is a mistake.
-- A phone keyboard on screen has no Shift yet.
+- Games get small letters. Words keep their capital, `TypedWord` compares small letters, and `api.shift(wanted)` must be asked before
+  a letter counts. `Choices` does that by itself; `trein.ts` and `hap.ts` handle their own words and ask it themselves.
+- `ShiftJudge` in `core/shift.ts` decides. Rooms with capitals have `capitals: true`; elsewhere Shift and Caps Lock do nothing.
+- The keys are called `‹` (left) and `›` (right) in `newKeys`, `World.keys`, `attempts` and `mastered`. They are not in `keys`, which is about letters.
+- `data-expect` holds the capital itself. In practice, `data-key` on the big key says what to press, for scripts.
 
 ## Steps
 
@@ -61,7 +60,7 @@ Worlds 4 and 5 have **not** been played by children yet. Ask about them, and for
    Also play it on a phone, or at 390 x 844 and 844 x 390 with touch: is every word readable, and can everything be done by tapping?
 5. Raise the version, open a pull request. Merging publishes, so the owner decides when.
 
-What worked for worlds 2 to 5: 7 rooms, two new letters at a time followed by a room without new letters, a different
+What worked for worlds 2 to 6: 7 rooms, two new letters at a time followed by a room without new letters, a different
 verb for every room, most games impossible to lose, 50 to 70 letters or 1.5 to 2.5 minutes per game for a beginner,
 a riddle just before the boss, and a boss that uses everything.
 
@@ -69,7 +68,7 @@ a riddle just before the boss, and a boss that uses everything.
 
 | What | Where |
 | --- | --- |
-| Rooms, scenes, word lists, clues | new `src/content/world6.ts`, same shape as `world5.ts`; words that only one game uses in a file like `labyrinth.ts` |
+| Rooms, scenes, word lists, clues | new `src/content/world7.ts`, same shape as `world6.ts`; words that only one game uses in a file like `tower.ts` |
 | Add the world | `WORLDS`, `CLUES` and `ARCADE` in `src/content/worlds.ts` |
 | New kind of game | `GameKind` in `stage.ts`, a file in `src/games`, `GAMES` in `src/games/index.ts`, `t.games` in `nl.ts`, `ICONS` in `screens/arcade.ts` |
 | Game without a room in the story | also `ARCADE_ONLY` in `worlds.ts`, with its goal in `nl.ts`; `tweeling.ts` is an example |
@@ -96,12 +95,13 @@ Add it to `DEMOS` with a pace, 12 to 20 seconds, a hero and two or three caption
 - `at` in a caption is a time, or a selector for something that must be on screen first.
 - `Round` in `src/screens/round.ts` runs both the demo and the real rooms. Whatever saves something belongs in `play.ts`.
 
-### Still tied to world 5
+### Still tied to world 6
 
-These need a change as soon as world 6 has rooms:
+These need a change as soon as there are more rooms:
 
-- `worlds.ts`: give the world a `map` picture. `nl.ts`: `theEnd` says that the tower is still being built.
-- `tests/e2e/game.spec.ts`: add the rooms to `ROOMS`, the world to `WORLD_NAMES` and riddles to `RIDDLES`; count the locked cabinets.
+- `play.ts` and `nl.ts` (`end`, `endText`): the last room of the last world shows the end of the story.
+- `worlds.ts`: give the world a `map` picture.
+- `tests/e2e/game.spec.ts` and `touch.spec.ts`: add the rooms to `ROOMS`, the world to `WORLD_NAMES` and riddles to `RIDDLES`; count the locked cabinets.
 - `docs/design.md` and this page.
 
 ### Games on a phone

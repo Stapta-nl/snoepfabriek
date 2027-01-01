@@ -9,7 +9,8 @@ const ROOMS = ['w1-hal', 'w1-zuig', 'w1-siroop', 'w1-race', 'w1-deur', 'w1-baas'
   'w2-lelies', 'w2-koor', 'w2-bellen', 'w2-brouw', 'w2-lantaarn', 'w2-reiger', 'w2-baas',
   'w3-trein', 'w3-regen', 'w3-bonbon', 'w3-mijn', 'w3-theater', 'w3-deur', 'w3-baas',
   'w4-sterren', 'w4-regen', 'w4-pluis', 'w4-bord', 'w4-toren', 'w4-deur', 'w4-baas',
-  'w5-doolhof', 'w5-race', 'w5-brouw', 'w5-sluip', 'w5-potjes', 'w5-deur', 'w5-baas'];
+  'w5-doolhof', 'w5-race', 'w5-brouw', 'w5-sluip', 'w5-potjes', 'w5-deur', 'w5-baas',
+  'w6-trein', 'w6-bellen', 'w6-trap', 'w6-theater', 'w6-deur', 'w6-baas', 'w6-recept'];
 const SIZES = [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 360, height: 640 }, { width: 640, height: 360 }, { width: 390, height: 664 }];
 
 const test = base.extend<{ page: Page }>({
@@ -42,6 +43,9 @@ const skip = async (page: Page) => { for (const button of await page.getByRole('
 
 /** A tap at the place where the key is on the screen, like a finger. */
 async function tapKey(page: Page, ch: string): Promise<void> {
+  // On a phone one key with an arrow stands for both Shift keys; it waits for the letter.
+  if (/^Shift/.test(ch)) return tapKey(page, '‹');
+  if (/^[A-Z]$/.test(ch)) { await tapKey(page, '‹'); ch = ch.toLowerCase(); }
   const at = await page.evaluate((k) => {
     const key = [...document.querySelectorAll<HTMLElement>('.key')].find((x) => x.dataset.k === k && x.offsetWidth);
     const r = key?.getBoundingClientRect();
@@ -53,7 +57,7 @@ async function tapKey(page: Page, ch: string): Promise<void> {
 /** Goes through story, practice and game by taps, until `end` is there. */
 async function play(page: Page, end = '.result'): Promise<void> {
   for (;;) {
-    const now = await page.evaluate((x) => ({ end: !!document.querySelector(x), story: !!document.querySelector('.story'), key: document.querySelector('.bigkey')?.textContent?.toLowerCase() ?? document.querySelector('main')?.dataset.expect }), end);
+    const now = await page.evaluate((x) => ({ end: !!document.querySelector(x), story: !!document.querySelector('.story'), key: document.querySelector<HTMLElement>('.bigkey')?.dataset.key ?? document.querySelector('main')?.dataset.expect }), end);
     if (now.end) return;
     if (now.story) await page.touchscreen.tap(page.viewportSize()!.width / 2, page.viewportSize()!.height / 2);
     else if (now.key) await tapKey(page, now.key);
@@ -255,6 +259,19 @@ for (const size of SIZES) {
       await page.getByRole('button', { name: 'Naar de kaart' }).tap();
       await page.getByRole('button', { name: 'Speelhal' }).tap();
     }
+  });
+}
+
+for (const size of SIZES.slice(0, 2)) {
+  test(`capitals can be tapped on ${size.width} x ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openRoom(page, 34);
+    await skip(page);
+    await check(page, 'practice with Shift');
+    await play(page, '.play');
+    await check(page, 'the train');
+    await play(page);
+    expect((await profile(page)).stages['w6-trein'].stars).toBe(3);
   });
 }
 

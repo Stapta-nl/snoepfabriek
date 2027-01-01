@@ -8,6 +8,7 @@ import { hap } from './hap';
 import { kartRace } from './kart';
 import { koor } from './koor';
 import { lantaarn } from './lantaarn';
+import { recept } from './recept';
 import { splash } from './splash';
 import { sluip } from './sluip';
 import { sprong } from './sprong';
@@ -21,4 +22,4 @@ import { tweeling } from './tweeling';
 import type { Game, GameApi } from './types';
 import { wie } from './wie';
 
-export const GAMES: Record<GameKind, (api: GameApi) => Game> = { splash, hap, kart: kartRace, door, boss, sprong, koor, bellen: (api) => hap(api, true), brouw, lantaarn, wie, trein, bonbon, theater, tweeling, sterren, pluis, bord, stapel, doolhof, sluip };
+export const GAMES: Record<GameKind, (api: GameApi) => Game> = { splash, hap, kart: kartRace, door, boss, sprong, koor, bellen: (api) => hap(api, true), brouw, lantaarn, wie, trein, bonbon, theater, tweeling, sterren, pluis, bord, stapel, doolhof, sluip, recept };

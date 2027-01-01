@@ -2,21 +2,33 @@ import { t } from '../content/nl';
 import type { Stage } from '../content/stage';
 import { sound } from '../core/audio';
 import type { Pacer } from '../core/pace';
-import type { Brew, Profile } from '../core/profile';
+import type { Brew, Profile, Recipe } from '../core/profile';
 import { Recorder } from '../core/telemetry';
-import { hintDelay, wordPicker } from '../core/typing';
+import { PLAIN, ShiftJudge, type Press, type ShiftTip } from '../core/shift';
+import { hintDelay, isCapital, isShift, shiftFor, wordPicker } from '../core/typing';
 import { GAMES } from '../games';
 import type { Game } from '../games/types';
 import { h } from '../ui/dom';
 import { Keyboard } from '../ui/keyboard';
+import { touch } from '../ui/touch';
 
 /** Fields narrower than this get the arrangement for phones. */
 const SMALL = 700;
 
+/** Milliseconds to read a tip about Shift. */
+const TIP_TIME = 2600;
+
+/** Keys around Shift on different keyboards: pressed while reaching for it, so no mistake. */
+const AROUND_SHIFT = '<>\\|/?';
+
 /** After a mistake, the key lights up at once this many times. */
 const HELP_TURNS = 3;
 
-export const letterKey = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+/** The key that was meant. With Shift still down, the comma and the full stop give other marks, which are different in every country. */
+export const letterKey = (e: KeyboardEvent): string => {
+  if (e.shiftKey && /^[<>;:]$/.test(e.key)) { if (e.code === 'Comma') return ','; if (e.code === 'Period') return '.'; }
+  return e.key.length === 1 ? e.key.toLowerCase() : e.key;
+};
 
 interface Setup {
   stage: Stage;
@@ -25,6 +37,7 @@ interface Setup {
   letters: string;
   pacer: Pacer;
   keepBrew?(brew: Brew): void;
+  keepRecipe?(recipe: Recipe): void;
   /** What a tap on a key does; it types, if not given. */
   tap?(ch: string): void;
   /** Called once, when the game is over. */
@@ -38,6 +51,8 @@ interface Setup {
 export class Round {
   readonly screen = h('main', { class: 'screen play' });
   readonly comboEl = h('span', { class: 'combo' });
+  /** Short tips about Shift, between the game and the keyboard. */
+  readonly tipEl = h('p', { class: 'shift-tip', 'aria-live': 'polite' });
   readonly recorder = new Recorder();
   readonly keyboard: Keyboard;
   readonly game: Game;
@@ -51,6 +66,11 @@ export class Round {
   ended = false;
   /** Something was tapped instead of typed. */
   tapped = false;
+  private press: Press = PLAIN;
+  /** Shift was tapped on the screen; it goes with the next letter. */
+  private armed = false;
+  private tipTimer = 0;
+  private helpShift: (side: string) => void = () => {};
   private combo = 0;
   private lastKey = 0;
   private afterMiss = true;
@@ -58,9 +78,16 @@ export class Round {
   private last = performance.now();
   private readonly sizes: ResizeObserver;
 
-  constructor({ stage, profile: p, letters, pacer, keepBrew = () => {}, tap = (ch) => this.tap(ch), finish }: Setup) {
+  constructor({ stage, profile: p, letters, pacer, keepBrew = () => {}, keepRecipe = () => {}, tap = (ch) => this.tap(ch), finish }: Setup) {
     const pace = () => this.pacer.pace;
+    const pressed = () => this.press;
+    const names = stage.names?.length ? wordPicker(stage.names, {}) : undefined;
     const help: Record<string, number> = {};
+    const judge = new ShiftJudge((side, right) => this.recorder.shift(side, right));
+    const lower = (ch: string) => ch.toLowerCase();
+    /** Milliseconds before a key lights up. Shift and its letter go together. */
+    const wait = (ch: string): number => (isCapital(ch) ? Math.min(wait(lower(ch)), wait(shiftFor(ch))) : help[ch] ? 0 : hintDelay(p.attempts[ch]));
+    this.helpShift = (side) => { help[side] = HELP_TURNS; keyboard.remind(); keyboard.show(this.expected ?? ''); this.screen.classList.remove('no-cap-mark'); };
     const keyboard = this.keyboard = new Keyboard(letters, p.showKeyboard, (ch) => tap(ch), stage.game === 'door');
     this.pacer = pacer;
     // Games ask for their first key while being created, so the screen must exist already.
@@ -69,8 +96,19 @@ export class Round {
       get tempo() { return pace(); },
       timed: p.timed,
       struggle: () => this.pacer.struggle(),
-      keepBrew,
+      keepBrew, keepRecipe,
+      get upper() { return pressed().shift !== pressed().caps; },
       nextWord: stage.words.length ? wordPicker(stage.words, p.keys) : () => '',
+      nextName: names ?? (() => ''),
+      shift: (wanted) => {
+        // Without capitals in the room, Shift changes nothing.
+        if (!stage.capitals) return true;
+        const { go, tip, help: side } = judge.check(wanted, this.press);
+        if (tip) this.tip(tip);
+        if (side) { this.afterMiss = true; this.helpShift(side); }
+        else if (go && isCapital(wanted)) { const code = shiftFor(wanted); if (help[code]) help[code]--; }
+        return go;
+      },
       hit: (ch) => {
         this.hits++;
         this.recorder.hit(ch, this.time);
@@ -84,7 +122,8 @@ export class Round {
         this.comboEl.textContent = this.combo >= 5 ? `${t.combo} ${this.combo}` : '';
         return this.combo;
       },
-      miss: (expected, typed) => {
+      miss: (written, typed) => {
+        const expected = lower(written);
         this.misses++;
         this.recorder.miss(expected, typed, this.time);
         this.pacer.miss();
@@ -94,7 +133,7 @@ export class Round {
         sound.miss();
         keyboard.miss(typed);
         help[expected] = HELP_TURNS;
-        keyboard.show(expected);
+        keyboard.show(written);
       },
       forgot: (expected) => {
         this.recorder.forgot(expected);
@@ -104,7 +143,8 @@ export class Round {
       },
       expect: (ch, secret) => {
         if (this.expected === ch && !this.hits) return;
-        keyboard.show(secret && !help[ch] ? '' : ch, help[ch] ? 0 : hintDelay(p.attempts[ch]));
+        keyboard.show(secret && !help[lower(ch)] ? '' : ch, ch ? wait(ch) : 0);
+        if (isCapital(ch)) this.screen.classList.toggle('no-cap-mark', wait(shiftFor(ch)) > 0);
         this.screen.setAttribute('data-expect', ch);
       },
       offer: (keys) => {
@@ -129,16 +169,27 @@ export class Round {
   get expected(): string | null { return this.screen.getAttribute('data-expect'); }
 
   /** Everything the player types goes through here, wherever the key came from. */
-  type(ch: string): void {
-    if (this.paused || this.ended || (ch === 'Backspace' && !this.game.erases)) return;
+  type(ch: string, press = PLAIN): void {
+    if (this.paused || this.ended || (ch === 'Backspace' && !this.game.erases) || (ch === 'Enter' && !this.game.enters)) return;
+    if (isCapital(this.expected ?? '') && AROUND_SHIFT.includes(ch)) return this.helpShift(shiftFor(this.expected!));
+    this.press = press;
     this.game.key(ch);
+  }
+
+  private tip(tip: ShiftTip): void {
+    this.tipEl.textContent = (touch.on ? t.touch.shift : t.shift)[tip];
+    clearTimeout(this.tipTimer);
+    this.tipTimer = window.setTimeout(() => { this.tipEl.textContent = ''; }, TIP_TIME);
   }
 
   /** A key on the screen; the round is no longer a round of real typing. */
   tap(ch: string): void {
     if (this.paused || this.ended) return;
     this.tapped = true;
-    this.type(ch);
+    const shift = this.armed;
+    this.armed = isShift(ch) && !shift;
+    this.keyboard.arm(this.armed);
+    if (!isShift(ch)) this.type(ch, { shift, caps: false });
   }
 
   /** Runs until `stop`. `each` is called every frame, also while paused and after the end. */
@@ -157,6 +208,7 @@ export class Round {
 
   stop(): void {
     cancelAnimationFrame(this.frame);
+    clearTimeout(this.tipTimer);
     this.sizes.disconnect();
     this.keyboard.show('');
   }
