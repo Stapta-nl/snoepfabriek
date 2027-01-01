@@ -275,6 +275,50 @@ for (const size of SIZES.slice(0, 2)) {
   });
 }
 
+/** Games where the words stay in their place, so that they can be measured at once. */
+const WORD_GAMES = ['kart', 'boss', 'sprong', 'koor', 'lantaarn', 'tweeling', 'bord', 'stapel', 'brouw', 'pluis', 'doolhof'];
+
+for (const size of [{ width: 640, height: 360 }, { width: 360, height: 640 }]) {
+  test(`long words are large enough to read at ${size.width} x ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    // The same dice every time. The Speelhal picks words by chance, and a long one is rare.
+    await page.addInitScript(() => {
+      let a = 1;
+      Math.random = () => { a = (a + 0x6d2b79f5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    });
+    await open(page, { done: ROOMS.length, fast: 1 });
+    await page.getByRole('button', { name: 'Beginscherm' }).tap();
+    await page.locator('.player', { hasText: 'Testje' }).tap();
+    await page.getByRole('button', { name: 'Speelhal' }).tap();
+    const seen = await page.evaluate(async ({ games, least }) => {
+      const press = (name: string) => [...document.querySelectorAll('button')].filter((b) => b.textContent === name || b.getAttribute('aria-label') === name).at(-1)!.click();
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      const small = new Set<string>(), longest: Record<string, number> = {};
+      for (const game of games) {
+        // The lantern has hundreds of words and very few long ones, and sometimes it shows names.
+        for (let turn = 0; turn < (game === 'lantaarn' ? 160 : 40); turn++) {
+          document.querySelector<HTMLElement>(`.cabinet.${game}`)!.click();
+          await frame(); await frame();
+          // Words that pop up are measured at their full size.
+          for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+          for (const w of document.querySelectorAll<SVGTextElement>('.field .word')) {
+            if (!w.getBoundingClientRect().width) continue;
+            const px = parseFloat(getComputedStyle(w).fontSize) * w.getScreenCTM()!.a;
+            longest[game] = Math.max(longest[game] ?? 0, w.textContent!.length);
+            if (px < least) small.add(`${game}: ${w.textContent} ${px.toFixed(1)}`);
+          }
+          press('Pauze'); press('Naar de kaart'); press('Speelhal');
+        }
+      }
+      return { small: [...small], longest };
+    }, { games: WORD_GAMES, least: size.height === 360 ? 13 : 15.5 });
+    expect(seen.small).toEqual([]);
+    // Otherwise this measured nothing that matters.
+    for (const game of ['lantaarn', 'doolhof']) expect(seen.longest[game], game).toBeGreaterThanOrEqual(8);
+    expect(seen.longest.bord).toBe(7);
+  });
+}
+
 for (const size of SIZES.slice(0, 4)) {
   test(`story, riddle and result fit ${size.width} x ${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);

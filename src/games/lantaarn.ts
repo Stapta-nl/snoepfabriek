@@ -76,7 +76,7 @@ export function lantaarn(api: GameApi): Game {
     const typed = differentWords(api, fresh.length, old.map((o) => o.word.text), friends ? api.nextName : api.nextWord);
     choices.set([...old, ...fresh.map((i, n): Spot => {
       const word = typed[n]!;
-      const label = wordLabel(word.text, 0, 11, word.text.length > 7 ? 26 : 32);
+      const label = wordLabel(word.text, 0, 11, word.text.length > 7 ? 30 : 32);
       const half = halfOf(word.text);
       const el = s('g', { class: 'spot' }, s('rect', { x: -half, y: -26, width: half * 2, height: 52, rx: 26, class: 'plate' }), label.el);
       const box = pin(s('g', {}, el), i);
