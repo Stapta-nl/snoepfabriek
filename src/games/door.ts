@@ -1,5 +1,5 @@
 import { t } from '../content/nl';
-import { CLUES, knownKeys } from '../content/worlds';
+import { CLUES } from '../content/worlds';
 import { sound } from '../core/audio';
 import { markGuess, type Mark } from '../core/riddle';
 import { h } from '../ui/dom';
@@ -23,11 +23,12 @@ export function door(api: GameApi): Game {
   const row = h('div', { class: 'slots' }, ...slots);
   const history = h('div', { class: 'guesses' });
   const hint = h('p', { class: 'hint', role: 'status' });
-  const caps = new Map([...knownKeys(api.stage.id)].sort().map((c) => [c, h('span', { class: 'lettercap' }, c.toUpperCase())]));
+  const caps = new Map([...api.letters].sort().map((c) => [c, h('span', { class: 'lettercap' }, c.toUpperCase())]));
   const best = new Map<string, Mark>();
+  const card = (icon: string, title: string, text: string) =>
+    h('div', { class: 'clue' }, h('span', { class: 'clue-icon' }, icon), h('div', {}, h('strong', {}, title), h('p', {}, text)));
   const el = h('div', { class: 'field door' },
-    h('div', { class: 'clue-grid' }, ...api.profile.clues.filter((id) => api.stage.clues?.includes(id)).map((id) => CLUES[id]!).map((c) =>
-      h('div', { class: 'clue' }, h('span', { class: 'clue-icon' }, c.icon), h('div', {}, h('strong', {}, c.title), h('p', {}, c.text))))),
+    api.stage.riddle ? card('❓', t.doorRiddle, api.stage.riddle) : h('div', { class: 'clue-grid' }, ...api.profile.clues.filter((id) => api.stage.clues?.includes(id)).map((id) => CLUES[id]!).map((c) => card(c.icon, c.title, c.text))),
     h('div', { class: 'lock-panel' },
       h('div', { class: 'lock-main' }, history, row, hint),
       h('div', { class: 'lock-side' }, h('strong', {}, t.doorLetters), h('div', { class: 'lettercaps' }, ...caps.values()),

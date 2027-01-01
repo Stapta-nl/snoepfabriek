@@ -2,6 +2,7 @@ import { PART_LEVELS } from '../content/character';
 import { t } from '../content/nl';
 import type { Beat } from '../content/story';
 import type { GameKind, Stage } from '../content/stage';
+import { withRiddle } from '../content/riddles';
 import { CLUES, knownKeys, STAGES } from '../content/worlds';
 import { unlockAchievements } from '../core/achievements';
 import { sound } from '../core/audio';
@@ -116,8 +117,11 @@ function game(p: Profile, stage: Stage): void {
   const hinted = [...known(p, stage)].filter((c) => !hintDelay(p.attempts[c])).join('');
   const paceData = () => ({ pace: Math.round(pacer.pace * 100) / 100, paceStart: Math.round(paceStart * 100) / 100, hinted, ...(round.tapped && { touch: true }) });
 
+  // The story has its own password; after that the door has a new one every time.
+  const room = stage.game === 'door' && (isArcade(stage) || p.stages[stage.id]) ? withRiddle(stage, known(p, stage)) : stage;
+
   const round = new Round({
-    stage, profile: p, letters: known(p, stage), pacer,
+    stage: room, profile: p, letters: known(p, stage), pacer,
     keepBrew(brew) { p.brews = [...p.brews, brew].slice(-BREWS_KEPT); p.tasted = [...new Set([...p.tasted, ...brew.parts])]; },
     finish(won, feats = [], detail = {}) {
       const { hits, misses, time, bestCombo } = round;
@@ -173,7 +177,7 @@ function game(p: Profile, stage: Stage): void {
   const pauseGame = () => {
     if (round.paused || round.ended) return;
     round.paused = true;
-    const dialog = modal(t.paused, [h('p', {}, touch.goal(stage.goal))], [
+    const dialog = modal(t.paused, [h('p', {}, touch.goal(room.goal))], [
       { label: t.toMap, run: () => mapScreen(p) },
       { label: t.resume, primary: true },
     ]);
@@ -182,7 +186,7 @@ function game(p: Profile, stage: Stage): void {
   };
 
   screen.append(
-    h('header', { class: 'bar' }, h('h1', {}, stage.title), h('p', { class: 'goal-line' }, touch.goal(stage.goal)), round.comboEl,
+    h('header', { class: 'bar' }, h('h1', {}, stage.title), h('p', { class: 'goal-line' }, touch.goal(room.goal)), round.comboEl,
       h('button', { class: 'btn quiet', tabindex: -1, onclick: pauseGame }, t.pause)),
     round.game.el, round.keyboard.el);
 
