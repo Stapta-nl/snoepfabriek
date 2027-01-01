@@ -8,7 +8,9 @@ const FAST = 6;
 const ROOMS = ['w1-hal', 'w1-zuig', 'w1-siroop', 'w1-race', 'w1-deur', 'w1-baas',
   'w2-lelies', 'w2-koor', 'w2-bellen', 'w2-brouw', 'w2-lantaarn', 'w2-reiger', 'w2-baas',
   'w3-trein', 'w3-regen', 'w3-bonbon', 'w3-mijn', 'w3-theater', 'w3-deur', 'w3-baas',
-  'w4-sterren', 'w4-regen', 'w4-pluis', 'w4-bord', 'w4-toren', 'w4-deur', 'w4-baas'];
+  'w4-sterren', 'w4-regen', 'w4-pluis', 'w4-bord', 'w4-toren', 'w4-deur', 'w4-baas',
+  'w5-doolhof', 'w5-race', 'w5-brouw', 'w5-sluip', 'w5-potjes', 'w5-deur', 'w5-baas',
+  'w6-trein', 'w6-bellen', 'w6-trap', 'w6-theater', 'w6-deur', 'w6-baas', 'w6-recept'];
 const SIZES = [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 360, height: 640 }, { width: 640, height: 360 }, { width: 390, height: 664 }];
 
 const test = base.extend<{ page: Page }>({
@@ -41,6 +43,9 @@ const skip = async (page: Page) => { for (const button of await page.getByRole('
 
 /** A tap at the place where the key is on the screen, like a finger. */
 async function tapKey(page: Page, ch: string): Promise<void> {
+  // On a phone one key with an arrow stands for both Shift keys; it waits for the letter.
+  if (/^Shift/.test(ch)) return tapKey(page, '‹');
+  if (/^[A-Z]$/.test(ch)) { await tapKey(page, '‹'); ch = ch.toLowerCase(); }
   const at = await page.evaluate((k) => {
     const key = [...document.querySelectorAll<HTMLElement>('.key')].find((x) => x.dataset.k === k && x.offsetWidth);
     const r = key?.getBoundingClientRect();
@@ -52,7 +57,7 @@ async function tapKey(page: Page, ch: string): Promise<void> {
 /** Goes through story, practice and game by taps, until `end` is there. */
 async function play(page: Page, end = '.result'): Promise<void> {
   for (;;) {
-    const now = await page.evaluate((x) => ({ end: !!document.querySelector(x), story: !!document.querySelector('.story'), key: document.querySelector('.bigkey')?.textContent?.toLowerCase() ?? document.querySelector('main')?.dataset.expect }), end);
+    const now = await page.evaluate((x) => ({ end: !!document.querySelector(x), story: !!document.querySelector('.story'), key: document.querySelector<HTMLElement>('.bigkey')?.dataset.key ?? document.querySelector('main')?.dataset.expect }), end);
     if (now.end) return;
     if (now.story) await page.touchscreen.tap(page.viewportSize()!.width / 2, page.viewportSize()!.height / 2);
     else if (now.key) await tapKey(page, now.key);
@@ -254,6 +259,63 @@ for (const size of SIZES) {
       await page.getByRole('button', { name: 'Naar de kaart' }).tap();
       await page.getByRole('button', { name: 'Speelhal' }).tap();
     }
+  });
+}
+
+for (const size of SIZES.slice(0, 2)) {
+  test(`capitals can be tapped on ${size.width} x ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openRoom(page, 34);
+    await skip(page);
+    await check(page, 'practice with Shift');
+    await play(page, '.play');
+    await check(page, 'the train');
+    await play(page);
+    expect((await profile(page)).stages['w6-trein'].stars).toBe(3);
+  });
+}
+
+/** Games where the words stay in their place, so that they can be measured at once. */
+const WORD_GAMES = ['kart', 'boss', 'sprong', 'koor', 'lantaarn', 'tweeling', 'bord', 'stapel', 'brouw', 'pluis', 'doolhof'];
+
+for (const size of [{ width: 640, height: 360 }, { width: 360, height: 640 }]) {
+  test(`long words are large enough to read at ${size.width} x ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    // The same dice every time. The Speelhal picks words by chance, and a long one is rare.
+    await page.addInitScript(() => {
+      let a = 1;
+      Math.random = () => { a = (a + 0x6d2b79f5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    });
+    await open(page, { done: ROOMS.length, fast: 1 });
+    await page.getByRole('button', { name: 'Beginscherm' }).tap();
+    await page.locator('.player', { hasText: 'Testje' }).tap();
+    await page.getByRole('button', { name: 'Speelhal' }).tap();
+    const seen = await page.evaluate(async ({ games, least }) => {
+      const press = (name: string) => [...document.querySelectorAll('button')].filter((b) => b.textContent === name || b.getAttribute('aria-label') === name).at(-1)!.click();
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      const small = new Set<string>(), longest: Record<string, number> = {};
+      for (const game of games) {
+        // The lantern has hundreds of words and very few long ones, and sometimes it shows names.
+        for (let turn = 0; turn < (game === 'lantaarn' ? 160 : 40); turn++) {
+          document.querySelector<HTMLElement>(`.cabinet.${game}`)!.click();
+          await frame(); await frame();
+          // Words that pop up are measured at their full size.
+          for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+          for (const w of document.querySelectorAll<SVGTextElement>('.field .word')) {
+            if (!w.getBoundingClientRect().width) continue;
+            const px = parseFloat(getComputedStyle(w).fontSize) * w.getScreenCTM()!.a;
+            longest[game] = Math.max(longest[game] ?? 0, w.textContent!.length);
+            if (px < least) small.add(`${game}: ${w.textContent} ${px.toFixed(1)}`);
+          }
+          press('Pauze'); press('Naar de kaart'); press('Speelhal');
+        }
+      }
+      return { small: [...small], longest };
+    }, { games: WORD_GAMES, least: size.height === 360 ? 13 : 15.5 });
+    expect(seen.small).toEqual([]);
+    // Otherwise this measured nothing that matters.
+    for (const game of ['lantaarn', 'doolhof']) expect(seen.longest[game], game).toBeGreaterThanOrEqual(8);
+    expect(seen.longest.bord).toBe(7);
   });
 }
 

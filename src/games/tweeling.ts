@@ -1,17 +1,21 @@
 import { CHARACTER_OPTIONS, COLORS, DEFAULT_CHARACTER, type Character } from '../content/character';
 import { t } from '../content/nl';
+import { JARS } from '../content/labyrinth';
 import { sound } from '../core/audio';
+import { TypedWord } from '../core/typing';
 import { behind } from '../ui/backdrops';
 import { heroMarkup } from '../ui/character';
 import { markup, s, set, wordLabel } from '../ui/dom';
 import { touch } from '../ui/touch';
-import { freshWord } from './choices';
+import { freshWord, nudged } from './choices';
 import { cover, floatText, jolt, moveTo, say, sayAgain, shuffled, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
-const PAIRS = 6;
+const HEROES = 6;
 /** After this many turns, the twin of the first card wiggles if it has been seen before. */
-const PATIENCE = 12;
+const PATIENCE = 12, JAR_PATIENCE = 4;
+/** Seconds to watch a jar get its colour back: rest for the hands. */
+const REST = 2;
 
 interface Card { face: string; word: string; box: SVGGElement; el: SVGGElement; back: SVGGElement; update(pos: number): void; seen: boolean }
 
@@ -19,32 +23,39 @@ interface Card { face: string; word: string; box: SVGGElement; el: SVGGElement; 
 function faces(own: Character): string[] {
   const shapes = shuffled(CHARACTER_OPTIONS.shape.filter((x) => x !== own.shape));
   const colors = shuffled(Object.keys(COLORS).filter((x) => x !== own.color));
-  return [heroMarkup(own), ...shapes.slice(0, PAIRS - 1).map((shape, i) => heroMarkup({ ...DEFAULT_CHARACTER, shape, color: colors[i]! }))];
+  return [heroMarkup(own), ...shapes.slice(0, HEROES - 1).map((shape, i) => heroMarkup({ ...DEFAULT_CHARACTER, shape, color: colors[i]! }))];
 }
 
-/** Find the twins: typing the word on a card turns it over. There is no clock, and it cannot be lost. */
+/** A jar without a taste; the class `empty-jar` around it makes it grey. */
+const jar = ({ icon, color }: typeof JARS[number]) => `<path class="filling" d="M-38-28Q-46-20-46-6V36Q-46 50-32 50H32Q46 50 46 36V-6Q46-20 38-28Z" fill="${color}" stroke="#2a1430" stroke-width="5"/><rect x="-38" y="-48" width="76" height="20" rx="6" fill="#8a5f86" stroke="#2a1430" stroke-width="4"/><text class="taste" y="30" font-size="50" text-anchor="middle">${icon}</text>`;
+
+/** Find the twins: typing the word on a card turns it over. In the story they are jars, and each pair gets a label. There is no clock, and it cannot be lost. */
 export function tweeling(api: GameApi): Game {
-  const backdrop = behind('machine', 455);
+  const jars = !!api.stage.labels, kinds = jars ? JARS.map(jar) : faces(api.profile.character), PAIRS = kinds.length;
+  const backdrop = behind(api.stage.scene, 455);
   const title = s('text', { x: 500, y: 42, class: 'big', 'font-size': 30 });
-  const table = s('g');
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field twins' }, backdrop, title, table);
+  const table = s('g'), paper = s('g');
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field twins' }, backdrop, title, table, paper);
   let small = false, width = Infinity;
 
-  const cards = shuffled(faces(api.profile.character).flatMap((face) => [face, face])).map((face): Card => {
+  const cards = shuffled(kinds.flatMap((face) => [face, face])).map((face): Card => {
     const back = s('g', { class: 'card-back' });
-    const el = s('g', { class: 'card' }, s('rect', { x: -104, y: -62, width: 208, height: 124, rx: 22, class: 'card-paper' }), back,
+    const el = s('g', { class: jars ? 'card empty-jar' : 'card' }, s('rect', { x: -104, y: -62, width: 208, height: 124, rx: 22, class: 'card-paper' }), back,
       s('g', { class: 'card-face' }, markup(face, { transform: 'translate(0 10) scale(.78)' })));
     const box = s('g', {}, el);
     table.append(box);
     return { face, word: '', box, el, back, update: () => {}, seen: false };
   });
+  const first = jars ? t.jarFirst : t.twinFirst;
   /** Cards with a picture that has not been paired yet. */
   let left = cards;
   /** Cards that are open now, at most two. */
   let open: Card[] = [];
   /** What has been typed; several words can still fit. */
   let typed = '';
-  let turns = 0, found = 0, over = false;
+  let turns = 0, found = 0, over = false, rest = 0;
+  /** The label that is being written, for the pair that was just found. */
+  let label: { word: TypedWord; update(pos: number): void; pair: Card[] } | undefined;
 
   function deal(card: Card): void {
     // Without a word that fits, the old one stays.
@@ -59,7 +70,17 @@ export function tweeling(api: GameApi): Game {
   const fitting = () => closed().filter((x) => x.word.startsWith(typed));
 
   function arrange(): void {
-    cards.forEach((card, i) => (small ? moveTo(card.box, 280 + (i % 3) * 220, 128 + Math.floor(i / 3) * 134) : moveTo(card.box, 164 + (i % 4) * 224, 126 + Math.floor(i / 4) * 134)));
+    cards.forEach((card, i) => (small ? moveTo(card.box, 280 + (i % 3) * 220, (jars ? 190 : 128) + Math.floor(i / 3) * 134) : jars ? moveTo(card.box, 276 + (i % 3) * 224, 132 + Math.floor(i / 3) * 134) : moveTo(card.box, 164 + (i % 4) * 224, 126 + Math.floor(i / 4) * 134)));
+  }
+
+  /** One line to write on, below the cards. */
+  function write(pair: Card[]): void {
+    const word = new TypedWord(JARS[kinds.indexOf(pair[0]!.face)]!.label), y = 428;
+    const text = wordLabel(word.text, 500, y + 16, 48);
+    paper.replaceChildren(s('g', { class: 'now' }, s('rect', { x: 270, y: y - 38, width: 460, height: 76, rx: 14, class: 'plate gold' }), text.el));
+    label = { word, update: text.update, pair };
+    say(title, t.labelWrite, width);
+    api.expect(word.next);
   }
 
   function draw(): void {
@@ -82,7 +103,7 @@ export function tweeling(api: GameApi): Game {
       jolt(card.el, 'flip');
     }
     open = [];
-    say(title, t.twinFirst, width);
+    say(title, first, width);
     draw();
   }
 
@@ -97,14 +118,14 @@ export function tweeling(api: GameApi): Game {
       sound.pop();
       say(title, t.twinSecond, width);
       const twin = left.find((x) => x !== card && x.face === card.face)!;
-      if (turns >= PATIENCE && twin.seen) twin.el.classList.add('hint');
+      if (turns >= (jars ? JAR_PATIENCE : PATIENCE) && twin.seen) twin.el.classList.add('hint');
     } else {
       turns++;
       if (first.face === card.face) match(first, card);
       else { sound.pop(); say(title, touch.goal(t.twinLook), width); }
     }
     card.seen = true;
-    draw();
+    if (!label) draw();
   }
 
   function match(...pair: Card[]): void {
@@ -114,7 +135,12 @@ export function tweeling(api: GameApi): Game {
     pair.forEach((x) => { x.el.classList.remove('now'); x.el.classList.add('found'); });
     sound.power();
     floatText(el, t.twinFound, 500, 240);
-    say(title, found === PAIRS ? t.twinDone : t.twinFirst, width);
+    if (jars) return write(pair);
+    next();
+  }
+
+  function next(): void {
+    say(title, found === PAIRS ? t.twinDone : first, width);
     if (found < PAIRS) return;
     over = true;
     api.finish(true, [], { turns });
@@ -122,10 +148,11 @@ export function tweeling(api: GameApi): Game {
 
   cards.forEach(deal);
   arrange();
-  say(title, t.twinFirst);
+  say(title, first);
   draw();
   return {
     el,
+    erases: true,
     fit(aspect) {
       const see = zoom(el, aspect, 164, -4, 672, 604);
       small = !!aspect;
@@ -133,11 +160,28 @@ export function tweeling(api: GameApi): Game {
       cover(backdrop, small ? 520 : 455, small ? see : undefined);
       set(title, { y: small ? 30 : 42, 'font-size': small ? 34 : 30 });
       sayAgain(title, width);
+      set(paper, { transform: small ? 'translate(0 82)' : '' });
       arrange();
     },
     get linger() { return over ? 1.8 : 1; },
     key(ch) {
-      if (over) return;
+      if (over || rest > 0) return;
+      if (label) {
+        if (ch === 'Backspace') return;
+        const { word, pair } = label, wanted = word.next;
+        if (nudged(api, word, ch)) return jolt(paper.firstElementChild!, 'pulse-once');
+        if (!word.type(ch)) { api.miss(wanted, ch); return jolt(paper.firstElementChild!, 'wobble'); }
+        api.hit(ch);
+        label.update(word.pos);
+        if (!word.done) return api.expect(word.next);
+        pair.forEach((x) => x.el.classList.remove('empty-jar'));
+        label = undefined;
+        say(title, t.labelDone, width);
+        sound.win();
+        api.expect('');
+        rest = REST;
+        return;
+      }
       // Looking takes as long as the player likes. A letter that starts a word is fine too.
       if (looking()) {
         if (ch !== ' ' && !closed().some((x) => x.word.startsWith(ch))) return;
@@ -156,6 +200,11 @@ export function tweeling(api: GameApi): Game {
       const done = wanted.find((x) => x.word === typed);
       if (done) turn(done); else draw();
     },
-    tick() {},
+    tick(dt) {
+      if (rest <= 0 || (rest -= dt) > 0) return;
+      paper.replaceChildren();
+      next();
+      if (!over) draw();
+    },
   };
 }

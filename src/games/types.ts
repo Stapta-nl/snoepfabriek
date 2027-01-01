@@ -1,5 +1,5 @@
 import type { Stage } from '../content/stage';
-import type { Brew, Profile } from '../core/profile';
+import type { Brew, Profile, Recipe } from '../core/profile';
 
 /** What the play screen offers to a mini game. */
 export interface GameApi {
@@ -12,10 +12,19 @@ export interface GameApi {
   /** Report that the player lost a heart, so the game can ease off. */
   struggle(): void;
   nextWord(): string;
+  /** A word with a capital, in rooms that have them. */
+  nextName(): string;
   /** Record a good letter; returns the current combo. */
   hit(ch: string): number;
   /** Record a mistake: the letter that was expected and the one typed. */
   miss(expected: string, typed: string): void;
+  /** Something was forgotten that costs nothing, such as a comma: no mistake, but the help for it comes back. */
+  forgot(expected: string): void;
+  /**
+   * Ask this before a letter counts: `wanted` is that letter as it is written. False when Shift was forgotten or stays down;
+   * then the word only gives a nudge.
+   */
+  shift(wanted: string): boolean;
   /** False when the player chose "Zonder tijd": opponents then move on key presses only. */
   readonly timed: boolean;
   /** Which key to light up ('' for none). `secret`: the player should remember it, so nothing lights up. */
@@ -24,6 +33,10 @@ export interface GameApi {
   offer(keys: string): void;
   /** Keeps a home-made lemonade. */
   keepBrew(brew: Brew): void;
+  /** The letter was typed as a capital; only for a text of one's own. */
+  readonly upper: boolean;
+  /** Keeps a taste that was made up. */
+  keepRecipe(recipe: Recipe): void;
   /** `detail` holds game-specific numbers for the play data. */
   finish(won: boolean, feats?: string[], detail?: Record<string, number>): void;
 }
@@ -40,6 +53,10 @@ export interface Game {
   fit?(aspect?: number): void;
   /** Seconds to keep looking at the end before the result; 1 if not given. */
   readonly linger?: number;
+  /** Backspace does something here. In all other games it is ignored: correcting yourself is no mistake. */
+  readonly erases?: boolean;
+  /** Enter does something here. */
+  readonly enters?: boolean;
 }
 
 export const W = 1000;

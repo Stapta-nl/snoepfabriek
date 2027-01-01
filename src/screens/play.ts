@@ -3,24 +3,27 @@ import { t } from '../content/nl';
 import type { Beat } from '../content/story';
 import type { GameKind, Stage } from '../content/stage';
 import { withRiddle } from '../content/riddles';
-import { CLUES, knownKeys, STAGES } from '../content/worlds';
+import { arcadeStage, CLUES, knownKeys, STAGES } from '../content/worlds';
 import { unlockAchievements } from '../core/achievements';
 import { sound } from '../core/audio';
 import { levelOf } from '../core/level';
 import { PACE_START, Pacer } from '../core/pace';
 import { openParts, partName, partOf, type Part } from '../core/parts';
-import { applyRound, BREWS_KEPT, HARD_LETTER, passRoom, TEMPO, type Profile } from '../core/profile';
+import { applyRound, BREWS_KEPT, HARD_LETTER, passRoom, RECIPES_KEPT, TEMPO, type Profile } from '../core/profile';
 import { session } from '../core/session';
 import { store } from '../core/store';
 import { dayKey, streakOf } from '../core/streak';
 import { Recorder, telemetry, type PlayRecord } from '../core/telemetry';
-import { fingerFor, hintDelay, starsFor } from '../core/typing';
+import { PLAIN, ShiftJudge } from '../core/shift';
+import { fingerFor, hintDelay, isCapital, isShift, LEFT, shiftFor, starsFor } from '../core/typing';
 import { show } from '../ui/app';
+import { recipeCard } from '../ui/recipe';
 import { heroSvg } from '../ui/character';
 import { clueIcon } from '../ui/clue';
 import { h, modal } from '../ui/dom';
 import { Keyboard } from '../ui/keyboard';
 import { playScene } from '../ui/scene';
+import { onShiftTap, pressOf } from '../ui/shift';
 import { touch } from '../ui/touch';
 import { arcadeScreen } from './arcade';
 import { withBreak } from './break';
@@ -49,7 +52,7 @@ export function playScreen(p: Profile, stage: Stage): void {
 }
 
 function story(p: Profile, stage: Stage, beats: Beat[], done: () => void): void {
-  const scene = playScene(stage.scene, beats, p.character, done);
+  const scene = playScene(beats === stage.outro ? stage.outroScene ?? stage.scene : stage.scene, beats, p.character, done);
   show(h('main', { class: 'screen story' }, h('h1', { class: 'visually-hidden' }, stage.title), scene.el), { onKey: scene.onKey, onLeave: scene.stop });
 }
 
@@ -62,47 +65,79 @@ function record(p: Profile, stage: Stage, recorder: Recorder, o: Outcome): void 
   });
 }
 
+/** A new Shift: press and let go three times, then three capitals of the other hand, then small and capital in turn. */
+const SHIFT_DRILL: Record<'left' | 'right', string> = { left: 'MKJkKmMjJnN', right: 'DSGdDsSgGtT' };
+
 /** Each new letter three times in a row, then mixed with letters that are already known. */
 function practise(p: Profile, stage: Stage): void {
   const fresh = [...stage.newKeys];
-  const all = [...knownKeys(stage.id)].filter((c) => fresh.length > 1 || !fresh.includes(c));
+  const all = [...knownKeys(stage.id)].filter((c) => !isShift(c)).filter((c) => fresh.length > 1 || !fresh.includes(c));
   const mix = Array.from({ length: 4 }, (_, i) => [fresh[i % fresh.length]!, all[Math.floor(Math.random() * all.length)]!]).flat();
-  const drill = [...fresh.flatMap((c) => [c, c, c]), ...mix];
-  const keyboard = new Keyboard(knownKeys(stage.id), true, (ch) => { tapped = true; type(ch); });
+  const side = fresh.find(isShift);
+  const drill = [...fresh.flatMap((c) => [c, c, c]), ...(side ? SHIFT_DRILL[side === LEFT ? 'left' : 'right'] : mix)];
+  const keyboard = new Keyboard(knownKeys(stage.id), true, (ch) => {
+    tapped = true;
+    if (isShift(ch) && isShift(drill[i]!)) return type(drill[i]!);
+    const shift = armed;
+    keyboard.arm(armed = isShift(ch) && !shift);
+    if (!isShift(ch)) type(ch, { shift, caps: false });
+  });
   const big = h('div', { class: 'bigkey' });
   const tip = h('p', { class: 'tip', 'aria-live': 'polite' });
   const dots = h('div', { class: 'dots' }, ...drill.map(() => h('i')));
   const recorder = new Recorder();
   const start = performance.now();
   const clock = () => (performance.now() - start) / 1000;
-  let i = 0, tapped = false;
+  const judge = new ShiftJudge((key, right) => recorder.shift(key, right));
+  let i = 0, tapped = false, armed = false;
   const draw = () => {
     const ch = drill[i]!;
-    big.textContent = ch.toUpperCase();
+    big.textContent = isShift(ch) ? '⇧' : side ? `${isCapital(ch) ? '⇧' : ''}${ch}` : ch.toUpperCase();
+    // What the key is called by a browser, for whoever plays this by a script.
+    big.setAttribute('data-key', isShift(ch) ? (ch === LEFT ? 'ShiftLeft' : 'ShiftRight') : ch);
+    big.classList.toggle('pair', isCapital(ch));
+    const name = !isShift(ch) && t.keyNames[ch] && `${t.keyNames[ch]!.replace(/^./, (c) => c.toUpperCase())}. `;
+    big.classList.toggle('mark', !!name);
     big.setAttribute('data-f', fingerFor(ch));
-    if (touch.on) tip.replaceChildren(t.touch.practise, ' ', h('small', {}, t.touch.finger(t.fingers[fingerFor(ch)])));
-    else tip.replaceChildren(t.practise(''), h('strong', {}, t.fingers[fingerFor(ch)]), '. ', 'fj'.includes(ch) ? t.bumps : 'asdjkl'.includes(ch) ? t.homeAgain : t.hopBack);
+    if (isShift(ch)) tip.replaceChildren(...(touch.on ? [t.touch.shiftTap] : t.shift.tap(t.fingers[fingerFor(ch)]).map((x, n) => (n === 1 ? h('strong', {}, x) : x))));
+    else if (isCapital(ch)) tip.replaceChildren(touch.on ? t.touch.shiftLetter : t.shift.letter);
+    else if (touch.on) tip.replaceChildren(name || '', t.touch.practise, ' ', h('small', {}, t.touch.finger(t.fingers[fingerFor(ch)])));
+    else tip.replaceChildren(name || '', t.practise(''), h('strong', {}, t.fingers[fingerFor(ch)]), '. ', 'fj'.includes(ch) ? t.bumps : 'asdjkl'.includes(ch) ? t.homeAgain : t.hopBack);
     keyboard.show(ch);
     [...dots.children].forEach((d, n) => d.classList.toggle('on', n < i));
   };
   /** Everything the player types goes through here, wherever the key came from. */
-  const type = (ch: string) => {
-    if (ch !== drill[i]) { recorder.miss(drill[i]!, ch, clock()); sound.miss(); keyboard.miss(ch); return; }
+  const type = (ch: string, press = PLAIN) => {
+    const wanted = drill[i]!;
+    if (side && isShift(wanted)) {
+      if (ch !== wanted) return keyboard.miss(ch);
+      sound.hit(i);
+      if (++i < drill.length) draw();
+      return;
+    }
+    if (ch === wanted.toLowerCase()) {
+      const { go, tip: said } = side ? judge.check(wanted, press) : { go: true };
+      if (said) tip.textContent = (touch.on ? t.touch.shift : t.shift)[said];
+      if (!go) return;
+    }
+    if (ch !== wanted.toLowerCase()) { recorder.miss(wanted.toLowerCase(), ch, clock()); sound.miss(); keyboard.miss(ch); return; }
     recorder.hit(ch, clock());
     sound.hit(i);
     if (++i < drill.length) draw();
     else game(p, stage);
   };
   draw();
+  onShiftTap((key) => { if (side && isShift(drill[i]!)) type(key); });
   show(h('main', { class: 'screen practise', 'data-expect': 'practise' },
-    h('header', { class: 'bar' }, h('h1', {}, t.newKeys), h('button', { class: 'btn quiet', tabindex: -1, onclick: () => game(p, stage) }, t.skip)),
+    h('header', { class: 'bar' }, h('h1', {}, side ? t.newShift : t.newKeys), h('button', { class: 'btn quiet', tabindex: -1, onclick: () => game(p, stage) }, t.skip)),
     big, tip, dots, keyboard.el), {
     onKey(e) {
       if (e.repeat || e.key.length !== 1) return;
       e.preventDefault();
-      type(letterKey(e));
+      type(letterKey(e), pressOf(e));
     },
     onLeave() {
+      onShiftTap();
       session.practised(Math.min(clock(), 120));
       record(p, stage, recorder, { kind: 'practice', outcome: i >= drill.length ? 'won' : 'quit', seconds: clock(), bestCombo: 0, detail: {}, ...(tapped && { touch: true }) });
     },
@@ -114,7 +149,8 @@ function game(p: Profile, stage: Stage): void {
   // Looking for a letter and tapping it takes longer, so tapping has a pace of its own and never changes the one for typing.
   const tapping = touch.on, paceKey = tapping ? `touch-${stage.game}` : stage.game;
   const paceStart = p.tempo === 'auto' ? p.paces[paceKey] || (tapping ? PACE_START * TAP_PACE : PACE_START) : TEMPO[p.tempo] * (tapping ? TAP_PACE : 1);
-  const pacer = new Pacer(paceStart, auto, [...(tapping ? stage.newKeys : stage.newKeys + stage.words.join(''))].some((c) => (p.keys[c]?.hits ?? 0) < 15));
+  const typed = stage.newKeys + (tapping ? '' : [...stage.words, ...(stage.names ?? [])].join('') + [...(stage.names ?? []), ...(stage.boss?.shields ?? [])].map((x) => shiftFor(x[0]!)).join(''));
+  const pacer = new Pacer(paceStart, auto, [...typed.toLowerCase()].some((c) => (isShift(c) ? stage.capitals && (p.attempts[c]?.length ?? 0) < 15 : (p.keys[c]?.hits ?? 0) < 15)));
   const hinted = [...known(p, stage)].filter((c) => !hintDelay(p.attempts[c])).join('');
   const paceData = () => ({ pace: Math.round(pacer.pace * 100) / 100, paceStart: Math.round(paceStart * 100) / 100, hinted, ...(round.tapped && { touch: true }) });
 
@@ -124,6 +160,7 @@ function game(p: Profile, stage: Stage): void {
   const round = new Round({
     stage: room, profile: p, letters: known(p, stage), pacer,
     keepBrew(brew) { p.brews = [...p.brews, brew].slice(-BREWS_KEPT); p.tasted = [...new Set([...p.tasted, ...brew.parts])]; },
+    keepRecipe(recipe) { p.recipes = [...p.recipes, recipe].slice(-RECIPES_KEPT); },
     finish(won, feats = [], detail = {}) {
       const { hits, misses, time, bestCombo } = round;
       const accuracy = hits + misses ? hits / (hits + misses) : 1;
@@ -190,15 +227,15 @@ function game(p: Profile, stage: Stage): void {
   screen.append(
     h('header', { class: 'bar' }, h('h1', {}, stage.title), h('p', { class: 'goal-line' }, touch.goal(room.goal)), round.comboEl,
       h('button', { class: 'btn quiet', tabindex: -1, onclick: pauseGame }, t.pause)),
-    round.game.el, round.keyboard.el);
+    round.game.el, round.tipEl, round.keyboard.el);
 
   show(screen, {
     onKey(e) {
       if (e.key === 'Escape') { e.preventDefault(); return pauseGame(); }
       if (round.paused || round.ended) return;
-      if (e.key.length !== 1 && e.key !== 'Backspace') return;
+      if (e.key.length !== 1 && e.key !== 'Backspace' && !(e.key === 'Enter' && round.game.enters)) return;
       e.preventDefault();
-      if (!e.repeat) round.type(letterKey(e));
+      if (!e.repeat) round.type(letterKey(e), pressOf(e));
     },
     onLeave() {
       round.stop();
@@ -239,17 +276,20 @@ function result(p: Profile, stage: Stage, r: Summary): void {
   /** Everything that has been built is finished. */
   const theEnd = won && !arcade && !next;
   const passage = !won && !arcade && !p.stages[stage.id] && (losses.get(p.id + stage.id) ?? 0) >= LOSSES_FOR_PASSAGE;
-  const takePassage = () => { passRoom(p, stage.id, stage.clue); store.save(p); if (next) onward(); else story(p, stage, stage.outro, () => mapScreen(p)); };
+  // After a boss the story goes on with what he says at the end, so nobody misses that.
+  const takePassage = () => { passRoom(p, stage.id, stage.clue); store.save(p); if (next && stage.game !== 'boss') onward(); else story(p, stage, stage.outro, onward); };
 
   const fun = h('div', { class: 'fun' }, h('span', {}, t.fun), ...['🥱', '🙂', '🤩'].map((face, i) =>
     h('button', { 'aria-label': t.funOptions[i], title: t.funOptions[i], onclick: () => { telemetry.rate(p.id, i + 1); fun.replaceChildren(t.thanks); } }, face)));
-  const letters = r.mastered.map((ch) => (p.keys[ch]!.misses >= HARD_LETTER ? t.tamed : t.mastered)(ch === ' ' ? t.spaceBar : ch.toUpperCase()));
+  const letters = r.mastered.map((ch) => ((p.keys[ch]?.misses ?? 0) >= HARD_LETTER ? t.tamed : t.mastered)(ch === ' ' ? t.spaceBar : t.keyNames[ch] ?? ch.toUpperCase()));
 
   show(h('main', { class: 'screen result' },
-    heroSvg(p.character), h('h1', {}, won ? t.won[r.stars - 1]! : t.lost),
+    heroSvg(p.character), h('h1', {}, theEnd ? t.end : won ? t.won[r.stars - 1]! : t.lost),
     won && h('div', { class: 'stars', 'aria-label': `${r.stars} ${t.stars}` }, ...[1, 2, 3].map((n) => h('i', { class: n <= r.stars ? 'on' : '' }, '★'))),
-    (!won || theEnd) && h('p', { class: 'tip' }, theEnd ? t.theEnd : passage ? t.passageText : t.lostText),
-    r.typing && h('p', { class: 'numbers' }, h('b', {}, `${Math.floor(r.accuracy * 100)}%`), ` ${t.correct}`, h('b', {}, String(r.speed)), ` ${t.speed}`),
+    (!won || theEnd) && h('p', { class: 'tip' }, theEnd ? t.endText : passage ? t.passageText : t.lostText),
+    // What somebody made up gets no marks.
+    stage.game === 'recept' && won && p.recipes.length > 0 && recipeCard(p.recipes.at(-1)!),
+    r.typing && stage.game !== 'recept' && h('p', { class: 'numbers' }, h('b', {}, `${Math.floor(r.accuracy * 100)}%`), ` ${t.correct}`, h('b', {}, String(r.speed)), ` ${t.speed}`),
     h('div', { class: 'gains' },
       r.typing && h('span', { class: 'level' }, h('b', {}, r.levelUp ? t.levelUp(level.level) : t.sweets(r.sweets)), h('progress', { max: level.size, value: level.into, 'aria-label': t.level(level.level) })),
       r.streak && h('span', { class: 'streak-line' }, `🔥 ${streakLine(r.streak)}`),
@@ -264,9 +304,10 @@ function result(p: Profile, stage: Stage, r: Summary): void {
     fun,
     h('div', { class: 'row' },
       // A small break only comes between two games: never on the way out, and never before another try after losing.
-      go(arcade ? t.arcade : t.toMap, () => (arcade ? arcadeScreen(p) : mapScreen(p)), 'btn', false, arcade && won),
+      theEnd ? go(t.another, () => playScreen(p, arcadeStage('recept', t.games.recept, STAGES)), 'btn', false, true) : go(arcade ? t.arcade : t.toMap, () => (arcade ? arcadeScreen(p) : mapScreen(p)), 'btn', false, arcade && won),
       (r.parts.length > 0 || r.fresh.some(partOf)) && go(t.hero, () => createScreen(p)),
-      won && !arcade && go(t.again, retry, 'btn', false, true),
+      won && !arcade && !theEnd && go(t.again, retry, 'btn', false, true),
       passage && go(t.passage, takePassage, 'btn primary large'),
-      theEnd ? go(t.arcade, () => arcadeScreen(p), 'btn primary large', true) : won && !arcade ? go(t.next, onward, 'btn primary large', true, true) : go(t.again, retry, 'btn primary large', true, won))));
+      theEnd && go(t.arcade, () => arcadeScreen(p), 'btn', false, true),
+      theEnd ? go(t.toMap, () => mapScreen(p), 'btn primary large', true) : won && !arcade ? go(t.next, onward, 'btn primary large', true, true) : go(t.again, retry, 'btn primary large', true, won))));
 }

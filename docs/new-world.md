@@ -5,8 +5,8 @@ and the teaching plan. Keep this page up to date: after a world is built, replac
 
 ## Where we are
 
-Worlds 1 to 4 are built (version 0.8.0 added the finger gym). World 5, **Het Droplabyrint**, is next: letters q x y and the comma and full stop.
-Only its line in the table of design.md is decided; rooms, games and clues still need a design.
+All six worlds are built (version 0.10.0) and the story is complete. What comes next depends on how children like worlds 4 to 6, so
+ask for that first. New rooms could be something extra after the end, such as numbers, or free play with wishes of friends.
 
 ### Learned from playtests
 
@@ -24,31 +24,31 @@ After worlds 2 and 3:
   that is why replays have a riddle of their own.
 - Choosing between tins in the bonbon bar was hardest, and *honing* took five guesses.
 
-World 4 has **not** been played by children yet. Ask about it, and for a play data download, before designing world 5:
+Worlds 4, 5 and 6 have **not** been played by children yet. Ask about them, and for a play data download:
 
 - Which mini game do they want to play again most?
 - On the rainbow path, do they count steps and pick a word for where it lands, or just take the suggestion?
-- In the wool, do they dare to guess early?
-- Do they find the golden letters by themselves? After how many guesses does *florus* come?
-- In the tower, is a crooked layer funny or annoying?
-- Is the lightning clear: first float up, then choose where to land?
-- Are B and V mixed up? Do P and Z tire the little fingers?
+- In the wool, do they dare to guess early? Do they find the golden letters by themselves?
+- In the tower, is a crooked layer funny or annoying? Are B and V mixed up? Do P and Z tire the little fingers?
+- In the maze, do they follow the drops or look for lollies? Do they ever feel lost?
+- With the sleeping cat, do they see the comma and the full stop in time? Is waiting nice or boring?
+- Is it clear that the Grey Blob is sad, and that the flavours help?
+- Do they use the Shift of the other hand, or always the same one? Do they let go of it? Do their little fingers get tired?
+- Do they make up a taste of their own or take the ideas? Do they come back to make another one?
+- Did they expect that Florus was the thief, and were they happy with the end?
 
 ### Where the story stands
 
-- Drop and Dora both confessed. Dora sent her best taster away when he could no longer taste, and wants to say sorry.
-- Four of the six recipe pieces are found, one per boss.
-- The thief is **Florus Grijs**. The children know his name, that he loved Dora's cake and that he wants the recipe to taste again.
-- Dora wrote him a letter; the Brombui blew it to him. His answer: "Het is te laat, Dora. Zoek mij NIET in het Droplabyrint."
-  So that is where he is. World 5 picks that up.
-- The pages of the diary are all found. Mol came along; the dragon and the Brombui are grateful and can help.
+It has ended. Dora said sorry, Florus gave the recipe back and tasted the flavour that the player made up, and he works in the factory
+again. The Slurper, his machine, is unplugged. Everybody is a friend now.
 
-### Facts about the new letters
+### Facts about Shift
 
-- Q is left little finger, X is left ring, Y is right index, the comma is right middle and the full stop is right ring.
-- Q, X and Y are rare in Dutch: words like *taxi*, *mixer*, *baby*, *pony*, *quiz*. They need made-up names or spells to get enough practice.
-- The comma and the full stop are not letters. Check `TypedWord`, `near`, the letter colours and the play data before using them, and how a
-  sentence looks with them.
+- Games get small letters. Words keep their capital, `TypedWord` compares small letters, and `api.shift(wanted)` must be asked before
+  a letter counts. `Choices` does that by itself; `trein.ts` and `hap.ts` handle their own words and ask it themselves.
+- `ShiftJudge` in `core/shift.ts` decides. Rooms with capitals have `capitals: true`; elsewhere Shift and Caps Lock do nothing.
+- The keys are called `‹` (left) and `›` (right) in `newKeys`, `World.keys`, `attempts` and `mastered`. They are not in `keys`, which is about letters.
+- `data-expect` holds the capital itself. In practice, `data-key` on the big key says what to press, for scripts.
 
 ## Steps
 
@@ -60,7 +60,7 @@ World 4 has **not** been played by children yet. Ask about it, and for a play da
    Also play it on a phone, or at 390 x 844 and 844 x 390 with touch: is every word readable, and can everything be done by tapping?
 5. Raise the version, open a pull request. Merging publishes, so the owner decides when.
 
-What worked for worlds 2, 3 and 4: 7 rooms, two new letters at a time followed by a room without new letters, a different
+What worked for worlds 2 to 6: 7 rooms, two new letters at a time followed by a room without new letters, a different
 verb for every room, most games impossible to lose, 50 to 70 letters or 1.5 to 2.5 minutes per game for a beginner,
 a riddle just before the boss, and a boss that uses everything.
 
@@ -68,7 +68,7 @@ a riddle just before the boss, and a boss that uses everything.
 
 | What | Where |
 | --- | --- |
-| Rooms, scenes, word lists, clues | new `src/content/world5.ts`, same shape as `world4.ts`; words that only one game uses in a file like `clouds.ts` |
+| Rooms, scenes, word lists, clues | new `src/content/world7.ts`, same shape as `world6.ts`; words that only one game uses in a file like `tower.ts` |
 | Add the world | `WORLDS`, `CLUES` and `ARCADE` in `src/content/worlds.ts` |
 | New kind of game | `GameKind` in `stage.ts`, a file in `src/games`, `GAMES` in `src/games/index.ts`, `t.games` in `nl.ts`, `ICONS` in `screens/arcade.ts` |
 | Game without a room in the story | also `ARCADE_ONLY` in `worlds.ts`, with its goal in `nl.ts`; `tweeling.ts` is an example |
@@ -80,7 +80,7 @@ a riddle just before the boss, and a boss that uses everything.
 | Parts of the hero (characters, hats, accessories) | name in `CHARACTER_OPTIONS` in `content/character.ts`, drawing in `ui/character.ts`. Free unless it is in `PART_LEVELS` or belongs to a prize. The "Nieuw" mark comes by itself; never add to `FIRST_OPTIONS`. Snouts go in `LOW_MOUTH`, narrow or odd bodies in `NECK`. Look at it with every hat and accessory, and in the movement break |
 
 `Choices` and `differentWords` in `src/games/choices.ts` handle several words on screen. `koor.ts`, `brouw.ts`,
-`lantaarn.ts`, `trein.ts`, `bonbon.ts`, `theater.ts`, `pluis.ts` and `bord.ts` are good examples of games without a clock. `changeMind` lets a
+`lantaarn.ts`, `trein.ts`, `bonbon.ts`, `theater.ts`, `pluis.ts`, `bord.ts`, `doolhof.ts` and `sluip.ts` are good examples of games without a clock. `changeMind` lets a
 child switch after one letter; set `secret` when choosing is a guess, so that only first letters light up and a wrong one is no mistake. `api.offer` lights up several keys to
 choose from.
 
@@ -95,12 +95,13 @@ Add it to `DEMOS` with a pace, 12 to 20 seconds, a hero and two or three caption
 - `at` in a caption is a time, or a selector for something that must be on screen first.
 - `Round` in `src/screens/round.ts` runs both the demo and the real rooms. Whatever saves something belongs in `play.ts`.
 
-### Still tied to world 4
+### Still tied to world 6
 
-These need a change as soon as world 5 has rooms:
+These need a change as soon as there are more rooms:
 
-- `worlds.ts`: give the world a `map` picture. `nl.ts`: `theEnd` says that the labyrinth is still being built.
-- `tests/e2e/game.spec.ts`: add the rooms to `ROOMS`, the world to `WORLD_NAMES` and riddles to `RIDDLES`; count the locked cabinets.
+- `play.ts` and `nl.ts` (`end`, `endText`): the last room of the last world shows the end of the story.
+- `worlds.ts`: give the world a `map` picture.
+- `tests/e2e/game.spec.ts` and `touch.spec.ts`: add the rooms to `ROOMS`, the world to `WORLD_NAMES` and riddles to `RIDDLES`; count the locked cabinets.
 - `docs/design.md` and this page.
 
 ### Games on a phone

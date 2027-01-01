@@ -1,4 +1,5 @@
 import { chooseTarget, suggested, TypedWord } from '../core/typing';
+import { jolt } from './fx';
 import type { GameApi } from './types';
 
 export interface Option { word: TypedWord; el: Element; update(pos: number): void }
@@ -10,11 +11,21 @@ export interface Option { word: TypedWord; el: Element; update(pos: number): voi
  */
 export function changeMind<T extends Option>(items: T[], ch: string): T | undefined {
   const started = items.find((o) => o.word.pos > 0);
-  const other = started?.word.pos === 1 && !near(ch, started.word.next) ? items.find((o) => o !== started && o.word.text[0] === ch) : undefined;
+  const other = started?.word.pos === 1 && !near(ch, started.word.next) ? items.find((o) => o !== started && o.word.text[0]!.toLowerCase() === ch) : undefined;
   if (!other) return undefined;
   started!.word.pos = 0;
   started!.update(0);
   return other;
+}
+
+/**
+ * In sentences, a space too many or a forgotten one is no mistake. True when the key was such a space, so that the
+ * game only gives a nudge. A space instead of a comma or full stop is remembered, so that its help comes back.
+ */
+export function nudged(api: GameApi, word: TypedWord | undefined, ch: string): boolean {
+  if ((word?.next === ' ') === (ch === ' ')) return false;
+  if (ch === ' ' && word && /[.,]/.test(word.next)) api.forgot(word.next);
+  return true;
 }
 
 /** Several words on screen; the first letter picks one. The first in the list is suggested. */
@@ -48,6 +59,7 @@ export class Choices<T extends Option> {
       this.api.miss(suggested(this.items)!.word.next, ch);
       return { missed: true };
     }
+    if (!this.api.shift(target.word.next)) { jolt(target.el, 'pulse-once'); this.refresh(); return {}; }
     target.word.type(ch);
     target.update(target.word.pos);
     this.api.hit(ch);
@@ -57,9 +69,9 @@ export class Choices<T extends Option> {
   }
 }
 
-const ROWS_NEAR = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+const ROWS_NEAR = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm,.'];
 /** Keys side by side: mixing those up would silently start the other word. */
-export const near = (a: string, b: string) => ROWS_NEAR.some((r) => r.includes(a) && r.includes(b) && Math.abs(r.indexOf(a) - r.indexOf(b)) <= 1);
+export const near = (x: string, y: string, a = x.toLowerCase(), b = y.toLowerCase()) => ROWS_NEAR.some((r) => r.includes(a) && r.includes(b) && Math.abs(r.indexOf(a) - r.indexOf(b)) <= 1);
 
 /** After one letter of one word, the first letter of the other would look like a slip, so changing your mind would not work. */
 export const clash = (a: string, b: string) => [[a, b], [b, a]].some(([x, y]) => !!x![1] && near(x![1], y![0]!));
@@ -74,15 +86,15 @@ export function freshWord(api: GameApi, taken: string[]): string | undefined {
 }
 
 /** `count` words that start with different letters, as far as the word list allows. */
-export function differentWords(api: GameApi, count: number, taken: string[] = []): TypedWord[] {
+export function differentWords(api: GameApi, count: number, taken: string[] = [], next = api.nextWord): TypedWord[] {
   const words: string[] = [];
   for (let tries = 0; words.length < count; tries++) {
-    const w = api.nextWord();
+    const w = next();
     const others = [...taken, ...words];
     if (others.includes(w) && tries < 80) continue;
     if (others.some((o) => near(o[0]!, w[0]!)) && tries < 25) continue;
     if (others.some((o) => clash(o, w)) && tries < 20) continue;
-    if (others.some((o) => o[0] === w[0]) && tries < 60) continue;
+    if (others.some((o) => o[0]!.toLowerCase() === w[0]!.toLowerCase()) && tries < 60) continue;
     words.push(w);
   }
   return words.map((w) => new TypedWord(w));

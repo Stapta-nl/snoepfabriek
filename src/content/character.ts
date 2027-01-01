@@ -1,12 +1,12 @@
 export interface Character { shape: string; color: string; eyes: string; mouth: string; hat: string; extra: string }
 
 export const CHARACTER_OPTIONS: Record<keyof Character, string[]> = {
-  shape: ['winegum', 'spekje', 'beer', 'ster', 'lolly', 'boon', 'kat', 'hond', 'konijn', 'vos', 'panda', 'kikker', 'pinguin', 'uil', 'cupcake', 'octopus', 'eenhoorn', 'draakje', 'robot'],
+  shape: ['winegum', 'spekje', 'beer', 'ster', 'lolly', 'boon', 'kat', 'hond', 'konijn', 'vos', 'panda', 'kikker', 'pinguin', 'uil', 'cupcake', 'octopus', 'eenhoorn', 'draakje', 'robot', 'vlek'],
   color: ['framboos', 'sinaas', 'citroen', 'appel', 'munt', 'bosbes', 'druif', 'cacao'],
   eyes: ['rond', 'blij', 'stoer', 'slaperig', 'knipoog'],
   mouth: ['lach', 'grijns', 'oeps', 'tong', 'tand'],
-  hat: ['geen', 'pet', 'koksmuts', 'strik', 'detective', 'helm', 'tovenaar', 'bloem', 'kroon', 'lelie', 'rietje', 'mijnlamp', 'ijsje', 'regenboog', 'wolk'],
-  extra: ['geen', 'bril', 'sjaal', 'ballon', 'vleugels', 'cape', 'medaille', 'paraplu'],
+  hat: ['geen', 'pet', 'koksmuts', 'strik', 'detective', 'helm', 'tovenaar', 'bloem', 'kroon', 'lelie', 'rietje', 'mijnlamp', 'ijsje', 'regenboog', 'wolk', 'kompas', 'proefmuts'],
+  extra: ['geen', 'bril', 'sjaal', 'ballon', 'vleugels', 'cape', 'medaille', 'paraplu', 'poes', 'lepel'],
 };
 
 /** Parts that open at a snoepniveau. Prizes open parts too, see achievements.ts; everything else is free. */

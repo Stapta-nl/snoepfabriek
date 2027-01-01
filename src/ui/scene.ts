@@ -7,11 +7,11 @@ import { actorMarkup } from './character';
 import { h, markup, s } from './dom';
 
 const W = 1000, H = 560, FLOOR = 455;
-const SCALE: Record<Actor, number> = { hero: 1.5, spekkie: 1.05, karamel: 1.55, drop: 1.45, kolos: 1.05, vlek: 1.5, schim: 1.3, gorgel: 1.05, reiger: 1.7, kikker: 1.5, mol: 1.45, draak: 1.05, bui: 1.05 };
+const SCALE: Record<Actor, number> = { hero: 1.5, spekkie: 1.05, karamel: 1.55, drop: 1.45, kolos: 1.05, blijkolos: 1.05, vlek: 1.5, schim: 1.3, gorgel: 1.05, reiger: 1.7, kikker: 1.5, mol: 1.45, draak: 1.05, bui: 1.05, poes: 2, slaappoes: 2, kleurvlek: 1.05, huilvlek: 1.05, florus: 1.55, slurper: 1.05 };
 /** Height above the floor point where the speech bubble starts. */
-const HEAD: Record<Actor, number> = { hero: 215, spekkie: 125, karamel: 200, drop: 165, kolos: 290, vlek: 120, schim: 150, gorgel: 290, reiger: 215, kikker: 160, mol: 180, draak: 290, bui: 290 };
+const HEAD: Record<Actor, number> = { hero: 215, spekkie: 125, karamel: 200, drop: 165, kolos: 290, blijkolos: 290, vlek: 120, schim: 150, gorgel: 290, reiger: 215, kikker: 160, mol: 180, draak: 290, bui: 290, poes: 250, slaappoes: 250, kleurvlek: 280, huilvlek: 280, florus: 200, slurper: 290 };
 /** Feet of the drawing, so that everybody stands on the floor. */
-const FEET: Record<Actor, number> = { hero: 58, spekkie: 44, karamel: 54, drop: 50, kolos: 124, vlek: 30, schim: 48, gorgel: 124, reiger: 60, kikker: 58, mol: 54, draak: 124, bui: 124 };
+const FEET: Record<Actor, number> = { hero: 58, spekkie: 44, karamel: 54, drop: 50, kolos: 124, blijkolos: 124, vlek: 30, schim: 48, gorgel: 124, reiger: 60, kikker: 58, mol: 54, draak: 124, bui: 124, poes: 54, slaappoes: 54, kleurvlek: 112, huilvlek: 112, florus: 54, slurper: 124 };
 const LETTER_MS = 26;
 const SILENT_MS = 1100;
 
@@ -61,6 +61,7 @@ export function playScene(set: Backdrop, beats: Beat[], hero: Character, done: (
     if ('in' in c) enter(c.in, c.at, c.from);
     else if ('out' in c) { const p = actors.get(c.out); if (p) place(p, c.to === 'left' ? -200 : W + 200); actors.delete(c.out); }
     else if ('go' in c) { const p = actors.get(c.go); if (p) { p.at = c.at; place(p, c.at * 10); } }
+    else if ('turn' in c) { const p = actors.get(c.turn); if (p) { p.el.remove(); actors.delete(c.turn); enter(c.into, p.at); } }
     else if ('act' in c) { const p = actors.get(c.act); if (p) restart(p.pose, `do-${c.do}`); }
     else if ('grey' in c) { if (c.on) greys.add(c.grey); else greys.delete(c.grey); actors.get(c.grey)?.el.classList.toggle('grey', c.on); }
     else if ('prop' in c) props.append(s('g', { transform: `translate(${c.at * 10} 400)` }, s('circle', { r: 62, class: 'glow' }), s('text', { class: 'prop', 'font-size': 74, 'text-anchor': 'middle', y: 26 }, c.prop), c.letter && s('text', { class: 'prop page-letter', 'font-size': 54, 'text-anchor': 'middle', y: 20 }, c.letter)));

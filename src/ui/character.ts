@@ -39,6 +39,9 @@ const SHAPES: Record<string, string> = {
   robot: '<path d="M28-40V-62" stroke="#fff6dc" stroke-width="5"/><circle cx="28" cy="-66" r="8" fill="#ffd23f"/><rect class="b" x="-56" y="-12" width="20" height="26" rx="8"/><rect class="b" x="36" y="-12" width="20" height="26" rx="8"/><path d="M-50-5V7M50-5V7" stroke="#2a1430" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/><rect class="b" x="-42" y="-44" width="84" height="94" rx="17"/><rect x="-33" y="-27" width="66" height="60" rx="15" fill="#fff6dc" fill-opacity=".85"/><circle cx="-14" cy="41" r="4" fill="#ffd23f"/><circle cy="41" r="4" fill="#fff6dc"/><circle cx="14" cy="41" r="4" fill="#35d6b5"/>',
 };
 
+/** The Grey Blob, but in any colour you like. */
+SHAPES.vlek = '<path class="b" d="M-42 40Q-56 8-38-14Q-40-46-12-42Q4-56 20-42Q46-40 40-12Q56 8 42 38Q34 54 18 47Q2 58-14 48Q-34 56-42 40Z"/><circle cx="-27" cy="27" r="7" fill="#fff" fill-opacity=".4"/><circle cx="29" cy="20" r="9" fill="#fff" fill-opacity=".4"/><circle cx="14" cy="37" r="4.5" fill="#fff" fill-opacity=".4"/>';
+
 const dot = (x: number) => `<ellipse cx="${x}" cy="-9" rx="6.5" ry="10" fill="${INK}"/><circle cx="${x + 2}" cy="-13" r="2.6" fill="#fff"/>`;
 const line = (d: string) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
 const EYES: Record<string, string> = {
@@ -71,6 +74,8 @@ const HATS: Record<string, string> = {
   ijsje: `<path d="M-22-52L6-94L24-52Z" fill="#e0985a" ${st}/><path d="M-12-66L16-60M-4-78L20-66M14-76L-8-56" stroke="#8a5230" stroke-width="3"/><path d="M-32-40Q-36-60-14-58Q0-66 16-58Q36-60 32-40Q26-28 18-38Q10-22 0-38Q-10-26-16-38Q-26-28-32-40Z" fill="#ff8fb3" ${st}/>`,
   regenboog: `<path d="M-34-36Q-34-82 0-82Q34-82 34-36" fill="none" stroke="${INK}" stroke-width="30"/>${['#ff4f79', '#ffd23f', '#4aa8ff'].map((c, i) => `<path d="M${-42 + i * 8}-36Q${-42 + i * 8} ${-90 + i * 8} 0 ${-90 + i * 8}Q${42 - i * 8} ${-90 + i * 8} ${42 - i * 8}-36" fill="none" stroke="${c}" stroke-width="8"/>`).join('')}<path d="M-54-34Q-54-46-40-44Q-32-52-24-42Q-14-40-18-30H-46Q-54-28-54-34ZM54-34Q54-46 40-44Q32-52 24-42Q14-40 18-30H46Q54-28 54-34Z" fill="#fff" ${st}/>`,
   wolk: `<path d="M-38-38Q-50-58-28-62Q-20-84 4-76Q30-82 32-60Q50-54 38-38Q0-30-38-38Z" fill="#ffc0d9" ${st}/><path d="M-22-50Q-14-62 0-56M8-62Q18-66 22-56" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
+  proefmuts: `<path d="M-26-40V-52Q-46-56-38-72Q-28-84-14-76Q0-92 16-78Q34-84 38-68Q42-54 26-52V-40Z" fill="#a77bff" ${st}/><path d="M-26-41H26V-51H-26Z" fill="#ffd23f" ${st}/><circle cx="-12" cy="-65" r="4" fill="#ffd23f"/><circle cx="8" cy="-70" r="4" fill="#35d6b5"/><circle cx="22" cy="-62" r="4" fill="#ff8fb3"/>`,
+  kompas: `<path d="M-34-38Q0-50 34-38" fill="none" stroke="#8a5230" stroke-width="9" stroke-linecap="round"/><circle cy="-58" r="21" fill="#ffd23f" ${st}/><circle cy="-58" r="14" fill="#fff6dc"/><path d="M-5-56L8-69L5-60Z" fill="#ff4f79" stroke="#ff4f79" stroke-width="2"/><path d="M-5-56L-8-47L5-60Z" fill="#4aa8ff" stroke="#4aa8ff" stroke-width="2"/>`,
   kroon: `<path d="M-28-38L-32-68L-14-54L0-76L14-54L32-68L28-38Z" fill="#ffd23f" ${st}/><circle cy="-49" r="5" fill="#ff4f79"/>`,
 };
 
@@ -91,6 +96,8 @@ const EXTRAS: Record<string, (c: Character) => { back?: string; front?: string }
   vleugels: () => ({ back: [1, -1].map((side) => `<g transform="scale(${side} 1)"><path d="M28 6Q34-42 58-42Q66-20 50-2Q64 4 58 22Q46 34 28 18Z" fill="#bfeaff" ${st}/><path d="M36-4Q42-24 54-32M36 8Q46 8 53 16" fill="none" stroke="#4aa8ff" stroke-width="3" stroke-linecap="round"/></g>`).join('') }),
   cape: () => ({ back: `<path d="M-30-22Q-46 6-58 50Q-44 60-30 53Q-14 62 0 54Q14 62 30 53Q44 60 58 50Q46 6 30-22Z" fill="#e0342f" ${st}/>`, front: `<path d="M-37 30Q0 50 37 30" fill="none" stroke="#e0342f" stroke-width="6"/><circle cy="41" r="7" fill="#ffd23f" ${st}/>` }),
   paraplu: () => ({ back: `<path d="M50 46V-44" stroke="#8a5230" stroke-width="6" stroke-linecap="round"/><path d="M18-40Q20-76 50-78Q80-76 82-40Q74-48 66-40Q58-48 50-40Q42-48 34-40Q26-48 18-40Z" fill="#a77bff" ${st}/><path d="M50-78Q38-62 34-40M50-78Q62-62 66-40" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4"/>` }),
+  poes: () => ({ front: `<g transform="translate(38 12) scale(.36)">${poesMarkup(true)}</g>` }),
+  lepel: () => ({ front: `<path d="M46 48V4" stroke="${INK}" stroke-width="13" stroke-linecap="round"/><path d="M46 48V4" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/><ellipse cx="46" cy="-10" rx="12" ry="17" fill="#ffd23f" ${st}/><path d="M41-17Q44-22 49-20" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>` }),
   medaille: () => ({ front: `<path d="M-30 27L0 43L30 27" fill="none" stroke="#4aa8ff" stroke-width="7" stroke-linejoin="round"/><circle cy="46" r="11" fill="#ffd23f" ${st}/><path d="M0 39L2 44H7L3 47L5 52L0 49L-5 52L-3 47L-7 44H-2Z" fill="#ff8a3d"/>` }),
 };
 
@@ -109,6 +116,17 @@ export function heroSvg(c: Character, cls = 'hero'): SVGSVGElement {
   return s('svg', { viewBox: '-62 -96 124 162', class: cls, 'aria-hidden': 'true' }, markup(heroMarkup(c)));
 }
 
+/** The licorice cat, asleep or awake. */
+export const poesMarkup = (awake: boolean): string => `<g fill="#75619c" class="hero-body">${SHAPES.kat}</g><path d="M-30 36Q0 52 30 36" fill="none" stroke="#ff4f79" stroke-width="7" stroke-linecap="round"/><circle cy="45" r="6" fill="#ffd23f" ${st}/><g transform="translate(0 6)"><g class="eyes">${awake ? '<circle cx="-15" cy="-9" r="12" fill="#ffe93f"/><circle cx="15" cy="-9" r="12" fill="#ffe93f"/>' + EYES.rond : line('M-22-10Q-15-3-8-10M8-10Q15-3 22-10')}</g><g transform="translate(0 5)">${line('M-10 8Q-5 14 0 8Q5 14 10 8')}</g></g>`;
+
+const BLOB = 'M-116 92Q-156 50-122 8Q-142-58-86-66Q-66-118-10-96Q40-124 74-78Q134-74 122-14Q156 34 122 84Q96 122 52 104Q6 130-40 106Q-92 124-116 92Z';
+const TASTES: [x: number, y: number, r: number, fill: string][] = [[-78, 52, 30, '#ff4f79'], [84, 44, 27, '#ffd23f'], [-20, -74, 25, '#35d6b5'], [82, -42, 23, '#ff8a3d'], [20, 84, 26, '#4aa8ff'], [-92, -24, 24, '#a77bff'], [-34, 88, 17, '#7ed957'], [46, -84, 16, '#ff8fb3'], [112, 6, 15, '#4aa8ff'], [-108, 24, 13, '#ffd23f']];
+/** The Blob as big as a house. Every flavour he remembers is a stain of colour; `stains` says how many. */
+export const blobMarkup = (stains = TASTES.length, happy = true): string => `<path d="${BLOB}" fill="${happy ? '#ffb3cf' : '#8f8a94'}" ${st}/>${TASTES.slice(0, stains).map(([x, y, r, fill]) => `<circle class="stain" cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`).join('')}<path d="M-92-30Q-84-58-58-62" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="11" stroke-linecap="round"/>
+<g class="kolos-eyes"><circle cx="-36" cy="-14" r="23" fill="#fff" ${st}/><circle cx="36" cy="-14" r="23" fill="#fff" ${st}/><circle cx="-32" cy="-8" r="11" fill="${INK}"/><circle cx="32" cy="-8" r="11" fill="${INK}"/>${happy ? '' : `<path d="M-64-38L-22-50M64-38L22-50" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M58 8Q74 32 58 36Q42 32 58 8Z" fill="#8fdcff" ${st}/>`}</g>
+${happy ? `<path d="M-40 34Q0 28 40 34Q34 70 0 70Q-34 70-40 34Z" fill="${INK}"/><path d="M-20 62Q0 48 20 62Q10 69 0 69Q-10 69-20 62Z" fill="#ff7c9c"/>` : `<path d="M-32 54Q0 30 32 54" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>`}`;
+export const STAINS = TASTES.length;
+
 export const GREY_BLOB = `<path d="M-34 24Q-44-8-20-22Q-6-40 14-26Q42-22 36 6Q46 28 18 28Q4 38-10 28Z" fill="#8f8a94" ${st}/>${line('M-22-14L-8-8M22-14L8-8')}<circle cx="-12" r="5" fill="#fff"/><circle cx="12" r="5" fill="#fff"/>${line('M-10 16Q0 9 10 16')}`;
 
 export const KOLOS = `<path d="M-120 110Q-150 20-104-40Q-90-124 0-124Q90-124 104-40Q150 20 120 110Q60 132 0 122Q-60 132-120 110Z" fill="#ff8fb3" ${st}/>
@@ -117,6 +135,10 @@ export const KOLOS = `<path d="M-120 110Q-150 20-104-40Q-90-124 0-124Q90-124 104
 <circle cx="-66" cy="-66" r="16" fill="#8f8a94"/><circle cx="76" cy="-4" r="20" fill="#8f8a94"/><path d="M-76-20Q-76-70-40-92" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="12" stroke-linecap="round"/>
 <g class="kolos-eyes"><circle cx="-36" cy="-24" r="22" fill="#fff" ${st}/><circle cx="36" cy="-24" r="22" fill="#fff" ${st}/><circle cx="-32" cy="-18" r="9" fill="${INK}"/><circle cx="32" cy="-18" r="9" fill="${INK}"/><path d="M-66-60L-18-42M66-60L18-42" stroke="${INK}" stroke-width="10" stroke-linecap="round"/></g>
 <path d="M-50 30Q0 6 50 30Q44 64 0 62Q-44 64-50 30Z" fill="${INK}"/><path d="M-34 24L-24 42L-14 20ZM14 20L24 42L34 24Z" fill="#fff"/>`;
+
+/** All his colour back, and a friend. */
+const GLAD_KOLOS = KOLOS.replaceAll('#8f8a94', '#ff6a98').replace('M-66-60L-18-42M66-60L18-42', 'M-60-54Q-40-68-20-60M60-54Q40-68 20-60')
+  .replace('M-50 30Q0 6 50 30Q44 64 0 62Q-44 64-50 30Z', 'M-50 16Q0 34 50 16Q42 66 0 66Q-42 66-50 16Z').replace('M-34 24L-24 42L-14 20ZM14 20L24 42L34 24Z', 'M-34 22L-26 38L-15 26ZM15 26L26 38L34 22Z');
 
 export const GORGEL = `<path d="M-122 116Q-150 60-128 10Q-150-30-108-56Q-104-104-54-98Q-28-140 16-116Q66-134 82-88Q130-76 116-28Q148 16 126 62Q140 100 118 116Q60 134 0 124Q-60 134-122 116Z" fill="#5fd6a0" ${st}/>
 <path d="M-108-56Q-104-104-54-98Q-28-140 16-116Q66-134 82-88Q130-76 116-28Q90-52 60-34Q30-62 0-38Q-30-64-62-36Q-90-54-128 10Q-150-30-108-56Z" fill="#e9fff4"/>
@@ -150,11 +172,25 @@ export const MOL = `<path d="M-42 48Q-50-42 0-44Q50-42 42 48Q0 58-42 48Z" fill="
 <circle cx="-16" cy="-10" r="13" fill="#fff" ${st}/><circle cx="16" cy="-10" r="13" fill="#fff" ${st}/><path d="M-3-10H3" stroke="${INK}" stroke-width="4"/><g class="eyes"><circle cx="-15" cy="-9" r="5" fill="${INK}"/><circle cx="15" cy="-9" r="5" fill="${INK}"/></g>
 <ellipse cy="6" rx="11" ry="8" fill="#ff7c9c" ${st}/>${line('M-9 20Q0 28 9 20')}${HATS.mijnlamp}`;
 
+/** Once the best taster of the factory. Grey until he tastes something again. */
+const FLORUS = `<path d="M-46 54Q-40 18 0 18Q40 18 46 54Z" fill="#4aa8ff" ${st}/><path d="M-20 54V24L0 34L20 24V54Z" fill="#fff6dc"/><path d="M-20 24L0 34L20 24L12 46L0 36L-12 46Z" fill="#ff4f79" ${st}/>
+<path d="M-38-6Q-52-14-44-28Q-34-34-30-24M38-6Q52-14 44-28Q34-34 30-24" fill="#fff6dc" ${st}/><circle cy="-8" r="34" fill="#f5c39c" ${st}/><path d="M-26-32Q-12-58 2-46Q20-60 26-32Q12-42 0-38Q-12-42-26-32Z" fill="#fff6dc" ${st}/>
+<g transform="translate(0 -2)"><g class="eyes">${EYES.rond}</g></g><ellipse cy="2" rx="8" ry="6" fill="#ff9d86" ${st}/><path d="M0 8Q-10 4-22 14Q-30 18-32 8Q-28 24-12 21Q-4 20 0 13Q4 20 12 21Q28 24 32 8Q30 18 22 14Q10 4 0 8Z" fill="#fff6dc" ${st}/>
+<path d="M50 52V8" stroke="#ffd23f" stroke-width="7" stroke-linecap="round"/><ellipse cx="50" cy="-4" rx="9" ry="13" fill="#ffd23f" ${st}/>`;
+
+/** The machine that sucks up every taste. It is out of order, not bad. */
+export const SLURPER = `<path d="M84 40Q150 30 140-30Q134-80 92-70" fill="none" stroke="${INK}" stroke-width="30"/><path d="M84 40Q150 30 140-30Q134-80 92-70" fill="none" stroke="#8fa7ab" stroke-width="21" stroke-dasharray="11 5"/>
+<path d="M-96 108V-46Q-96-106-36-106H36Q96-106 96-46V108Q0 130-96 108Z" fill="#7d6bc4" ${st}/><path d="M-96 78Q0 100 96 78V108Q0 130-96 108Z" fill="#4b3f78"/><path d="M-96-42H96" stroke="#ffd23f" stroke-width="10"/>
+<path d="M-30-106L-44-140H44L30-106Z" fill="#8fa7ab" ${st}/><circle cx="-82" cy="92" r="7" fill="#ffd23f"/><circle cx="82" cy="92" r="7" fill="#ffd23f"/>
+<circle cx="-38" cy="-66" r="21" fill="#fff6dc" ${st}/><circle cx="38" cy="-66" r="21" fill="#fff6dc" ${st}/><g class="eyes"><circle cx="-36" cy="-63" r="9" fill="${INK}"/><circle cx="40" cy="-63" r="9" fill="${INK}"/></g><path d="M-62-94L-22-86M62-94L22-86" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>
+<ellipse cy="20" rx="58" ry="48" fill="#ff8fb3" ${st}/><ellipse cy="20" rx="42" ry="34" fill="${INK}"/><path d="M0 20a8 8 0 1 1 11 8a20 20 0 1 1 11-27" fill="none" stroke="#ff8fb3" stroke-width="5" stroke-linecap="round"/>`;
+
 export const PORTRAITS: Record<Exclude<Actor, 'hero'>, string> = {
   spekkie: `<g fill="#ffd9e6" ${st}><rect x="-38" y="-38" width="76" height="82" rx="26"/></g><path d="M-36 8H36" stroke="#fff" stroke-width="16"/><g transform="translate(0 6)"><g class="eyes">${EYES.rond}</g>${MOUTHS.lach}</g>`,
   karamel: `<path d="M-46 54Q-40 18 0 18Q40 18 46 54Z" fill="#7a3b2e" ${st}/><circle cy="-8" r="34" fill="#e0985a" ${st}/><path d="M-36-10Q-42-54 0-52Q42-54 36-10Q22-30 0-30Q-22-30-36-10Z" fill="#7a3b2e" ${st}/><circle cy="-56" r="15" fill="#7a3b2e" ${st}/><g transform="translate(0 4)"><g class="eyes">${EYES.rond}</g>${MOUTHS.lach}</g><circle cx="-15" cy="-5" r="13" fill="none" stroke="#ffd23f" stroke-width="4"/><circle cx="15" cy="-5" r="13" fill="none" stroke="#ffd23f" stroke-width="4"/>`,
   drop: `<path d="M-40 50Q-44-34 0-36Q44-34 40 50Z" fill="#4a3f5c" ${st}/><path d="M-32-24Q-28-54 0-54Q28-54 32-24Z" fill="#2273c9" ${st}/><path d="M-40-22H40" stroke="#ffd23f" stroke-width="7"/><g transform="translate(0 6)"><circle cx="-15" cy="-6" r="11" fill="#fff"/><circle cx="15" cy="-6" r="11" fill="#fff"/>${EYES.slaperig}<path d="M-8 14H8" stroke="#fff" stroke-width="4"/></g>`,
   kolos: KOLOS,
+  blijkolos: GLAD_KOLOS,
   vlek: GREY_BLOB,
   gorgel: GORGEL,
   reiger: animalMarkup('reiger'),
@@ -162,6 +198,12 @@ export const PORTRAITS: Record<Exclude<Actor, 'hero'>, string> = {
   mol: MOL,
   draak: DRAAK,
   bui: BUI,
+  poes: poesMarkup(true),
+  slaappoes: poesMarkup(false),
+  kleurvlek: blobMarkup(),
+  huilvlek: blobMarkup(0, false),
+  florus: FLORUS,
+  slurper: SLURPER,
   schim: `<path d="M-30 10Q-34-44 0-46Q34-44 30 10Z" fill="#1b1230"/><path d="M-42-34Q0-54 42-34Q0-24-42-34ZM-22-38Q-18-66 0-66Q18-66 22-38Z" fill="#1b1230"/><circle cx="-10" cy="-18" r="4" fill="#fff"/><circle cx="10" cy="-18" r="4" fill="#fff"/><path d="M-56 6H42L64 24V36H-60Z" fill="#8f8a94" ${st}/><circle class="wheel" cx="-32" cy="38" r="12"/><circle class="wheel" cx="38" cy="38" r="12"/>`,
 };
 
@@ -173,6 +215,6 @@ export function moverMarkup(body: string, color: string, front = false): string 
   return front ? body + arm(-1) + arm(1) : arm(-1) + arm(1) + body;
 }
 
-export function portrait(who: 'karamel' | 'drop' | 'spekkie'): SVGSVGElement {
+export function portrait(who: 'karamel' | 'drop' | 'spekkie' | 'florus'): SVGSVGElement {
   return s('svg', { viewBox: '-64 -74 128 132', class: 'portrait', 'aria-hidden': 'true' }, markup(PORTRAITS[who]));
 }

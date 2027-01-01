@@ -10,6 +10,11 @@ export const TEMPO: Record<FixedTempo, number> = { rustig: 0.6, stoer: 1, turbo:
 export interface Brew { name: string; parts: string[] }
 export const BREWS_KEPT = 60;
 
+/** A taste the player made up: the player's own words after each beginning, the name first. Stays in the profile. */
+export interface Recipe { number: number; lines: string[] }
+export const RECIPES_KEPT = 60, RECIPE_MAX = 24, FIRST_RECIPE = 1000;
+export const nextNumber = (p: Profile): number => (p.recipes.at(-1)?.number ?? FIRST_RECIPE - 1) + 1;
+
 export interface StageRecord { stars: number; accuracy: number; plays: number }
 
 export interface Profile {
@@ -23,6 +28,8 @@ export interface Profile {
   /** False: play without a clock. */
   timed: boolean;
   brews: Brew[];
+  /** Never part of the play data: a child wrote this. */
+  recipes: Recipe[];
   /** Every ingredient ever used. */
   tasted: string[];
   breaksOn: boolean;
@@ -59,7 +66,7 @@ export const NAME_MAX = 14;
 export function newProfile(name: string, character: Character): Profile {
   return {
     id: `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
-    name: name.trim().slice(0, NAME_MAX), character, tempo: 'auto', paces: {}, showKeyboard: true, timed: true, brews: [], tasted: [], breaksOn: true, breaks: 0, gym: [],
+    name: name.trim().slice(0, NAME_MAX), character, tempo: 'auto', paces: {}, showKeyboard: true, timed: true, brews: [], recipes: [], tasted: [], breaksOn: true, breaks: 0, gym: [],
     updatedAt: new Date().toISOString(), stages: {}, clues: [], feats: [], keys: {},
     attempts: {}, mastered: [], sweets: 0, taps: 0, lost: [], breaksToday: ['', 0], bestCombo: 0, bestSpeed: 0, days: [], achievements: [],
     seen: openParts().map(partId),
@@ -101,6 +108,11 @@ export function parseProfile(raw: unknown): Profile | null {
     : Object.entries(keys).filter(([, k]) => k.hits >= 30 && k.hits / (k.hits + k.misses) >= 0.95).map(([ch]) => ch);
   const brews = (Array.isArray(raw.brews) ? raw.brews : []).flatMap((b): Brew[] =>
     isObj(b) && typeof b.name === 'string' ? [{ name: b.name.slice(0, 40), parts: strings(b.parts).slice(0, 8) }] : []).slice(-BREWS_KEPT);
+  // Missing in saves from before world 6.
+  const recipes = (Array.isArray(raw.recipes) ? raw.recipes : []).flatMap((r): Recipe[] => {
+    if (!isObj(r) || !Array.isArray(r.lines) || !r.lines.length || !r.lines.every((x) => typeof x === 'string')) return [];
+    return [{ number: Math.floor(count(r.number)) || FIRST_RECIPE, lines: (r.lines as string[]).slice(0, 4).map((x) => x.slice(0, RECIPE_MAX)) }];
+  }).slice(-RECIPES_KEPT);
   const paces: Profile['paces'] = {};
   for (const [game, pace] of Object.entries(isObj(raw.paces) ? raw.paces : {})) paces[game] = count(pace, 10);
   const tempo = typeof raw.tempo === 'string' && (raw.tempo === 'auto' || Object.hasOwn(TEMPO, raw.tempo)) ? (raw.tempo as Tempo) : 'auto';
@@ -112,7 +124,7 @@ export function parseProfile(raw: unknown): Profile | null {
   return {
     id: raw.id, name: raw.name.trim().slice(0, NAME_MAX), character,
     tempo: old ? 'auto' : tempo, paces,
-    showKeyboard: raw.showKeyboard !== false, timed: raw.timed !== false, brews, tasted: strings(raw.tasted), breaksOn: raw.breaksOn !== false, breaks: count(raw.breaks), gym: strings(raw.gym),
+    showKeyboard: raw.showKeyboard !== false, timed: raw.timed !== false, brews, recipes, tasted: strings(raw.tasted), breaksOn: raw.breaksOn !== false, breaks: count(raw.breaks), gym: strings(raw.gym),
     updatedAt: date ? (raw.updatedAt as string) : new Date(0).toISOString(),
     stages, clues: strings(raw.clues), feats: strings(raw.feats), keys,
     attempts, mastered, sweets, taps: count(raw.taps), lost: strings(raw.lost),
@@ -168,7 +180,7 @@ export function applyRound(p: Profile, r: RoundResult): string[] {
   const fresh = Object.keys(r.attempts).filter((ch) => !p.mastered.includes(ch) && masters(p.attempts[ch]));
   p.mastered.push(...fresh);
   const feats = [...r.feats];
-  if (fresh.some((ch) => p.keys[ch]!.misses >= HARD_LETTER)) feats.push('letter-tamer');
+  if (fresh.some((ch) => (p.keys[ch]?.misses ?? 0) >= HARD_LETTER)) feats.push('letter-tamer');
   p.sweets += r.clean;
   p.taps += r.taps ?? 0;
   p.bestCombo = Math.max(p.bestCombo, r.bestCombo);

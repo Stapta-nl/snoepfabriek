@@ -1,4 +1,5 @@
-import { FIRST_NAMES, INGREDIENTS, LAST_NAMES, SPELLS } from '../content/brew';
+import { LEMONADE } from '../content/brew';
+import { POTION } from '../content/labyrinth';
 import { t } from '../content/nl';
 import { sound } from '../core/audio';
 import { TypedWord } from '../core/typing';
@@ -9,13 +10,14 @@ import { Choices, near, type Option } from './choices';
 import { jolt, moveTo, pick, say, sayAgain, shuffled, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
-const ROUNDS = 3, PER_ROUND = 2;
+const ROUNDS = 3;
 const WIDE = [240, 500, 760], SMALL = [310, 500, 690];
 
 interface Jar extends Option { box: SVGGElement; x: number }
 
 /** Brew your own lemonade: choose, stir with a giggle spell, and give it a name. Everything is allowed. */
 export function brouw(api: GameApi): Game {
+  const { ingredients: INGREDIENTS, spells: SPELLS, first: FIRST_NAMES, last: LAST_NAMES, perRound: PER_ROUND, practise, favourite } = api.stage.potion ? POTION : LEMONADE;
   const hero = markup(heroMarkup(api.profile.character));
   const liquid = s('path', { d: 'M-130-60Q-65-76 0-60T130-60V70Q130 118 80 118H-80Q-130 118-130 70Z', class: 'liquid', fill: '#cfeef0' });
   const bubbles = s('g', {}, ...Array.from({ length: 9 }, (_, i) => s('circle', { cx: i * 27 - 108, cy: 90, r: 5 + (i * 7) % 6, class: 'fizz', style: `animation-delay:${(i * 0.37) % 2}s` })));
@@ -54,23 +56,23 @@ export function brouw(api: GameApi): Game {
     }));
   }
 
-  /** Words with different first letters; one of them always practises G or H. */
+  /** Words with different first letters; the first practises what this round is about. */
   function ingredients(): string[] {
     const free = shuffled(Object.keys(INGREDIENTS)).filter((w) => !parts.includes(w));
-    const list = [free.find((w) => /[gh]/.test(w)) ?? free[0]!];
+    const list = [free.find((w) => practise[Math.floor(parts.length / PER_ROUND)]!.test(w)) ?? free[0]!];
     for (const w of free) if (list.length < 3 && !list.some((o) => near(o[0]!, w[0]!))) list.push(w);
     return list;
   }
 
   function pair(list: string[]): string[] {
-    const first = pick(list);
+    const first = list.find((w) => w === favourite) ?? pick(list);
     return [first, pick(list.filter((w) => !near(w[0]!, first[0]!)))];
   }
 
   function next(): void {
     if (step === 'add') { say(title, t.brewAdd, width); show(ingredients(), (w) => INGREDIENTS[w]!.icon); }
-    if (step === 'stir') { say(title, t.brewStir, width); show([pick(SPELLS)], () => '🥄'); }
-    if (step === 'first') { say(title, t.brewName, width); show(pair(FIRST_NAMES), () => ''); }
+    if (step === 'stir') { say(title, api.stage.potion ? t.potionStir : t.brewStir, width); show([pick(SPELLS)], () => '🥄'); }
+    if (step === 'first') { say(title, api.stage.potion ? t.potionName : t.brewName, width); show(pair(FIRST_NAMES), () => ''); }
     if (step === 'last') { say(title, `${names[0]} ...`, width); show(pair(LAST_NAMES), () => ''); }
   }
   next();

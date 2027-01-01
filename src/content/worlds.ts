@@ -4,6 +4,8 @@ import { CLUES1, WORLD1 } from './world1';
 import { CLUES2, WORLD2 } from './world2';
 import { CLUES3, WORLD3 } from './world3';
 import { CLUES4, WORLD4 } from './world4';
+import { CLUES5, WORLD5 } from './world5';
+import { CLUES6, WORLD6 } from './world6';
 import type { Backdrop } from './story';
 
 /** `map`: the picture behind the rooms; the factory has its own. */
@@ -15,11 +17,11 @@ export const WORLDS: World[] = [
   { name: 'Het Limonademoeras', keys: 'enirgh', stages: WORLD2, map: 'moeras' },
   { name: 'De Chocoladevulkaan', keys: 'tuowm', stages: WORLD3, map: 'vulkaan' },
   { name: 'De Suikerspinwolken', keys: 'bvpcz', stages: WORLD4, map: 'wolken' },
-  { name: 'Het Droplabyrint', keys: 'qxy,.', stages: [] },
-  { name: 'De Toren van Smaken', keys: 'ABC', stages: [] },
+  { name: 'Het Droplabyrint', keys: 'qxy,.', stages: WORLD5, map: 'labyrint' },
+  { name: 'De Toren van Smaken', keys: '‹›', stages: WORLD6, map: 'toren' },
 ];
 export const STAGES: Stage[] = WORLDS.flatMap((w) => w.stages);
-export const CLUES: Record<string, Clue> = { ...CLUES1, ...CLUES2, ...CLUES3, ...CLUES4 };
+export const CLUES: Record<string, Clue> = { ...CLUES1, ...CLUES2, ...CLUES3, ...CLUES4, ...CLUES5, ...CLUES6 };
 
 export const worldOf = (stage: Stage): number => WORLDS.findIndex((w) => w.stages.includes(stage));
 
@@ -36,26 +38,30 @@ export const ARCADE: { game: GameKind; room: string }[] = [
   { game: 'bellen', room: 'w2-bellen' }, { game: 'brouw', room: 'w2-brouw' }, { game: 'wie', room: 'w2-reiger' },
   { game: 'trein', room: 'w3-trein' }, { game: 'bonbon', room: 'w3-bonbon' }, { game: 'theater', room: 'w3-theater' },
   { game: 'sterren', room: 'w4-sterren' }, { game: 'pluis', room: 'w4-pluis' },
+  { game: 'doolhof', room: 'w5-doolhof' }, { game: 'sluip', room: 'w5-sluip' },
+  { game: 'recept', room: 'w6-recept' },
 ];
-/** Games that are only in the Speelhal and have no room in the story. */
+/** Games that are played differently in the Speelhal than in the story, or have no room there. */
 const ARCADE_ONLY: Stage[] = [
   { id: 'tweeling', game: 'tweeling', title: '', goal: t.twinGoal, newKeys: '', words: [], scene: 'machine', intro: [], outro: [], at: [0, 0] },
+  { id: 'recept', game: 'recept', title: '', goal: t.wishGoal, newKeys: '', words: [], wish: true, capitals: true, scene: 'torenkamer', intro: [], outro: [], at: [0, 0] },
 ];
-export const arcadeSource = (game: GameKind): Stage => [...STAGES, ...ARCADE_ONLY].find((x) => x.game === game)!;
+export const arcadeSource = (game: GameKind): Stage => [...ARCADE_ONLY, ...STAGES].find((x) => x.game === game)!;
 
-const ARCADE_LENGTH: Partial<Record<GameKind, number>> = { splash: 2, hap: 4, bellen: 6, trein: 7, tweeling: 5, bord: 7, stapel: 8 };
+const ARCADE_LENGTH: Partial<Record<GameKind, number>> = { splash: 2, hap: 4, bellen: 6, trein: 7, tweeling: 5, bord: 7, stapel: 8, doolhof: 8 };
 /** World 1 has too few letters for many short words, so loose pairs help out. */
 const FEW_LETTERS = 7;
 
 /** A free-play room: everything that can be typed with the letters known so far. */
 export function arcadeStage(game: GameKind, title: string, reached: Stage[]): Stage {
-  const letters = [...new Set(reached.map((x) => x.newKeys).join(''))];
+  // A comma or a whole sentence belongs to the game that was made for it.
+  const letters = [...new Set(reached.map((x) => x.newKeys).join(''))].filter((c) => /[a-z]/.test(c));
   const pairs = letters.length > FEW_LETTERS ? [] : letters.flatMap((a) => letters.filter((b) => b !== a).map((b) => a + b));
   const loose = game === 'splash' || game === 'hap' ? [...letters, ...pairs] : [];
-  const real = reached.flatMap((x) => x.words).filter((w) => w.length > 1 && (/[aeiou]/.test(w) || game === 'splash' || game === 'hap' || game === 'kart'));
+  const real = reached.flatMap((x) => x.words).filter((w) => /^[a-z]{2,}$/.test(w) && (/[aeiou]/.test(w) || game === 'splash' || game === 'hap' || game === 'kart'));
   const words = [...new Set([...loose, ...real])].filter((w) => w.length <= (ARCADE_LENGTH[game] ?? 99));
   // Bosses take turns once there are more of them.
-  const rooms = reached.filter((x) => x.game === game);
+  const rooms = ARCADE_ONLY.some((x) => x.game === game) ? [] : reached.filter((x) => x.game === game);
   const source = rooms[Math.floor(Math.random() * rooms.length)] ?? arcadeSource(game);
   return { ...source, id: `arcade-${game}`, title, newKeys: '', words, intro: [], outro: [], clue: undefined, pieces: undefined };
 }

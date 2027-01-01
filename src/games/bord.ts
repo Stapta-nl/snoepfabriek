@@ -97,7 +97,7 @@ export function bord(api: GameApi): Game {
     shown = false;
     choices.secret = true;
     choices.set(words.map((text, i): Plate => {
-      const label = wordLabel(text, -12, 12, text.length > 6 ? 29 : 34);
+      const label = wordLabel(text, -12, 12, text.length > 6 ? 32 : 34);
       const el = s('g', { class: 'jar' }, s('rect', { x: -94, y: -30, width: 188, height: 62, rx: 24, class: 'plate' }), label.el,
         s('circle', { cx: 76, cy: -22, r: 19, fill: COLORS[i], stroke: '#2a1430', 'stroke-width': 4 }), s('text', { x: 76, y: -14, 'font-size': 23 }, String(text.length)));
       plates.append(s('g', { transform: `translate(${300 + i * 200} 446)` }, el));

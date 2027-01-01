@@ -27,7 +27,7 @@ export function door(api: GameApi): Game {
   const row = h('div', { class: 'slots' }, ...slots);
   const history = h('div', { class: 'guesses' });
   const hint = h('p', { class: 'hint', role: 'status' });
-  const caps = new Map([...api.letters].sort().map((c) => [c, h('span', { class: 'lettercap' }, c.toUpperCase())]));
+  const caps = new Map([...api.letters].filter((c) => /[a-z]/.test(c)).sort().map((c) => [c, h('span', { class: 'lettercap' }, c.toUpperCase())]));
   const best = new Map<string, Mark>();
   const small = (api.stage.clues?.length ?? 0) > BIG_CLUES;
   const card = (clue: Clue) =>
@@ -70,6 +70,7 @@ export function door(api: GameApi): Game {
   hint.textContent = t.doorStart;
   return {
     el,
+    erases: true,
     key(ch) {
       if (locked) return;
       if (ch === 'Backspace') typed = typed.slice(0, -1);

@@ -1,3 +1,4 @@
+import { isShift } from '../core/typing';
 import { t } from '../content/nl';
 import { WORLDS } from '../content/worlds';
 import { ACHIEVEMENTS } from '../core/achievements';
@@ -14,12 +15,13 @@ export function trophyScreen(p: Profile): void {
       h('button', { class: 'btn primary', autofocus: true, onclick: back }, t.back)),
     h('h2', {}, t.keysTitle), h('p', {}, t.keysHelp),
     h('div', { class: 'mastery' }, ...[...WORLDS.filter((w, i) => w.stages.length && (!i || p.stages[WORLDS[i - 1]!.stages.at(-1)?.id ?? ''])).map((w) => w.keys).join('')].map((ch) => {
-      const k = p.keys[ch] ?? { hits: 0, misses: 0 };
+      // A Shift key has tries only.
+      const k = isShift(ch) ? { hits: p.attempts[ch]?.length ?? 0, misses: 0 } : p.keys[ch] ?? { hits: 0, misses: 0 };
       // Recent tries say more than old ones.
       const recent = p.attempts[ch];
       const accuracy = recent ? (recent.split('1').length - 1) / recent.length : k.hits ? k.hits / (k.hits + k.misses) : 0;
       return h('div', { class: 'cap', style: `--fill:${p.mastered.includes(ch) ? 100 : Math.round(accuracy * Math.min(1, k.hits / 30) * 100)}%` },
-        h('b', {}, ch.toUpperCase()), h('small', {}, p.mastered.includes(ch) ? '★' : k.hits ? `${Math.round(accuracy * 100)}%` : '–'));
+        h('b', isShift(ch) ? { class: 'wide' } : {}, isShift(ch) ? t.keyNames[ch] : ch.toUpperCase()), h('small', {}, p.mastered.includes(ch) ? '★' : k.hits ? `${Math.round(accuracy * 100)}%` : '–'));
     })),
     h('div', { class: 'trophies' }, ...ACHIEVEMENTS.map((a) => {
       const got = p.achievements.includes(a.id), value = got ? a.goal : Math.min(a.goal, a.value(p));
