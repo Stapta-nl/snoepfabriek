@@ -7,10 +7,11 @@ import { expect, test as base, type Page } from '@playwright/test';
 const URL = pathToFileURL(resolve('dist/index.html')).href;
 const ROOMS = ['w1-hal', 'w1-zuig', 'w1-siroop', 'w1-race', 'w1-deur', 'w1-baas',
   'w2-lelies', 'w2-koor', 'w2-bellen', 'w2-brouw', 'w2-lantaarn', 'w2-reiger', 'w2-baas',
-  'w3-trein', 'w3-regen', 'w3-bonbon', 'w3-mijn', 'w3-theater', 'w3-deur', 'w3-baas'];
+  'w3-trein', 'w3-regen', 'w3-bonbon', 'w3-mijn', 'w3-theater', 'w3-deur', 'w3-baas',
+  'w4-sterren', 'w4-regen', 'w4-pluis', 'w4-bord', 'w4-toren', 'w4-deur', 'w4-baas'];
 /** Riddles need thinking, so they have their own tests. */
-const RIDDLES = ['w1-deur', 'w2-reiger', 'w3-deur'];
-const WORLD_NAMES = ['De Donkere Fabriek', 'Het Limonademoeras', 'De Chocoladevulkaan'];
+const RIDDLES = ['w1-deur', 'w2-reiger', 'w3-deur', 'w4-deur'];
+const WORLD_NAMES = ['De Donkere Fabriek', 'Het Limonademoeras', 'De Chocoladevulkaan', 'De Suikerspinwolken'];
 const CLUES = ['spoor', 'spiegel', 'peddel', 'letters'];
 /** Game clock speed-up. Frames are capped at 0.1 s, so more than 6 gains nothing. */
 const FAST = 6;
@@ -168,6 +169,42 @@ test('the tasting room opens with what the clues have in common', async ({ page 
   await expect(page.locator('.stars .on')).toHaveCount(3);
 });
 
+test('the castle opens with the golden letters in the order of the pages', async ({ page }) => {
+  await openMap(page, 25, { clues: ['dagboek', 'blad3', 'blad1', 'blad4', 'blad2', 'blad5'] });
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect(page.locator('.door .clue')).toHaveCount(6);
+  await expect(page.locator('.door .clue-icon.golden')).toHaveText(['R', 'L', 'U', 'O', 'S']);
+  await page.keyboard.type('florus');
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+});
+
+test('the thundercloud can be made to laugh without a clock', async ({ page }) => {
+  await openMap(page, 26, { timed: false });
+  await page.locator('.node.here').click();
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+});
+
+test('on the rainbow path you may change your mind after one letter', async ({ page }) => {
+  await openMap(page, 23);
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  const words = await page.locator('.field .word').allTextContents();
+  await page.keyboard.press(words[0]![0]!);
+  // A key next to the right one would be a slip of the finger.
+  const rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+  const near = (a: string, b: string) => rows.some((r) => r.includes(a) && r.includes(b) && Math.abs(r.indexOf(a) - r.indexOf(b)) <= 1);
+  const other = words.find((w) => w[0] !== words[0]![0] && !near(w[0]!, words[0]![1]!));
+  if (other) {
+    await page.keyboard.press(other[0]!);
+    await expect(page.locator('.jar.now .typed')).toHaveText(other[0]!);
+  }
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+});
+
 test('a wrong tin in the bonbon bar costs nothing and is not a typing mistake', async ({ page }) => {
   await openMap(page, 15);
   await page.locator('.node.here').click();
@@ -257,7 +294,7 @@ test('losing opens a secret passage, and later a movement break', async ({ page 
 test('free play works for a game that was found, and keeps the streak', async ({ page }) => {
   await openMap(page, 2);
   await page.getByRole('button', { name: 'Speelhal' }).click();
-  await expect(page.locator('.cabinet:disabled')).toHaveCount(13);
+  await expect(page.locator('.cabinet:disabled')).toHaveCount(17);
   await page.locator('.cabinet.hap').click();
   await play(page);
   await expect(page.locator('.stars .on')).toHaveCount(3);

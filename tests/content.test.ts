@@ -5,11 +5,13 @@ import { FIRST_NAMES, INGREDIENTS, LAST_NAMES, SPELLS } from '../src/content/bre
 import { CHARACTER_OPTIONS } from '../src/content/character';
 import { MAX_LINE } from '../src/content/story';
 import { ARCADE, arcadeStage, CLUES, knownKeys, STAGES, WORLDS } from '../src/content/worlds';
+import { MORE_PICTURES, PICTURES, STACK, WOOLLY } from '../src/content/clouds';
 import { RIDDLES, withRiddle } from '../src/content/riddles';
 import { DOES, FILLINGS, HORN, MORE_FILLINGS, RIBBONS, WHERE, WHO } from '../src/content/volcano';
 import { ACHIEVEMENTS } from '../src/core/achievements';
-import { wordPicker } from '../src/core/typing';
-import { freshWord } from '../src/games/choices';
+import { TypedWord, wordPicker } from '../src/core/typing';
+import { changeMind, freshWord } from '../src/games/choices';
+import { starsOn } from '../src/games/sterren';
 import type { GameApi } from '../src/games/types';
 import { mix } from '../src/ui/bottle';
 import { heroMarkup } from '../src/ui/character';
@@ -22,6 +24,9 @@ test('every room only uses letters that were already taught', () => {
   for (const stage of STAGES) onlyKnown([...stage.words, ...(stage.boss?.burst ?? []), ...(stage.boss?.shields ?? []), stage.password ?? ''], stage.id);
   onlyKnown([...Object.keys(INGREDIENTS), ...SPELLS, ...FIRST_NAMES, ...LAST_NAMES], 'w2-brouw');
   onlyKnown(ANIMALS, 'w2-reiger');
+  onlyKnown(PICTURES.flatMap((x) => x.words!), 'w4-sterren');
+  onlyKnown(Object.keys(WOOLLY), 'w4-pluis');
+  onlyKnown(Object.keys(STACK), 'w4-toren');
   onlyKnown([HORN], 'w3-trein');
   onlyKnown([...Object.keys(FILLINGS), ...MORE_FILLINGS, ...RIBBONS], 'w3-bonbon');
   onlyKnown([...Object.keys(WHO), ...Object.keys(DOES), ...Object.keys(WHERE)], 'w3-theater');
@@ -29,6 +34,27 @@ test('every room only uses letters that were already taught', () => {
 
 test('every world teaches exactly the letters it promises', () => {
   for (const w of WORLDS) if (w.stages.length) expect(w.stages.map((x) => x.newKeys).join('').split('').sort()).toEqual([...w.keys].sort());
+});
+
+test('the star pictures have room for a letter at every corner', () => {
+  for (const x of PICTURES) expect(x.words!.join('').length, x.name).toBeGreaterThanOrEqual(x.path.length - 1);
+  for (const x of [...PICTURES, ...MORE_PICTURES]) for (const n of [x.path.length - 1, 16]) {
+    const points = starsOn(x.path, n);
+    expect(points.length, x.name).toBe(Math.max(n, x.path.length - 1) + 1);
+    for (let i = 1; i < points.length; i++) expect(Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]), x.name).toBeGreaterThan(38);
+  }
+});
+
+test('after one letter you may change your mind, but a slip of the finger is a mistake', () => {
+  const option = (text: string) => ({ word: new TypedWord(text), el: undefined as never, update() {} });
+  const items = [option('koek'), option('wafel'), option('iets')];
+  items[0]!.word.type('k');
+  expect(changeMind(items, 'i')).toBeUndefined();
+  expect(changeMind(items, 'w')).toBe(items[1]);
+  expect(items[0]!.word.pos).toBe(0);
+  items[0]!.word.type('k');
+  items[0]!.word.type('o');
+  expect(changeMind(items, 'w')).toBeUndefined();
 });
 
 test('references exist and ids are unique', () => {

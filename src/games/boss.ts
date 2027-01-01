@@ -3,10 +3,10 @@ import type { Attack } from '../content/stage';
 import { sound } from '../core/audio';
 import { TypedWord } from '../core/typing';
 import { behind } from '../ui/backdrops';
-import { DRAAK, GORGEL, heroMarkup, KOLOS } from '../ui/character';
+import { BUI, DRAAK, GORGEL, heroMarkup, KOLOS } from '../ui/character';
 import { markup, s, set, wordLabel } from '../ui/dom';
 import { Choices, differentWords, type Option } from './choices';
-import { cover, floatText, hearts, jolt, moveTo, pick, zoom } from './fx';
+import { cover, floatText, hearts, jolt, moveTo, pick, shuffled, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
 const LIVES = 5, DAMAGE = 1.5, DIZZY_DAMAGE = 0.35;
@@ -23,6 +23,9 @@ const WIDE_PLACES = [[650, 235], [785, 205], [865, 245], [715, 215]] as const;
 /** On a small screen the boss floats above the pads instead of next to them. */
 const SMALL_PADS = [325, 500, 675], SMALL_PLACES = [[420, 150], [560, 130], [610, 155], [480, 140]] as const;
 
+/** To tickle with. */
+const FEATHER = '<path d="M-34 26Q-26-22 30-34Q36 6-8 20Z" fill="#bfeaff" stroke="#2a1430" stroke-width="4" stroke-linejoin="round"/><path d="M-44 36L18-20" stroke="#2a1430" stroke-width="4" stroke-linecap="round"/>';
+
 interface Spot extends Option { pad: number }
 
 /** The boss moves about and shows what he is going to do; every word is a dodge, a jump or a throw. */
@@ -31,15 +34,16 @@ export function boss(api: GameApi): Game {
   let PADS = WIDE_PADS, PLACES: readonly (readonly [number, number])[] = WIDE_PLACES;
   /** Room for the word at the bottom. */
   let room = W;
-  const look = markup({ gorgel: GORGEL, kolos: KOLOS, draak: DRAAK }[fight.who]);
+  const look = markup({ gorgel: GORGEL, kolos: KOLOS, draak: DRAAK, bui: BUI }[fight.who]);
   // The animated groups carry no transform of their own, because an animation would replace it.
   const body = s('g', {}, s('g', { transform: 'scale(.82)' }, look));
   const bossBox = s('g', { class: 'hopper slow' }, body);
   const hero = markup(heroMarkup(api.profile.character));
-  const heroBody = s('g', {}, hero);
+  const balloon = s('g', { class: 'off' }, s('path', { d: 'M0-44V-84', stroke: '#fff6dc', 'stroke-width': 4 }), s('text', { y: -84, 'font-size': 62 }, '🎈'));
+  const heroBody = s('g', {}, balloon, hero);
   const heroBox = s('g', { class: 'hopper' }, heroBody);
   // Placed by a wrapper, because pads are animated.
-  const pads = PADS.map(() => s('ellipse', { rx: 72, ry: 19, class: fight.who === 'gorgel' ? 'leaf' : 'leaf biscuit' }));
+  const pads = PADS.map(() => s('ellipse', { rx: 72, ry: 19, class: fight.who === 'gorgel' ? 'leaf' : fight.who === 'bui' ? 'leaf fluffy' : 'leaf biscuit' }));
   const warning = s('g', { class: 'warning-mark' }, s('ellipse', { rx: 78, ry: 23 }), s('text', { y: -14, 'font-size': 44 }, '!'));
   const shield = s('g');
   const effects = s('g');
@@ -51,20 +55,22 @@ export function boss(api: GameApi): Game {
   const timerTrack = s('rect', { x: 330, y: 384, width: 340, height: 10, rx: 5, class: 'track' });
   const timer = s('rect', { x: 330, y: 384, width: 340, height: 10, rx: 5, fill: '#ffd23f' });
   const words = s('g');
-  const water = fight.who === 'gorgel' ? 'swamp-water' : 'choco';
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `field ${fight.who === 'gorgel' ? 'swamp' : fight.who === 'draak' ? 'volcano' : ''}` },
-    backdrop, s('path', { d: 'M-900 330Q-625 312-500 330T-250 330T0 330T250 330T500 330T750 330T1000 330T1250 330T1500 330T1900 330V500H-900Z', class: water }),
+  const water = fight.who === 'gorgel' ? 'swamp-water' : fight.who === 'bui' ? 'cloud-floor' : 'choco';
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `field ${fight.who === 'gorgel' ? 'swamp' : fight.who === 'draak' ? 'volcano' : fight.who === 'bui' ? 'storm' : ''}` },
+    backdrop, s('path', { d: 'M-900 330Q-625 312-500 330T-250 330T0 330T250 330T500 330T750 330T1000 330T1250 330T1500 330T1900 330V1100H-900Z', class: water }),
     ...padBoxes, warning, bossBox, heroBox, shield, effects, life.el, health, timerTrack, timer, words);
 
   const choices = new Choices<Spot>(api);
   let hp = fight.health, lives = LIVES, pad = 1, place = 0;
-  let mode: 'attack' | 'throw' | 'dizzy' | 'rest' = 'attack', attack: Attack = 'spit';
+  let mode: 'attack' | 'throw' | 'dizzy' | 'rest' | 'land' = 'attack', attack: Attack = 'spit';
   let throws = 0, round = 0, burst = 0, slips = 0, left = 0, total = 1, last = '', over = false, rest = 0;
   /** The first sentence of a fight gets reading time: its clock starts at the first good letter. */
   let waiting = false, sentences = 0;
 
   const phase = () => Math.min(fight.phases.length - 1, Math.floor((1 - hp / fight.health) * fight.phases.length));
   const at = () => PLACES[place]!;
+  /** While floating, the hero hangs above the pads and the lightning. */
+  const heroAt = () => moveTo(heroBox, PADS[pad]!, PAD_Y - (mode === 'land' ? (PADS === SMALL_PADS ? 130 : 160) : 56));
 
   function moveBoss(): void {
     place = pick(PLACES.map((_, i) => i).filter((i) => i !== place));
@@ -96,6 +102,9 @@ export function boss(api: GameApi): Game {
       body.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${-x + 200}px,${225 - y}px) rotate(-14deg)`, offset: 0.45 }, { transform: `translate(${-x - 260}px,${120 - y}px)`, offset: 0.7 }, { transform: `translate(${1250 - x}px,0)`, offset: 0.71 }, { transform: 'translate(0,0)' }], { duration: 1100 });
     } else if (attack === 'breath') {
       [0, 1, 2, 3, 4].forEach((i) => setTimeout(() => { if (el.isConnected) fly(s('text', { 'font-size': 62 }, '🔥'), at(), [PADS[pad]! + (lands ? 0 : 92), PAD_Y - 40 - (i % 3) * 26], 20); }, i * 170));
+    } else if (attack === 'bolt') {
+      PADS.forEach((x, i) => setTimeout(() => { if (el.isConnected) { fly(s('text', { 'font-size': 84 }, '⚡'), [x, 60], [x, PAD_Y - 6], 0); jolt(pads[i]!, 'pulse-once'); } }, i * 90));
+      sound.quake();
     } else {
       fly(s('path', { d: 'M-90 40Q-80-60 10-62Q70-50 40-22Q20-34 6-14Q0 20 90 40Z', class: 'wave' }), [at()[0], PAD_Y - 10], [-140, PAD_Y - 10], 0);
     }
@@ -130,14 +139,18 @@ export function boss(api: GameApi): Game {
     warning.classList.remove('show');
     pads.forEach((x) => x.classList.remove('hot'));
     body.classList.toggle('dizzy', mode === 'dizzy');
-    timer.classList.toggle('off', !api.timed || mode === 'dizzy');
-    timerTrack.classList.toggle('off', !api.timed || mode === 'dizzy');
+    const calm = !api.timed || mode === 'dizzy' || mode === 'land';
+    timer.classList.toggle('off', calm);
+    timerTrack.classList.toggle('off', calm);
+    balloon.classList.toggle('off', mode !== 'land');
     if (mode === 'dizzy') return choices.set([plate(pick(fight.burst), 'plate gold')]);
     if (mode === 'throw') {
       const spot = plate(api.nextWord(), 'plate');
       clock(5 + 1.5 * spot.word.text.length);
       return choices.set([spot]);
     }
+    // A moment without a clock: choose a cloud and come down.
+    if (mode === 'land') return choices.set(offerPads(shuffled([0, 1, 2]).slice(0, 2)));
     const options = fight.phases[phase()]!;
     attack = pick(options.length > 1 ? options.filter((a) => a !== last) : options);
     last = attack;
@@ -152,6 +165,16 @@ export function boss(api: GameApi): Game {
       waiting = !sentences++;
       return choices.set([spot]);
     }
+    if (attack === 'bolt') {
+      const spot = plate(api.nextWord(), 'plate jump');
+      pads.forEach((x) => x.classList.add('hot'));
+      // Far away from the hero, so that there is room to float.
+      place = PLACES.reduce((best, p, i) => (Math.abs(p[0] - PADS[pad]!) > Math.abs(PLACES[best]![0] - PADS[pad]!) ? i : best), 0);
+      moveTo(bossBox, at()[0], at()[1]);
+      floatText(el, t.bossBolt, 500, 200);
+      clock(3 + 1.5 * spot.word.text.length);
+      return choices.set([spot]);
+    }
     if (attack !== 'spit') {
       const spot = plate(api.nextWord(), 'plate jump');
       floatText(el, attack === 'roll' ? t.bossRoll : attack === 'swoop' ? t.bossSwoop : t.bossWave, PADS[pad]!, 210);
@@ -161,15 +184,20 @@ export function boss(api: GameApi): Game {
     moveTo(warning, PADS[pad]!, PAD_Y);
     warning.classList.add('show');
     const free = PADS.map((_, i) => i).filter((i) => i !== pad);
-    const spots = differentWords(api, 2).map((word, i): Spot => {
+    const spots = offerPads(free);
+    clock(3 + 1.3 * Math.max(...spots.map((o) => o.word.text.length)));
+    choices.set(spots);
+  }
+
+  /** A word at each of two pads. */
+  function offerPads(free: number[]): Spot[] {
+    return differentWords(api, 2).map((word, i): Spot => {
       const label = wordLabel(word.text, 0, 299, word.text.length > 6 ? 27 : 34);
       const half = Math.max(52, word.text.length * 10 + 16);
       const g = s('g', { class: 'spot' }, s('rect', { x: -half, y: 262, width: half * 2, height: 52, rx: 24, class: 'plate' }), label.el);
       words.append(s('g', { transform: `translate(${PADS[free[i]!]!} 0)` }, g));
       return { word, el: g, update: label.update, pad: free[i]! };
     });
-    clock(3 + 1.3 * Math.max(...spots.map((o) => o.word.text.length)));
-    choices.set(spots);
   }
 
   function hurtBoss(amount: number): void {
@@ -186,12 +214,14 @@ export function boss(api: GameApi): Game {
 
   /** From escaping to throwing, and round again until he is dizzy. */
   function advance(): void {
-    if (mode === 'attack' || mode === 'rest') { mode = 'throw'; throws = 0; }
+    if (mode === 'attack' || mode === 'rest' || mode === 'land') { mode = 'throw'; throws = 0; }
     else if (mode === 'throw' && ++throws >= THROWS) {
       if (++round >= ROUNDS) {
         round = burst = 0;
         mode = 'dizzy';
         sound.power();
+        // The same throw can also make him angry; this message says what to do.
+        el.querySelectorAll('.float-text').forEach((x) => x.remove());
         floatText(el, t.dizzy, 500, 150);
       } else mode = 'attack';
     } else if (mode === 'dizzy') mode = 'attack';
@@ -220,10 +250,10 @@ export function boss(api: GameApi): Game {
   /** Everything that does not move by itself. */
   function arrange(): void {
     padBoxes.forEach((x, i) => set(x, { transform: `translate(${PADS[i]} ${PAD_Y})` }));
-    moveTo(heroBox, PADS[pad]!, PAD_Y - 56);
+    heroAt();
     moveTo(bossBox, at()[0], at()[1]);
     moveTo(warning, PADS[pad]!, PAD_Y);
-    if (mode === 'attack' && attack === 'spit') choices.items.forEach((o) => set(o.el.parentElement!, { transform: `translate(${PADS[o.pad]} 0)` }));
+    if (mode === 'land' || (mode === 'attack' && attack === 'spit')) choices.items.forEach((o) => set(o.el.parentElement!, { transform: `translate(${PADS[o.pad]} 0)` }));
   }
 
   life.update(lives);
@@ -269,12 +299,26 @@ export function boss(api: GameApi): Game {
         jolt(heroBody, 'toss');
         sound.pop();
         const [x, y] = at();
-        fly(s('text', { 'font-size': 44 }, pick(fight.who === 'draak' ? ['🧊', '🍦', '🍨', '🍧'] : ['🍬', '🍭', '🍩', '🧁'])), [PADS[pad]!, PAD_Y - 60], [x, y], 130);
+        fly(fight.who === 'bui' ? markup(FEATHER) : s('text', { 'font-size': 44 }, pick(fight.who === 'draak' ? ['🧊', '🍦', '🍨', '🍧'] : ['🍬', '🍭', '🍩', '🧁'])), [PADS[pad]!, PAD_Y - 60], [x, y], 130);
         hurtBoss(DAMAGE);
         if (over) return;
         return advance();
       }
+      if (mode === 'land') {
+        pad = done.pad;
+        jolt(heroBody, 'dip');
+        sound.pop();
+        advance();
+        return heroAt();
+      }
       const from = pad;
+      if (attack === 'bolt') {
+        strike(false, from);
+        mode = 'land';
+        heroAt();
+        next();
+        return floatText(el, t.bossLand, 500, 130);
+      }
       if (attack === 'breath') {
         // The fire melts on the ice; nothing to type for a moment, so the hands can relax.
         strike(false, from);
@@ -294,7 +338,7 @@ export function boss(api: GameApi): Game {
     tick(dt) {
       if (over) return;
       if (mode === 'rest') { if ((rest -= dt) <= 0) advance(); return; }
-      if (!api.timed || mode === 'dizzy' || waiting) return;
+      if (!api.timed || mode === 'dizzy' || mode === 'land' || waiting) return;
       left -= dt;
       set(timer, { width: Math.max(0, left / total) * 340 });
       if (left > 0) return;

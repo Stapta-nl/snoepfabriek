@@ -21,13 +21,13 @@
 | Codedeur | Guess the word with coloured marks and nuggets | Recall without key hints |
 | Baas | Dodge, jump, throw back, a weak moment | Words under light pressure |
 
-The games of worlds 2 and 3 are described below.
+The games of worlds 2, 3 and 4 are described below.
 
 All characters are original; other games are inspiration for the feel only.
 
 ## Worlds
 
-Worlds 1, 2 and 3 are built. The rest is the plan. To build the next one, start with [new-world.md](new-world.md).
+Worlds 1 to 4 are built. The rest is the plan. To build the next one, start with [new-world.md](new-world.md).
 
 | World | New letters | Mystery |
 | --- | --- | --- |
@@ -93,6 +93,27 @@ Designed before children had played world 2, so it keeps to what worked and has 
 - **Sentences under fire** get more time per letter than words, the first one waits for the first letter, half a shield saves the heart, and a finished shield gives 1.5 seconds of rest.
 - **Finger load:** no words with M next to U or N next to U (one finger jumping two rows). `wow` ties only two of the five ribbons, because it is all ring fingers. The theatre pauses 3 seconds after an act.
 
+## World 4: De Suikerspinwolken
+
+Made after the first playtest of worlds 2 and 3. Falling sweets, the theatre, the code door and the dragon were liked best. Choosing
+between tins in the bonbon bar was hardest, and *honing* took five guesses.
+
+| Room | Game | Verb | Letters | How it works |
+| --- | --- | --- | --- | --- |
+| w4-sterren | sterren | draw | v p | Every letter flies the dragon to the next star and draws a line. Four pictures; the last word is what it is. Cannot be lost |
+| w4-regen | hap | catch | | Candyfloss rains down: whole words, 16 to eat. The hero grows a beard of it |
+| w4-pluis | pluis | uncover, guess | b c | Each letter pulls a tuft of wool off an animal. After one word three names appear: type the name, or pull on. Five animals. Cannot be lost |
+| w4-bord | bord | plan | | A board game of 50 clouds: a word of five letters is five steps. Wake sleeping animals, mind rainbows and slides. Every plate shows its steps and where it lands. Cannot be lost |
+| w4-toren | stapel | stack | z | Choose one of two things and lower it letter by letter, ten high. A mistake makes that layer crooked; the next good one straightens it, nothing falls. Cannot be lost |
+| w4-deur | door | deduce | | The thief's name, *florus*: the golden first letters of five diary pages, in the order of the page numbers, after the F on the cover |
+| w4-baas | boss | dodge, float, tickle | | De Brombui refuses to cry. Lightning hits every cloud: float up on a balloon, then choose where to land, without a clock |
+
+- **Changing your mind is no mistake.** When one letter of a word has been typed and the next key starts another option, that option is taken instead. A neighbour of the expected key still counts as a slip. The bonbon bar works like this too.
+- **Guessing is thinking.** In the wool and on the board a wrong first letter is no typing mistake. After a few quiet seconds, or wrong starts, the right one is suggested.
+- **Hands rest inside the games:** after each picture of stars, after each animal, and halfway up the tower.
+- **Story:** the diary shows that the thief was kind about Dora. Now they know his name, Dora writes him a letter, and his answer gives away where he is.
+- **Finger load:** V comes before B, with a room in between, because they share a finger; P and Z (little fingers) are four rooms apart. No words with one finger jumping two rows (br, vr, bt, vt, ce, nu, mu).
+
 ## Overview for parents
 
 *Voor ouders* in the settings shows what is in the play data before a parent downloads it (`src/core/overview.ts`, `src/screens/parents.ts`).
@@ -122,6 +143,9 @@ Designed before children had played world 2, so it keeps to what worked and has 
 | Level 8 (2800) | cape |
 | Prize *Vingers thuis* | medaille |
 | Prize *Proeverij* | robot |
+| Prize *Vierde receptstuk* | regenboog |
+| Prize *Scherpe ogen* | wolk |
+| Prize *Slimme stappen* | paraplu |
 
 - **"Nieuw"** marks open parts the player has not seen in the editor yet, just earned or added in an update, and a small mark on *Mijn held* points there. Looking once clears it. Nothing is ever temporary.
 - **Locked parts say how to earn them** when chosen with the mouse or the arrow keys.

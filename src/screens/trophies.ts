@@ -13,7 +13,7 @@ export function trophyScreen(p: Profile): void {
     h('header', { class: 'bar' }, h('h1', {}, t.trophies), h('span', { class: 'stat' }, `${p.achievements.length}/${ACHIEVEMENTS.length}`),
       h('button', { class: 'btn primary', autofocus: true, onclick: back }, t.back)),
     h('h2', {}, t.keysTitle), h('p', {}, t.keysHelp),
-    h('div', { class: 'mastery' }, ...[...WORLDS.filter((_, i) => !i || p.stages[WORLDS[i - 1]!.stages.at(-1)?.id ?? '']).map((w) => w.keys).join('')].map((ch) => {
+    h('div', { class: 'mastery' }, ...[...WORLDS.filter((w, i) => w.stages.length && (!i || p.stages[WORLDS[i - 1]!.stages.at(-1)?.id ?? ''])).map((w) => w.keys).join('')].map((ch) => {
       const k = p.keys[ch] ?? { hits: 0, misses: 0 };
       // Recent tries say more than old ones.
       const recent = p.attempts[ch];

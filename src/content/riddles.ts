@@ -43,6 +43,19 @@ export const RIDDLES: Riddle[] = [
   ['kameel', 'Ik loop door het zand en kan heel lang zonder water.', 'Ik ben een dier met twee bulten.'],
   ['gitaar', 'Ik heb een hals en een buik, maar geen hoofd.', 'Ik maak muziek met zes snaren.'],
   ['sneeuw', 'Ik ben wit en ik val zonder geluid.', 'Van mij maak je een pop met een wortel als neus.'],
+  // Letters of world 4.
+  ['banaan', 'Ik ben krom en geel.', 'Apen zijn dol op mij. Je moet mij eerst pellen.'],
+  ['boek', 'Ik heb een rug, maar geen benen.', 'Ik zit vol bladzijden. Je leest mij.'],
+  ['ballon', 'Ik ben vol, maar er zit alleen lucht in mij.', 'Ik hang op feestjes. Prik mij niet lek!'],
+  ['spook', 'Ik zeg boe! Maar ik besta niet echt.', 'Ik draag een wit laken en ik zweef.'],
+  ['robot', 'Ik ben van metaal en ik word nooit moe.', 'Ik ben een machine die kan lopen en praten.'],
+  ['vis', 'Ik slaap met mijn ogen open.', 'Ik woon in het water en ik heb vinnen.'],
+  ['zon', 'Overdag ben ik er. ’s Nachts ben ik weg.', 'Ik ben geel en ik maak de hele aarde warm.'],
+  ['pizza', 'Ik ben rond, maar ik kom in een vierkante doos.', 'Op mij zitten kaas en tomaat.'],
+  ['bezem', 'Ik sta in de kast. Heksen vliegen op mij!', 'Met mij veeg je de vloer.'],
+  ['paard', 'Ik slaap vaak staand.', 'Een ridder rijdt op mij. Ik zeg: hinnik!'],
+  ['vlag', 'Ik wapper aan een stok.', 'Ik ben rood, wit en blauw.'],
+  ['appel', 'Sneeuwwitje nam een hap van mij. Niet slim!', 'Ik ben fruit. Ik ben rood of groen en ik groei aan een boom.'],
 ];
 
 /** Words of this session, so that they only come back when all others have had a turn. */

@@ -27,7 +27,7 @@ function tone(freq: number, length: number, type: OscillatorType, volume: number
 const tune = (notes: number[], step: number) => notes.forEach((n, i) => tone(n, step * 1.8, 'triangle', 0.14, i * step));
 
 /** Everyone babbles at their own pitch. */
-const VOICES: Record<string, number> = { hero: 420, spekkie: 560, karamel: 330, drop: 190, kolos: 95, vlek: 130, schim: 150, gorgel: 105, reiger: 480, kikker: 240, mol: 280, draak: 100 };
+const VOICES: Record<string, number> = { hero: 420, spekkie: 560, karamel: 330, drop: 190, kolos: 95, vlek: 130, schim: 150, gorgel: 105, reiger: 480, kikker: 240, mol: 280, draak: 100, bui: 90 };
 
 export const sound = {
   mute: (on: boolean) => { muted = on; },

@@ -156,5 +156,5 @@ export const CLUES3: Record<string, Clue> = {
   bon: { icon: '🧾', title: 'Een oude bon', text: '“Voor F: thee. Graag zoet, maar zonder suiker!” Wat doet hij er dan in?' },
   foto: { icon: '🖼️', title: 'Een oude foto', text: 'Dora lacht. Naast haar staat iemand met een schort en een zilveren lepel. Zijn gezicht is eraf gescheurd.' },
   verhaal: { icon: '🎭', title: 'Het verhaal van Dora', text: 'Haar beste proever proefde niets meer. Zij stuurde hem weg. Waar zou hij nu zijn?' },
-  dagboek: { icon: '📕', title: 'Een lege kaft', text: '“Dagboek van F.” De bladzijden zijn weggewaaid. Omhoog, naar de roze wolken!' },
+  dagboek: { icon: '📕', title: 'De kaft van F', text: '“Dagboek van F.” De bladzijden zijn weggewaaid. Omhoog, naar de roze wolken!' },
 };

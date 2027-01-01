@@ -4,6 +4,7 @@ import type { Profile } from '../core/profile';
 import { show } from '../ui/app';
 import { portrait } from '../ui/character';
 import { bottleMarkup } from '../ui/bottle';
+import { clueIcon } from '../ui/clue';
 import { h, markup, s } from '../ui/dom';
 import { mapScreen } from './map';
 
@@ -13,7 +14,7 @@ export function bookScreen(p: Profile): void {
     h('header', { class: 'bar' }, h('h1', {}, t.book), h('button', { class: 'btn primary', autofocus: true, onclick: back }, t.back)),
     h('h2', {}, t.clues),
     h('div', { class: 'clue-grid' }, ...Object.entries(CLUES).map(([id, c]) => p.clues.includes(id)
-      ? h('div', { class: 'clue' }, h('span', { class: 'clue-icon' }, c.icon), h('div', {}, h('strong', {}, c.title), h('p', {}, c.text)))
+      ? h('div', { class: 'clue' }, clueIcon(c), h('div', {}, h('strong', {}, c.title), h('p', {}, c.text)))
       : h('div', { class: 'clue missing' }, h('span', { class: 'clue-icon' }, '?'), h('p', {}, t.noClue)))),
     h('h2', {}, t.brews),
     p.brews.length ? h('div', { class: 'bottles' }, ...[...p.brews].reverse().map((b) => h('figure', {}, s('svg', { viewBox: '-60 -95 120 180', 'aria-hidden': 'true' }, markup(bottleMarkup(b.parts))), h('figcaption', {}, b.name)))) : h('p', { class: 'small' }, t.noBrews),
