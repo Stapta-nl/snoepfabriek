@@ -87,6 +87,28 @@ test('the animal riddle is solved by sending away who does not fit', async ({ pa
   await expect(page.locator('.stars .on')).toHaveCount(3);
 });
 
+test('the answer of an animal stays, above the animal, when the screen gets another size', async ({ page }) => {
+  await openMap(page, 11);
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await page.keyboard.type('eend');
+  for (const [width, height, small] of [[390, 844, true], [1280, 720, false]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(page.locator('.field.small')).toHaveCount(small ? 1 : 0);
+    await expect(page.locator('.say')).toContainText('Ik heb wél veren!');
+    const [bubble, duck] = await page.evaluate(async () => {
+      const both = [document.querySelector('.say')!, [...document.querySelectorAll('.hopper')].find((x) => x.textContent!.includes('eend'))!];
+      // The animals glide to their new places first.
+      await Promise.all(both.flatMap((x) => x.getAnimations()).map((x) => x.finished));
+      return both.map((x) => { const r = x.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; });
+    });
+    expect(bubble!.left).toBeLessThan(duck!.right);
+    expect(bubble!.right).toBeGreaterThan(duck!.left);
+    expect(bubble!.top).toBeLessThan(duck!.bottom);
+    expect(bubble!.bottom).toBeGreaterThan(duck!.top - 40);
+  }
+});
+
 for (const [game, done] of [['splash', 6], ['hap', 6], ['kart', 6], ['boss', 13], ['bellen', 13]] as const) {
   test(`${game} can be played without a clock`, async ({ page }) => {
     await openMap(page, done, { timed: false });
