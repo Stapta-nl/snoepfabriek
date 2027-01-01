@@ -44,10 +44,21 @@ export function wie(api: GameApi): Game {
   let typed = '';
   let left = suspects, q = 0, wrong = 0, mistakes = 0, over = false;
 
-  function say(who: Suspect, text: string): void {
+  /** What an animal says now. */
+  let said: { who: Suspect; text: string } | undefined;
+
+  /** Draws the bubble above the animal that speaks; again after the field or the seats have changed. */
+  function bubble(): void {
+    if (!said) return speech.replaceChildren();
+    const { who, text } = said;
     const [x, y] = who.box.style.transform.match(/-?[\d.]+/g)!.map(Number);
     const half = 24 + text.length * 6.2, cx = Math.min(see.right - half - 10, Math.max(see.left + half + 10, x!));
     speech.replaceChildren(s('rect', { x: cx - half, y: y! - 98, width: half * 2, height: 42, rx: 16, fill: '#fff6dc' }), s('text', { x: cx, y: y! - 70, 'font-size': 22 }, text));
+  }
+
+  function say(who: Suspect, text: string): void {
+    said = { who, text };
+    bubble();
     jolt(speech, 'pop-in');
   }
 
@@ -89,7 +100,8 @@ export function wie(api: GameApi): Game {
       set(task, { y: small ? 44 : 96, 'font-size': small ? 28 : 24 });
       sayAgain(task, small ? see.right - see.left - 20 : undefined);
       suspects.forEach((x, i) => { if (left.includes(x)) seat(x.box, i); });
-      speech.replaceChildren();
+      // The first call comes one frame after the start, when a quick player can already have an answer.
+      bubble();
     },
     get linger() { return over ? 2.2 : 1; },
     key(ch) {
@@ -125,7 +137,8 @@ export function wie(api: GameApi): Game {
         return;
       }
       sound.pop();
-      speech.replaceChildren();
+      said = undefined;
+      bubble();
       done.box.classList.add('leaving');
       moveTo(done.box, 1250, 300);
       left = left.filter((x) => x !== done);
