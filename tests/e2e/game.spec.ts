@@ -124,6 +124,34 @@ for (const [game, done] of [['splash', 6], ['hap', 6], ['kart', 6], ['boss', 13]
   });
 }
 
+for (const room of ['w2-bellen', 'w3-regen', 'w4-regen']) {
+  test(`${room} without a clock goes on after the space bar has emptied the screen`, async ({ page }) => {
+    const i = ROOMS.indexOf(room);
+    await openMap(page, i + 1, { timed: false });
+    await page.locator('.node').nth(i - ROOMS.findIndex((r) => r.startsWith(room.slice(0, 2)))).click();
+    const ready = page.locator('.ready.show'), screen = page.locator('main.play');
+    await expect(screen).toBeVisible();
+    while (!(await ready.count())) await page.keyboard.press((await screen.getAttribute('data-expect'))!);
+    await page.keyboard.press('Space');
+    await expect(screen).toHaveAttribute('data-expect', /./);
+    await expect(page.locator('.candy:not(.sucked):not(.freed)')).toHaveCount(3);
+    await play(page);
+    await expect(page.locator('.stars .on')).toHaveCount(3);
+  });
+}
+
+test('without a clock, new sweets come when mistakes made the others disappear', async ({ page }) => {
+  await openMap(page, 6, { timed: false });
+  await page.getByRole('button', { name: 'Speelhal' }).click();
+  await page.locator('.cabinet.hap').click();
+  // Sixteen mistakes for each of the three sweets, with two hearts to spare.
+  for (let i = 0; i < 48; i++) await page.keyboard.press('1');
+  await expect(page.locator('.heart.empty')).toHaveCount(3);
+  await expect(page.locator('.candy')).toHaveCount(3);
+  await play(page);
+  await expect(page.locator('.result')).toBeVisible();
+});
+
 for (const [game, done] of [['sprong', 6], ['koor', 6], ['lantaarn', 6], ['brouw', 13], ['trein', 20], ['bonbon', 20], ['theater', 20]] as const) {
   test(`${game} can be played freely`, async ({ page }) => {
     await openMap(page, done);
