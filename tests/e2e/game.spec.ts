@@ -646,6 +646,8 @@ test('a small exercise comes between two games, ignores stray keys and can win a
   const saved = await page.evaluate(() => JSON.parse(localStorage.snoepfabriek).profiles[0]);
   expect(saved.gym).toHaveLength(10);
   expect(saved.breaks).toBe(0);
+  // The end stays long enough to read it, also when somebody keeps pressing keys.
+  await expect(page.getByRole('button', { name: 'Verder' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('.story')).toBeVisible();
 });

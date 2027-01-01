@@ -48,7 +48,7 @@ export const GYM: Record<'fingers' | 'wrists' | 'eyes', Exercise[]> = {
     { id: 'hide', text: 'Je duim verstopt zich bij je pink. En springt weer tevoorschijn!', seconds: 12, step: 1.5, poses: [{ thumb: [30, 26], spread: 0.3 }, OPEN] },
     { id: 'thumbs', text: 'Draai rondjes met je duimen. En nu de andere kant op!', seconds: 12, step: 0.375,
       poses: [...Array.from({ length: 16 }, (_, i) => thumbs[i % 4]!), ...Array.from({ length: 16 }, (_, i) => thumbs[3 - (i % 4)]!)] },
-    { id: 'spider', text: 'Vingertoppen tegen elkaar. De spin doet zachte kniebuigingen!', seconds: 12, step: 1.5, poses: [{ ...FACING, x: 0, spread: 0.9 }, { ...FACING, x: 34, e: 0.72, spread: 0.9 }] },
+    { id: 'spider', text: 'Vingertoppen tegen elkaar. De spin doet zachte kniebuigingen!', seconds: 12, step: 1.5, poses: [{ ...FACING, x: 10, e: [1.16, 0.89, 1, 1.57], spread: 0, thumb: [-76, -96] }, { ...FACING, x: 52, e: [0.79, 0.58, 0.66, 1.1], spread: 0, thumb: [-84, -68] }] },
     { id: 'twins', text: 'Kusjes! Links vanaf je wijsvinger, rechts vanaf je pink. In de war? Mag!', seconds: 20, step: 2,
       poses: [[index, little], [middle, ring], [ring, middle], [little, index], [ring, middle], [middle, ring]], joke: 'Oeps, mijn pootjes zitten in de knoop!' },
   ],

@@ -71,3 +71,8 @@ test('saves from before the finger gym keep working', () => {
   expect(parseProfile({ id: 'a', name: 'A', breaks: 3 })).toMatchObject({ breaks: 3, gym: [] });
   expect(parseProfile({ id: 'a', name: 'A', gym: ['kiss', 3, 'kiss'] })!.gym).toEqual(['kiss']);
 });
+
+test('no two animations share a name, because the last one would replace the other', () => {
+  const names = [...css.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]);
+  expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+});

@@ -52,13 +52,19 @@ export function withBreak(p: Profile, next: () => void, mini = false): void {
 /** Two hands around the eyes; shown with the exercise "binoculars". */
 const goggles = (color: string, frog = false) => markup([-1, 1].map((side) => `<g transform="scale(${side} 1)${frog ? ' translate(6 -34)' : ''}" fill="none" stroke-linecap="round"><path d="M40 12Q66 8 46-4" stroke="#2a1430" stroke-width="20"/><path d="M40 12Q66 8 46-4" stroke="${color}" stroke-width="12"/><circle cx="18" cy="-2" r="17" stroke="#2a1430" stroke-width="15"/><circle cx="18" cy="-2" r="17" stroke="${color}" stroke-width="8"/></g>`).join(''), { class: 'goggles' });
 
+/** Milliseconds to read how it ended, before a key goes on. */
+const READ_FIRST = 1500;
+
+/** Two arms crossed in front; shown with the move "hug". */
+const hugging = (color: string) => markup([-1, 1].map((side) => `<g transform="scale(${side} 1)" fill="none" stroke-linecap="round"><path d="M38 12Q36 42-14 37" stroke="#2a1430" stroke-width="20"/><path d="M38 12Q36 42-14 37" stroke="${color}" stroke-width="12"/></g>`).join(''), { class: 'hugging' });
+
 /** The parts that both breaks share. `figures`: where the hero and Spekkie stand, and how big. */
 function breakParts(p: Profile, title: string, cls: string, figures: [hero: [number, number], spekkie: [number, number]], ...over: SVGElement[]) {
   const color = COLORS[p.character.color]!;
   const figure = (who: 'hero' | 'spekkie', [x, scale]: [number, number]) => s('g', { transform: `translate(${x} 450) scale(${scale})` },
     s('g', { class: 'mover' }, s('g', { transform: `translate(0 ${who === 'hero' ? -58 : -44})` },
       markup(who === 'hero' ? behindMarkup(p.character) + moverMarkup(heroMarkup(p.character, ''), color, p.character.shape === 'octopus') : moverMarkup(actorMarkup(who, p.character), PINK)),
-      who === 'hero' ? goggles(color, p.character.shape === 'kikker') : goggles(PINK))));
+      who === 'hero' ? goggles(color, p.character.shape === 'kikker') : goggles(PINK), hugging(who === 'hero' ? color : PINK))));
   const stage = s('svg', { viewBox: '0 0 1000 560', 'aria-hidden': 'true' }, markup(backdropMarkup('hal')), figure('spekkie', figures[1]), figure('hero', figures[0]), ...over);
   const text = h('p', { class: 'break-text', 'aria-live': 'polite' });
   const note = h('p', { class: 'break-note' });
@@ -69,12 +75,18 @@ function breakParts(p: Profile, title: string, cls: string, figures: [hero: [num
   return {
     screen, text, note, corner,
     button: (label: string, run: () => void, primary = false) => h('button', { class: primary ? 'btn primary large' : 'btn', onclick: run }, label),
-    /** The last button gets the focus, unless a stray key must not press it. */
-    setButtons(list: HTMLElement[], focus = true): void { buttons.replaceChildren(...list); if (focus) list.at(-1)?.focus(); },
+    /** `focus`: when the last button gets it, so that a stray key does not press it too soon. */
+    setButtons(list: HTMLElement[], focus: 'now' | 'later' | 'never' = 'now'): void {
+      buttons.replaceChildren(...list);
+      const last = list.at(-1);
+      if (focus === 'now') last?.focus();
+      if (focus === 'later') setTimeout(() => { if (!buttons.contains(document.activeElement)) last?.focus(); }, READ_FIRST);
+    },
     /** Saves, and shows a prize that was just won. */
     save(): void {
       const fresh = unlockAchievements(p);
       store.save(p);
+      screen.classList.toggle('won', fresh.length > 0);
       prize.replaceChildren(...fresh.map((a) => h('div', { class: 'trophy got' }, h('span', { class: 'clue-icon' }, a.icon), h('div', {}, h('small', {}, t.newTrophy), h('strong', {}, a.title), h('p', {}, a.text)))));
     },
   };
@@ -91,6 +103,8 @@ export function gymScreen(p: Profile, next: () => void): void {
   const parts = breakParts(p, t.gymTitle, 'gym', hands ? [[90, 0.95], [915, 0.95]] : [[400, 2], [700, 1.4]], ...(hands ? [hands.el] : []));
   const { screen, text, note, corner, button, setButtons } = parts;
   const time = exercise.seconds + READING;
+  /** How long it still takes, without a number that hurries. */
+  const bar = h('i', { class: 'gym-time' });
   let seconds = 0, shown = 0;
 
   const pose = () => {
@@ -102,6 +116,7 @@ export function gymScreen(p: Profile, next: () => void): void {
   };
   const timer = window.setInterval(() => {
     seconds += 0.125;
+    bar.style.transform = `scaleX(${Math.max(0, 1 - seconds / time)})`;
     if (shown * step <= seconds) pose();
     if (seconds >= time) end();
   }, 125);
@@ -118,16 +133,16 @@ export function gymScreen(p: Profile, next: () => void): void {
     corner.replaceChildren();
     text.textContent = exercise.joke ? `${t.speakers.spekkie}: “${exercise.joke}”` : t.gymDone;
     note.textContent = touch.on ? '' : t.gymBack;
-    setButtons([button(t.next, next, true)]);
+    setButtons([button(t.next, next, true)], 'later');
   }
 
   screen.setAttribute('data-move', exercise.id);
   text.textContent = exercise.text;
   note.textContent = t.gymCare;
-  corner.append(h('i', { class: 'gym-time', style: `animation-duration: ${time}s` }));
+  corner.append(bar);
   pose();
   show(screen, { onLeave: stop });
-  setButtons([button(t.breakSkip, () => { session.endMini(true); next(); })], false);
+  setButtons([button(t.breakSkip, () => { session.endMini(true); next(); })], 'never');
 }
 
 /** Three moves, away from the chair. */
@@ -165,11 +180,11 @@ export function breakScreen(p: Profile, next: () => void): void {
     note.textContent = line.who === 'hero' ? line.text : `${t.speakers[line.who]}: “${line.text}”`;
     if (today >= ENOUGH_BREAKS) {
       text.textContent = t.enough;
-      setButtons([button(t.enoughMore, next), button(t.enoughStop, homeScreen, true)]);
-    } else setButtons([button(t.next, next, true)]);
+      setButtons([button(t.enoughMore, next), button(t.enoughStop, homeScreen, true)], 'later');
+    } else setButtons([button(t.next, next, true)], 'later');
   }
 
   text.textContent = t.breakIntro;
   show(screen, { onLeave: () => clearInterval(timer) });
-  setButtons([button(t.breakSkip, next), button(t.breakGo, () => { setButtons([button(t.skip, next)]); move(0); }, true)]);
+  setButtons([button(t.breakSkip, next), button(t.breakGo, () => { setButtons([button(t.skip, next)], 'never'); move(0); }, true)]);
 }

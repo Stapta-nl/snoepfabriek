@@ -44,13 +44,15 @@ function hand(right: boolean, color: string) {
   };
   const side = right ? 'r' : 'l';
   const fingers = FINGERS.map((f) => finger(side + f)), thumb = finger('th');
-  const palm = markup(`<path d="M-56 6Q-54-12-36-12H34Q56-12 56 10L48 84Q44 108 20 108H-20Q-44 108-50 84Z" fill="${color}" stroke="${INK}" stroke-width="6"/><path d="M-28 92Q-8 66-20 36M-8 30Q16 42 40 26" fill="none" stroke="${INK}" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>`);
+  const palm = markup(`<path d="M-56 6Q-54-12-36-12H34Q56-12 56 10L48 84Q44 108 20 108H-20Q-44 108-50 84Z" fill="${color}" stroke="${INK}" stroke-width="6"/><path class="palm-lines" d="M-28 92Q-8 66-20 36M-8 30Q16 42 40 26" fill="none" stroke="${INK}" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>`);
   const el = s('g', { class: 'big-hand' }, ...fingers.map((f) => f.el), palm, thumb.el);
+  const lines = palm.querySelector('.palm-lines')!;
   const draw = (v: number[]) => {
     const [x, y, rot, turn, spread, tx, ty] = v as [number, number, number, number, number, number, number];
     const place = (f: ReturnType<typeof finger>, d: string, [cx, cy]: [number, number]) => { f.lines.forEach((l) => set(l, { d })); set(f.nail, { cx, cy }); };
     fingers.forEach((f, i) => { const [a, b] = tip(i, v[7 + i]!, spread); place(f, `M${BASE[i]![0]} ${BASE[i]![1]}L${a} ${b}`, [a, b]); });
     place(thumb, `M-40 74Q${Math.min(-58, tx)} ${(ty + 74) / 2} ${tx} ${ty}`, [tx, ty]);
+    set(lines, { visibility: turn > 0 ? 'visible' : 'hidden' });
     // Never quite flat: a width of zero cannot be drawn.
     const wide = Math.abs(turn) < 0.08 ? 0.08 : turn;
     set(el, { transform: `translate(${right ? 660 - x : 340 + x} ${330 + y}) scale(${right ? -1.5 : 1.5} 1.5) rotate(${rot}) scale(${wide} 1)` });
