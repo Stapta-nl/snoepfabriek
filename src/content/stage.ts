@@ -82,6 +82,9 @@ export interface RideStage {
 /** Ids in the Bezorgronde: the first order is this with the name of the game, the others are rides. */
 export const ROUND = 'ronde-', RIDE = `${ROUND}rit`, RACE = `${ROUND}race`;
 
+/** The first order of a day is a bit longer than the same game elsewhere. */
+export const inRound = (stage: Stage): boolean => stage.id.startsWith(ROUND);
+
 /** In the Speelhal and the Bezorgronde a game never uses the fixed words of the story. */
 export const freePlay = (stage: Stage): boolean => /^(arcade|ronde)-/.test(stage.id);
 

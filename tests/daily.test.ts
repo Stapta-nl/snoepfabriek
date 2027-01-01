@@ -4,7 +4,7 @@ import { buildsOf, COMMON, CUSTOMERS, SENTENCES } from '../src/content/village';
 import { ARCADE, knownKeys, STAGES } from '../src/content/worlds';
 import {
   build, canRace, choose, finishOrder, focusOf, ghostSpeed, growth, ideasFor, kartParts, newDaily, noteLetters, noteOf, noteRide, openDay, ordersDone, packWords, parseDaily, plateau, practiceLines,
-  questionOf, raceLength, raceLine, returning, stepsOf, suggestCalm, usualPace, type Daily, type Race, type Ride,
+  questionOf, raceLength, ridesToPart, raceLine, returning, stepsOf, suggestCalm, usualPace, type Daily, type Race, type Ride,
 } from '../src/core/daily';
 import { deal, fair, friendly, lettersIn, wordsOf } from '../src/core/lines';
 import { exportProfile, importProfile, newProfile, parseProfile } from '../src/core/profile';
@@ -174,11 +174,12 @@ describe('races', () => {
     expect(d.races).toHaveLength(3);
     expect(ghostSpeed(d)).toBe(90);
   });
-  it('tapping never counts for speed, but careful rides do', () => {
+  it('tapping says nothing about speed or growth, but the kart does get its ride', () => {
     const d = day(newDaily(), ride(300, 99, { times: { e: [100] } }), true);
     expect(d.races).toEqual([]);
     expect(d.times).toEqual({});
-    expect(d.careful).toBe(1);
+    expect(d.rights).toEqual([]);
+    expect(d.rides).toBe(1);
   });
   it('the ghost is the median of the last five, times 0.9, 1 or 1.05', () => {
     const d = withRaces(10, 100, 80, 120, 90, 110);
@@ -211,8 +212,19 @@ describe('races', () => {
     expect(stepsOf(races(1, 1, 109, 109, 109, 109, 109), 100)).toBe(0);
     expect(stepsOf(races(1, 1, 130, 130, 130, 130, 130).map((r) => ({ ...r, right: 93 })), 100)).toBe(0);
   });
-  it('the kart also grows with careful rides', () => {
-    expect(kartParts({ ...newDaily(), steps: 1, careful: 9 })).toBe(3);
+  it('the kart grows every three or four days, also for who makes mistakes, and speed steps come on top', () => {
+    const d = newDaily(), days: number[] = [];
+    for (let i = 1; i <= 30; i++) {
+      const before = kartParts(d), left = ridesToPart(d);
+      day(d, ride(50, 85, { race: false }));
+      day(d, ride(50, 85));
+      if (kartParts(d) > before) { days.push(i); expect(left).toBeLessThanOrEqual(2); }
+    }
+    expect(days[0]).toBe(3);
+    expect(days.slice(1).every((n, i) => n - days[i]! >= 3 && n - days[i]! <= 4)).toBe(true);
+    expect(d.races).toEqual([]);
+    expect(d.rights).toHaveLength(60);
+    expect(kartParts({ ...d, steps: 2 })).toBe(kartParts(d) + 2);
   });
   it('a plateau is ten races with less than 3% gain', () => {
     expect(plateau(races(...Array(9).fill(100)))).toBeUndefined();
@@ -224,13 +236,13 @@ describe('races', () => {
     const d: Daily = { ...withRaces(...Array(9).fill(100)), since: 9 };
     d.races.forEach((r) => { r.right = 93; });
     day(d, ride(100, 93));
-    const ghosts = [1, 2, 3, 4].map((n) => { openDay(d, `2026-8-${n}`, all, attempts(all), ['bord', 'koor', 'sprong'], seeded(n)); const g = ghostSpeed(d); day(d, ride(100, 93)); return g > 0; });
+    const ghosts = [1, 2, 3, 4].map((n) => { openDay(d, `2026-8-${n}`, all, attempts(all), ['lantaarn', 'koor', 'sprong'], seeded(n)); const g = ghostSpeed(d); day(d, ride(100, 93)); return g > 0; });
     expect(ghosts).toEqual([false, false, false, true]);
   });
 });
 
 describe('a day', () => {
-  const open = (d: Daily, day: string, seed = 1) => openDay(d, day, knownKeys('w2-baas'), {}, ['sprong', 'koor', 'bord', 'lantaarn', 'kart'], seeded(seed));
+  const open = (d: Daily, day: string, seed = 1) => openDay(d, day, knownKeys('w2-baas'), {}, ['sprong', 'koor', 'lantaarn', 'bord', 'kart'], seeded(seed));
   const play = (d: Daily, orders = 3) => { for (let i = 0; i < orders; i++) finishOrder(d, 3, 95, 100); };
   it('offers two people with different games that are open', () => {
     const d = newDaily();
@@ -251,6 +263,20 @@ describe('a day', () => {
     expect(ordersDone(d, '2026-7-9')).toBe(0);
     expect(d.today).toMatchObject({ customer: '', stars: [], build: '' });
     expect(d.village).toEqual({});
+  });
+  it('keeps a day with three orders until something was built', () => {
+    const d = newDaily();
+    open(d, '2026-7-1');
+    const c = CUSTOMERS.find((x) => x.id === d.today.offers[0]!.customer)!;
+    choose(d, c.id);
+    play(d);
+    const saved = parseDaily(JSON.parse(JSON.stringify(d)))!;
+    open(saved, '2026-7-2');
+    expect(saved.today).toMatchObject({ day: '2026-7-1', customer: c.id, build: '' });
+    build(saved, c.builds[0]!.id);
+    expect(saved.village[c.id]).toMatchObject({ last: '2026-7-1' });
+    open(saved, '2026-7-2');
+    expect(saved.today).toMatchObject({ day: '2026-7-2', customer: '', stars: [] });
   });
   it('builds only after three orders, and it is used on the next visit', () => {
     const d = newDaily();
@@ -288,7 +314,7 @@ describe('a day', () => {
   });
   it('keeps the focus letters for two days that were played', () => {
     const d = newDaily(), a = attempts(all, { d: '10'.repeat(10) }), b = attempts(all, { g: '10'.repeat(10) });
-    const at = (day: string, x: typeof a) => { openDay(d, day, all, x, ['bord', 'koor'], seeded(2)); return d.focus.letters; };
+    const at = (day: string, x: typeof a) => { openDay(d, day, all, x, ['lantaarn', 'koor'], seeded(2)); return d.focus.letters; };
     expect(at('2026-7-1', a)).toBe('d');
     play(d, 1);
     expect(at('2026-7-2', b)).toBe('d');
@@ -298,7 +324,7 @@ describe('a day', () => {
   });
   it('says one true thing: a step, a letter, a line, or what went well', () => {
     const d = newDaily();
-    openDay(d, '2026-7-1', all, attempts(all, { d: '1'.repeat(14) + '000000' }), ['bord', 'koor'], seeded(1));
+    openDay(d, '2026-7-1', all, attempts(all, { d: '1'.repeat(14) + '000000' }), ['lantaarn', 'koor'], seeded(1));
     finishOrder(d, 3, 88, 120);
     expect(noteOf(d, attempts(all, { d: '1'.repeat(14) + '000000' }))).toEqual({ kind: 'letters', letters: 120 });
     d.today.right = 97;
@@ -309,6 +335,13 @@ describe('a day', () => {
     expect(noteOf(d, attempts(all))).toEqual({ kind: 'letter', letter: 'd', from: 14, to: 20 });
     d.today.step = 1;
     expect(noteOf(d, attempts(all)).kind).toBe('step');
+  });
+  it('compares a letter only with twenty tries from that morning', () => {
+    const d = newDaily();
+    openDay(d, '2026-7-1', all, attempts(all, { d: '1'.repeat(8) + '000' }), ['lantaarn', 'koor'], seeded(1));
+    expect(d.focus).toMatchObject({ letters: 'd', from: {} });
+    finishOrder(d, 3, 97, 120);
+    expect(noteOf(d, attempts(all)).kind).toBe('right');
   });
   it('remembers letters of four days', () => {
     const d = newDaily();
@@ -323,9 +356,11 @@ describe('growth', () => {
     const at = (day: string, speed: number): Race => ({ day, speed, right: 96 });
     // 29 June 2026 is a Monday.
     const two = [at('2026-6-29', 80), at('2026-7-5', 90), at('2026-7-6', 100)];
-    expect(growth(two)).toEqual([]);
-    expect(growth([...two, at('2026-7-13', 110)])).toEqual([
-      { monday: dayNumber('2026-6-29'), speed: 85 }, { monday: dayNumber('2026-7-6'), speed: 100 }, { monday: dayNumber('2026-7-13'), speed: 110 }]);
+    expect(growth(two, 'speed')).toEqual([]);
+    const three = [...two, at('2026-7-13', 110)];
+    expect(growth(three, 'speed')).toEqual([
+      { monday: dayNumber('2026-6-29'), value: 85 }, { monday: dayNumber('2026-7-6'), value: 100 }, { monday: dayNumber('2026-7-13'), value: 110 }]);
+    expect(growth(three, 'right').map((w) => w.value)).toEqual([96, 96, 96]);
   });
 });
 
@@ -333,7 +368,7 @@ describe('saves', () => {
   function busy(): Daily {
     const d = newDaily();
     for (let i = 1; i <= 8; i++) {
-      openDay(d, `2026-7-${i}`, all, attempts(all, { d: '10'.repeat(10) }), ['bord', 'koor', 'sprong'], seeded(i));
+      openDay(d, `2026-7-${i}`, all, attempts(all, { d: '10'.repeat(10) }), ['lantaarn', 'koor', 'sprong'], seeded(i));
       choose(d, d.today.offers[0]!.customer);
       finishOrder(d, 3, 95, 100);
       noteRide(d, { race: false, speed: 80, right: 95, times: { e: [200, 210] }, words: { fiets: 250 }, line: [20, 18] });
@@ -358,6 +393,13 @@ describe('saves', () => {
     expect(parseProfile(JSON.parse(JSON.stringify(p)))!.daily).toEqual(p.daily);
     expect(importProfile(exportProfile(p))!.daily).toEqual(p.daily);
   });
+  it('holds the finger gym and the village side by side', () => {
+    const p = { ...newProfile('Testje', DEFAULT_CHARACTER), gym: ['kiss', 'fan'], daily: busy() };
+    for (const back of [parseProfile(JSON.parse(JSON.stringify(p)))!, importProfile(exportProfile(p))!]) {
+      expect(back.gym).toEqual(['kiss', 'fan']);
+      expect(back.daily).toEqual(p.daily);
+    }
+  });
   it('damaged data never breaks a player', () => {
     const base = newProfile('Testje', DEFAULT_CHARACTER);
     for (const daily of [null, 7, 'x', [], [1]]) expect('daily' in parseProfile({ ...base, daily })!).toBe(false);
@@ -365,22 +407,22 @@ describe('saves', () => {
     for (const key of [...Object.keys(good), 'nothing']) {
       for (const bad of [null, -3, NaN, 'constructor', [null, 5, { day: 4 }], { day: {}, letters: [], mol: 3, e: 'x', __proto__: 1 }]) {
         const d = parseDaily({ ...good, [key]: bad })!;
-        expect(() => { openDay(d, '2026-9-1', all, {}, ['bord', 'koor'], seeded(1)); practiceLines(all, d, seeded(1)); raceLine(all, attempts(all), d, seeded(1)); growth(d.races); kartParts(d); }).not.toThrow();
+        expect(() => { openDay(d, '2026-9-1', all, {}, ['lantaarn', 'koor'], seeded(1)); practiceLines(all, d, seeded(1)); raceLine(all, attempts(all), d, seeded(1)); growth(d.races, 'speed'); growth(d.rights, 'right'); kartParts(d); }).not.toThrow();
         expect(d.today.offers).toHaveLength(2);
       }
     }
   });
   it('unknown people, games and buildings are left out', () => {
-    const d = parseDaily({ village: { mol: { builds: ['brug', 'kasteel', 'brug', 'podium'], visits: 2 }, draak: { builds: ['brug'] } }, today: { day: '2026-7-1', offers: [{ customer: 'mol', game: 'kart' }, { customer: 'toString', game: 'bord' }], customer: 'mol', stars: [3] }, me: 'toString' })!;
+    const d = parseDaily({ village: { mol: { builds: ['brug', 'kasteel', 'brug', 'podium'], visits: 2 }, draak: { builds: ['brug'] } }, today: { day: '2026-7-1', offers: [{ customer: 'mol', game: 'kart' }, { customer: 'toString', game: 'lantaarn' }], customer: 'mol', stars: [3] }, me: 'toString' })!;
     expect(d.village).toEqual({ mol: { builds: ['brug'], visits: 2, last: '2026-1-1' } });
     expect(d.today).toMatchObject({ day: '', offers: [], customer: '', stars: [] });
     expect(d.me).toBe('gewoon');
   });
   it('lists have a limit', () => {
     const d = parseDaily({
-      races: races(...Array(900).fill(80)), times: { e: Array(500).fill(200), '<b>': [1] }, words: Object.fromEntries(Array.from({ length: 900 }, (_, i) => [[...String(i)].map((n) => all[+n]).join('') + 'aa', 200])),
+      races: races(...Array(900).fill(80)), rights: races(...Array(900).fill(80)), times: { e: Array(500).fill(200), '<b>': [1] }, words: Object.fromEntries(Array.from({ length: 900 }, (_, i) => [[...String(i)].map((n) => all[+n]).join('') + 'aa', 200])),
       seen: Array.from({ length: 50 }, (_, i) => ({ day: `2026-7-${i % 28 + 1}`, letters: { e: 1 } })),
     })!;
-    expect([d.races.length, d.times.e!.length, Object.keys(d.times).length, Object.keys(d.words).length, d.seen.length]).toEqual([400, 30, 1, 150, 4]);
+    expect([d.races.length, d.rights.length, d.times.e!.length, Object.keys(d.times).length, Object.keys(d.words).length, d.seen.length]).toEqual([400, 400, 30, 1, 150, 4]);
   });
 });

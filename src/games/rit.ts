@@ -11,8 +11,8 @@ import { H, W, type Game, type GameApi } from './types';
 
 /** How far the kart goes for one letter, and where it is on the screen. */
 const STEP = 24, AT = 330, ROAD = 276;
-/** Seconds to rest between two lines, and when practice has been long enough; it always finishes the pair of lines. */
-const REST = 5, ENOUGH = 100, PAIRS = 3;
+/** Seconds to rest between two lines, and when practice has been long enough; at least one line comes back. */
+const REST = 5, ENOUGH = 100, PAIRS = 4;
 /** A longer wait is a pause, and does not count. */
 const PAUSE = 5;
 /** Milliseconds before a key lights up; reading ahead comes first here. */
@@ -44,7 +44,9 @@ export function rit(api: GameApi): Game {
 
   const hero = heroMarkup(api.profile.character);
   const me = s('g', {}, s('g', { class: 'kart-body' }, markup(kartMarkup(kart, hero))));
-  const other = s('g', { class: 'ghost' }, markup(kartMarkup(kart, hero)), ghost ? s('text', { x: -4, y: -106, 'font-size': 24, class: 'ghost-name' }, ghost.name) : null);
+  /** The ghost drives with the outer group, and cheers with the inner one. */
+  const cheering = s('g', {}, markup(kartMarkup(kart, hero)), ghost ? s('text', { x: -4, y: -106, 'font-size': 24, class: 'ghost-name' }, ghost.name) : null);
+  const other = s('g', { class: 'ghost' }, cheering);
   const belt = s('path', { class: 'belt', d: Array.from({ length: 40 }, (_, i) => `M${i * 90 - 900} ${ROAD + 52}h44`).join('') });
   const hills = s('path', { class: 'hill far-hill', d: Array.from({ length: 9 }, (_, i) => `${i ? '' : 'M-1000 400V230'}q100-90 200-20t200 20`).join('') + 'V400Z' });
   const houses = s('g', {}, ...Array.from({ length: 11 }, (_, i) => s('g', { transform: `translate(${i * 260 - 780} ${ROAD - 6}) scale(.92)` },
@@ -67,7 +69,9 @@ export function rit(api: GameApi): Game {
   const words = s('g');
   const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field ride' }, hills, houses, s('rect', { x: -1400, y: ROAD, width: 3800, height: 900, class: 'hill far-hill' }), s('rect', { x: -1400, y: ROAD - 6, width: 3800, height: 116, class: 'road' }), belt, places, ghost ? other : null, me, track, bubble, words);
 
-  let at = 0, word = new TypedWord(lines[0]!), rest = 0, over = false, shown = 0, chased = 0;
+  let at = 0, word = new TypedWord(lines[0]!), rest = 0, over = false, shown = 0;
+  /** How far the ghost is, and where it is drawn on its way there. It never goes back. */
+  let ahead = 0, chased = 0;
   /** Seconds and keys that count, for the whole ride and for this line; and since the last good key. */
   let time = 0, keys = 0, lineTime = 0, wait = 0, going = false;
   let wrong = false, letters = 0, right = 0, lineLetters = 0, lineRight = 0;
@@ -119,10 +123,9 @@ export function rit(api: GameApi): Game {
   function stop(): void {
     done.push({ time: lineTime, right: lineRight / Math.max(1, lineLetters) });
     people[at]!.classList.add('greet');
-    if (practice) track.append(markup(parcelMarkup(['#ff8a3d', '#4aa8ff', '#a77bff'][at % 3]), { transform: `translate(${500 + (at - 2.5) * 52} 42) scale(.55)` }));
+    if (practice) track.append(markup(parcelMarkup(['#ff8a3d', '#4aa8ff', '#a77bff'][at % 3]), { transform: `translate(${500 + (at - (PAIRS * 2 - 1) / 2) * 44} 42) scale(.55)` }));
     sound.power();
-    const pairDone = at % 2 === 1;
-    if (!practice || at === lines.length - 1 || (pairDone && time > ENOUGH)) return arrive();
+    if (!practice || at === lines.length - 1 || (at > 1 && time > ENOUGH)) return arrive();
     at++;
     word = new TypedWord(lines[at]!);
     rest = REST;
@@ -137,9 +140,10 @@ export function rit(api: GameApi): Game {
     over = true;
     words.replaceChildren();
     const percent = Math.round((right / Math.max(1, letters)) * 1000) / 10, speed = time > 0 ? Math.round((keys / time) * 600) / 10 : 0;
-    const won = ghost && speed >= ghost.speed;
+    // What was on the screen decides, also when the ghost had to wait after a pause.
+    const won = ghost && ahead < all;
     tell(ghost ? (won ? t.daily.ahead : t.daily.behind) : t.daily.arrived);
-    if (ghost) other.classList.add('greet');
+    if (ghost) cheering.classList.add('greet');
     // Whichever line got faster the most, as long as it was typed as well as the first time.
     const pairs = [0, 1].map((i) => [done[i], done.filter((_, n) => n % 2 === i).at(-1)] as const)
       .filter((x): x is readonly [typeof done[0], typeof done[0]] => !!x[0] && !!x[1] && x[1].right >= x[0].right && x[1].time <= x[0].time * 0.95 && Math.round(x[1].time) < Math.round(x[0].time))
@@ -204,9 +208,10 @@ export function rit(api: GameApi): Game {
       set(places, { transform: `translate(${AT - x} 0)` });
       set(mine, { cx: start + (shown / all) * long });
       if (!ghost) return;
-      // It starts with the first letter, and waits when the player does.
-      const clock = time + (going && !over && wait <= PAUSE ? wait : 0), goal = over ? Math.min(all, chased + dt * 20) : Math.min(all, (ghost.speed / 60) * clock);
-      chased += (goal - chased) * Math.min(1, dt * 7);
+      // It starts with the first letter. In a pause it stands still, until the time that counts has caught up. At the end it drives on to the finish.
+      const clock = time + Math.min(wait, PAUSE), pace = ghost.speed / 60;
+      ahead = Math.min(all, over ? ahead + pace * dt : Math.max(ahead, pace * clock));
+      chased += (ahead - chased) * Math.min(1, dt * 7);
       set(other, { transform: `translate(${AT + (chased - shown) * STEP} ${ROAD - 26}) scale(.92)` });
       set(theirs, { cx: start + (chased / all) * long });
     },

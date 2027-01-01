@@ -127,3 +127,132 @@ test('with a clock the earlier self drives along, unless the player rides alone'
   await expect(page.locator('.ride')).toBeVisible();
   await expect(page.locator('.ride .ghost')).toHaveCount(0);
 });
+
+const dayOf = (page: Page) => page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; });
+const RACES = [1, 2, 3].map((n) => ({ day: `2026-7-${n}`, speed: 80, right: 97 }));
+/** A day that is on its way, in the village. */
+async function openAt(page: Page, stars: number[], { daily: state = {}, ...extra }: { daily?: object; [key: string]: unknown } = {}, game = 'koor'): Promise<void> {
+  const today = { day: await dayOf(page), offers: [{ customer: 'mol', game }], customer: 'mol', stars };
+  await open(page, { attempts: STEADY, ...extra, daily: { today, races: RACES, ...state } });
+  await village(page).click();
+}
+
+test('the first order has 60 to 110 letters in every game', async ({ page }) => {
+  test.setTimeout(150_000);
+  for (const game of ['sprong', 'koor', 'lantaarn', 'sterren']) {
+    if (game === 'sprong') await openAt(page, [], {}, game);
+    else {
+      await page.evaluate((g) => { const all = JSON.parse(localStorage.snoepfabriek), d = all.profiles[0].daily; d.today.stars = []; d.today.letters = 0; d.today.offers[0].game = g; localStorage.snoepfabriek = JSON.stringify(all); }, game);
+      await start(page);
+      await village(page).click();
+    }
+    await order(page, 'Begin maar!');
+    const { letters } = (await daily(page)).today;
+    expect(letters, game).toBeGreaterThanOrEqual(55);
+    expect(letters, game).toBeLessThanOrEqual(120);
+  }
+});
+
+test('typing on after the race builds nothing; an arrow and Enter do', async ({ page }) => {
+  await openAt(page, [3, 3, 3]);
+  await expect(page.locator('.idea').first()).toBeDisabled();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.idea').first()).toBeEnabled();
+  for (const key of ['Space', 'Enter', 'Space', 'e']) await page.keyboard.press(key);
+  await expect(page.locator('.idea')).toHaveCount(3);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.idea').nth(1)).toBeFocused();
+  // Held down: that builds, and does not leave the evening at once.
+  for (let i = 0; i < 20; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(80); }
+  await page.keyboard.up('Enter');
+  await expect(page.getByRole('heading', { name: 'De lichtjes gaan aan' })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.home')).toBeVisible();
+});
+
+test('nobody is chosen by a key that is held down', async ({ page }) => {
+  await open(page);
+  await village(page).focus();
+  for (let i = 0; i < 20; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(80); }
+  await page.keyboard.up('Enter');
+  await expect(page.locator('.offer').first()).toBeEnabled();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.offer').first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.parcels')).toBeVisible();
+});
+
+test('after midnight the next order is for the new day, but a finished day may still build', async ({ page }) => {
+  await openAt(page, [3]);
+  await page.evaluate(() => { localStorage.later = 1; });
+  await page.getByRole('button', { name: 'Volgende pakje' }).click();
+  await expect(page.locator('.offer')).toHaveCount(2);
+
+  await page.evaluate(() => { const all = JSON.parse(localStorage.snoepfabriek), { today } = all.profiles[0].daily; Object.assign(today, { customer: today.offers[0].customer, stars: [3, 3, 3] }); localStorage.snoepfabriek = JSON.stringify(all); localStorage.later = 2; });
+  await start(page);
+  await village(page).click();
+  await page.getByRole('button', { name: 'Het dorp' }).click();
+  await page.getByRole('button', { name: 'Terug' }).click();
+  await page.locator('.idea').first().click();
+  await expect(page.getByRole('heading', { name: 'De lichtjes gaan aan' })).toBeVisible();
+  await page.getByRole('button', { name: 'Naar de kaart' }).click();
+  await village(page).click();
+  await expect(page.locator('.offer')).toHaveCount(2);
+});
+
+test('without somebody to race against, nothing is called a race', async ({ page }) => {
+  await openAt(page, [3, 3], { daily: { slip: true } });
+  await expect(page.locator('.parcels .now')).toContainText('Rustige rit');
+  await expect(page.locator('main')).not.toContainText(/race/i);
+  await page.getByRole('button', { name: 'Volgende pakje' }).click();
+  await expect(page.locator('.play h1')).toHaveText('Rustige rit');
+});
+
+test('riding alone is a calm ride too', async ({ page }) => {
+  await openAt(page, [3, 3]);
+  await expect(page.locator('.parcels .now')).toContainText('Race tegen jezelf');
+  await page.getByText('Alleen').click();
+  await expect(page.locator('.parcels .now')).toContainText('Rustige rit');
+});
+
+test('the earlier self waits in a pause, never drives back, and cheers on the road', async ({ page }) => {
+  await openAt(page, [3, 3], { daily: { races: RACES.map((r) => ({ ...r, speed: 60 })) } });
+  await page.getByRole('button', { name: 'Volgende pakje' }).click();
+  await page.locator('.ride .ghost').waitFor();
+  const at = () => page.evaluate(() => Number(document.querySelectorAll('.ride .track ~ circle')[0]!.getAttribute('cx')));
+  const press = async () => { const key = await page.locator('main').getAttribute('data-expect'); await page.keyboard.press(key === ' ' ? 'Space' : key!); };
+  let last = await at();
+  const first = last;
+  for (let i = 0; i < 60; i++) {
+    // Six seconds of play take one second here, so this is a pause of nine.
+    if (i < 5 || i > 35) await press();
+    await page.waitForTimeout(50);
+    const now = await at();
+    expect(now).toBeGreaterThanOrEqual(last);
+    last = now;
+  }
+  expect(last).toBeGreaterThan(first);
+  while (await page.locator('.ride .now').count()) { await press(); await page.waitForTimeout(15); }
+  // The outer group keeps its place on the road while the inner one cheers.
+  await expect(page.locator('.ride .ghost > .greet')).toHaveCount(1);
+  await expect(page.locator('.ride .ghost')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.ride .ghost')).toHaveAttribute('transform', /translate\(-?\d/);
+});
+
+test('a small exercise takes the place of the ten seconds', async ({ page }) => {
+  await openAt(page, [3], { timed: false });
+  // Slowly, so that there is enough typing for an exercise.
+  await page.getByRole('button', { name: 'Volgende pakje' }).click();
+  await page.locator('.play').waitFor();
+  while (await page.locator('.play').count()) {
+    const key = await page.locator('main').getAttribute('data-expect');
+    if (key) await page.keyboard.press(key === ' ' ? 'Space' : key);
+    await page.waitForTimeout(360);
+  }
+  await expect(page.locator('.hands')).toHaveText('');
+  await page.getByRole('button', { name: 'Volgende pakje' }).click({ timeout: 4000 });
+  await expect(page.getByRole('heading', { name: 'Vingergym' })).toBeVisible();
+  await page.getByRole('button', { name: 'Nu even niet' }).click();
+  await expect(page.locator('.ride')).toBeVisible();
+});

@@ -37,15 +37,17 @@ export interface Race { day: string; speed: number; right: number }
 export interface Place { builds: BuildId[]; visits: number; last: string }
 export interface Daily {
   today: Today;
-  /** `days`: how many days these were used; `from`: how many of the last 20 tries were right in the morning. */
+  /** `days`: how many days these were used; `from`: how many of the last 20 tries were right in the morning, for letters with that many. */
   focus: { letters: string; days: number; from: Record<string, number> };
   village: Partial<Record<CustomerId, Place>>;
   races: Race[];
   /** Median of the races where it began; 0 until known. */
   start: number;
   steps: number;
-  /** Rides with at least 92% right first time. */
-  careful: number;
+  /** Finished rides, however they went. */
+  rides: number;
+  /** How much was right first time in each ride on a real keyboard, also in those that do not count for speed. */
+  rights: Pick<Race, 'day' | 'right'>[];
   me: Me;
   /** The last race was below 92%. */
   slip: boolean;
@@ -80,7 +82,7 @@ const RACES_KEPT = 400, TIMES_KEPT = 30, WORDS_KEPT = 150, DAYS_KEPT = 4;
 
 const newToday = (day = ''): Today => ({ day, offers: [], customer: '', stars: [], build: '', step: 0, kart: 0, right: 0, letters: 0 });
 export const newDaily = (): Daily => ({
-  today: newToday(), focus: { letters: '', days: 0, from: {} }, village: {}, races: [], start: 0, steps: 0, careful: 0,
+  today: newToday(), focus: { letters: '', days: 0, from: {} }, village: {}, races: [], start: 0, steps: 0, rides: 0, rights: [],
   me: 'gewoon', slip: false, behind: 0, quiet: 0, since: 0, pace: 0, times: {}, words: {}, seen: [],
 });
 
@@ -186,15 +188,17 @@ export function stepsOf(races: Race[], start: number): number {
   return Math.max(0, Math.floor((speeds(last) / start - 1) / STEP + 1e-9));
 }
 
-const CAREFUL_PER_PART = 4;
-/** The kart grows with speed steps and with careful rides, so it also grows when speed stands still. */
-export const kartParts = (d: Daily): number => d.steps + Math.floor(d.careful / CAREFUL_PER_PART);
-export const ridesToPart = (d: Daily): number => CAREFUL_PER_PART - (d.careful % CAREFUL_PER_PART);
+/** With two rides a day: the first part on the third day, then one every three or four days. */
+const FIRST_PART = 5, NEXT_PART = 7;
+/** The kart grows with every ride, also with mistakes. Speed steps come on top. */
+export const kartParts = (d: Daily): number => d.steps + Math.floor((d.rides + NEXT_PART - FIRST_PART) / NEXT_PART);
+export const ridesToPart = (d: Daily): number => NEXT_PART - ((d.rides + NEXT_PART - FIRST_PART) % NEXT_PART);
 
 /** Takes a ride into account. Tapping says nothing about speed. */
 export function noteRide(d: Daily, r: Ride, tapped = false): void {
-  if (r.right >= COUNTS) d.careful++;
+  d.rides++;
   if (tapped) return;
+  d.rights = [...d.rights, { day: d.today.day, right: r.right }].slice(-RACES_KEPT);
   for (const [ch, list] of Object.entries(r.times)) d.times[ch] = [...(d.times[ch] ?? []), ...list].slice(-TIMES_KEPT);
   for (const [w, ms] of Object.entries(r.words)) {
     const mean = Math.round(d.words[w] ? (d.words[w] + ms) / 2 : ms);
@@ -229,8 +233,8 @@ export function noteLetters(d: Daily, day: string, keys: Record<string, { hits: 
 
 // The day
 
-/** Games for the first order: no clock, nothing to lose, and all their words come from the list. With the longest word that fits. */
-export const PACKING: Partial<Record<GameKind, number>> = { sprong: 7, koor: 5, lantaarn: 7, bord: 7, sterren: 7, doolhof: 7 };
+/** Games for the first order: no clock, nothing to lose, all their words come from the list, and 60 to 110 letters for everybody. With the longest word that fits. */
+export const PACKING: Partial<Record<GameKind, number>> = { sprong: 7, koor: 5, lantaarn: 7, sterren: 7 };
 
 /** Somebody new, and somebody whose answer is still to come. */
 function customersFor(d: Daily, rng: Rng): CustomerId[] {
@@ -242,9 +246,12 @@ function customersFor(d: Daily, rng: Rng): CustomerId[] {
   return visited.length > 2 || fresh.length < 2 ? [next(), visited[0]!] : [next(), next()];
 }
 
+/** Three orders done and nothing built yet: that reward stays, also after midnight. */
+const toBuild = ({ customer, stars, build }: Today): boolean => !!customer && stars.length >= ORDERS && !build;
+
 /** Starts a new day when it is one; what was not finished is gone, without a word. `games` can be played by now. */
 export function openDay(d: Daily, day: string, known: string, attempts: Attempts, games: GameKind[], rng: Rng): void {
-  if (d.today.day === day) return;
+  if (d.today.day === day || toBuild(d.today)) return;
   const before = d.today;
   const options = games.filter((g) => PACKING[g]), played = before.offers.find((o) => o.customer === before.customer)?.game;
   const nextGame = bag(options.length > 2 ? options.filter((g) => g !== played) : options, rng);
@@ -253,7 +260,7 @@ export function openDay(d: Daily, day: string, known: string, attempts: Attempts
   if (d.quiet > 0) d.quiet--;
   const keep = d.focus.letters !== '' && d.focus.days < DAYS_USED;
   const letters = keep ? d.focus.letters : focusOf(known, attempts, d.times, d.seen.filter((x) => x.day !== day), d.focus.letters);
-  d.focus = { letters, days: keep ? d.focus.days : 0, from: Object.fromEntries([...letters].map((c) => [c, rightOf(attempts[c])])) };
+  d.focus = { letters, days: keep ? d.focus.days : 0, from: Object.fromEntries([...letters].filter((c) => (attempts[c]?.length ?? 0) >= LAST).map((c) => [c, rightOf(attempts[c])])) };
 }
 
 /** Somebody gets the parcels of today. */
@@ -304,8 +311,9 @@ const BETTER = 2;
 export function noteOf(d: Daily, attempts: Attempts, timed = true): Note {
   const { today, focus } = d;
   if (today.step) return { kind: 'step' };
+  // Without twenty tries in the morning there is nothing to compare with.
   const gain = (c: string) => rightOf(attempts[c]) - (focus.from[c] ?? LAST);
-  const letter = [...focus.letters].filter((c) => (attempts[c]?.length ?? 0) >= LAST && gain(c) >= BETTER).sort((a, b) => gain(b) - gain(a))[0];
+  const letter = [...focus.letters].filter((c) => gain(c) >= BETTER).sort((a, b) => gain(b) - gain(a))[0];
   if (letter) return { kind: 'letter', letter, from: focus.from[letter]!, to: rightOf(attempts[letter]) };
   // Who plays without a clock hears nothing about seconds.
   if (timed && today.line && today.line[1] < today.line[0]) return { kind: 'line', from: today.line[0], to: today.line[1] };
@@ -315,15 +323,16 @@ export function noteOf(d: Daily, attempts: Attempts, timed = true): Note {
 // Growth
 
 const MIN_WEEKS = 3, WEEKS_SHOWN = 12;
+export interface Week { monday: number; value: number }
 /** Medians per week, Monday first, oldest first; empty until there are three. */
-export function growth(races: Race[]): { monday: number; speed: number }[] {
-  const weeks = new Map<number, Race[]>();
-  for (const r of races) {
+export function growth<K extends 'speed' | 'right'>(rides: ({ day: string } & Record<K, number>)[], what: K): Week[] {
+  const weeks = new Map<number, number[]>();
+  for (const r of rides) {
     // Day 0 was a Thursday.
     const monday = Math.floor((dayNumber(r.day) + 3) / 7) * 7 - 3;
-    weeks.set(monday, [...(weeks.get(monday) ?? []), r]);
+    weeks.set(monday, [...(weeks.get(monday) ?? []), r[what]]);
   }
-  return weeks.size < MIN_WEEKS ? [] : [...weeks].sort(([a], [b]) => a - b).slice(-WEEKS_SHOWN).map(([monday, list]) => ({ monday, speed: Math.round(speeds(list)) }));
+  return weeks.size < MIN_WEEKS ? [] : [...weeks].sort(([a], [b]) => a - b).slice(-WEEKS_SHOWN).map(([monday, list]) => ({ monday, value: Math.round(median(list)) }));
 }
 
 // Saves
@@ -368,7 +377,8 @@ export function parseDaily(raw: unknown): Daily | undefined {
       const race = obj(x), on = day(race.day), speed = num(race.speed, FAST);
       return on && speed ? [{ day: on, speed, right: num(race.right, 100) }] : [];
     }).slice(-RACES_KEPT),
-    start: num(r.start, FAST), steps: whole(r.steps, 100), careful: whole(r.careful, MANY),
+    start: num(r.start, FAST), steps: whole(r.steps, 100), rides: whole(r.rides, MANY),
+    rights: list(r.rights).flatMap((x) => (day(obj(x).day) ? [{ day: day(obj(x).day), right: num(obj(x).right, 100) }] : [])).slice(-RACES_KEPT),
     me: r.me === 'uit' || Object.hasOwn(ME, String(r.me)) ? r.me as Me : 'gewoon', slip: r.slip === true, behind: whole(r.behind, MANY),
     quiet: whole(r.quiet, QUIET_DAYS + 1), since: whole(r.since, MANY), pace: num(r.pace, FAST),
     times: pick(r.times, LETTER, 26, (x) => list(x).map((n) => whole(n, 5000)).filter((n) => n > 0).slice(-TIMES_KEPT)),
