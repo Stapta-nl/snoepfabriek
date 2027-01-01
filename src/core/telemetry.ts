@@ -108,6 +108,12 @@ export class Recorder {
     this.mixups[pair] = (this.mixups[pair] ?? 0) + 1;
   }
 
+  /** A try that failed without being a mistake: it only says that this key is not known by heart yet. */
+  forgot(expected: string): void {
+    if (!this.missed) this.attempts[expected] = `${this.attempts[expected] ?? ''}0`;
+    this.missed = true;
+  }
+
   summary(): Pick<PlayRecord, 'keys' | 'reaction' | 'mixups'> {
     const median = (list: number[]) => Math.round(list.sort((a, b) => a - b)[list.length >> 1]!);
     return {

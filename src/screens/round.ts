@@ -96,6 +96,12 @@ export class Round {
         help[expected] = HELP_TURNS;
         keyboard.show(expected);
       },
+      forgot: (expected) => {
+        this.recorder.forgot(expected);
+        this.afterMiss = true;
+        help[expected] = HELP_TURNS;
+        keyboard.show(expected);
+      },
       expect: (ch, secret) => {
         if (this.expected === ch && !this.hits) return;
         keyboard.show(secret && !help[ch] ? '' : ch, help[ch] ? 0 : hintDelay(p.attempts[ch]));
@@ -124,7 +130,8 @@ export class Round {
 
   /** Everything the player types goes through here, wherever the key came from. */
   type(ch: string): void {
-    if (!this.paused && !this.ended) this.game.key(ch);
+    if (this.paused || this.ended || (ch === 'Backspace' && !this.game.erases)) return;
+    this.game.key(ch);
   }
 
   /** A key on the screen; the round is no longer a round of real typing. */

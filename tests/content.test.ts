@@ -1,15 +1,16 @@
 import { DEMOS } from '../src/content/demo';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { ANIMALS, misfits, questionsFor, THIEVES } from '../src/content/animals';
 import { FIRST_NAMES, INGREDIENTS, LAST_NAMES, SPELLS } from '../src/content/brew';
 import { CHARACTER_OPTIONS } from '../src/content/character';
 import { MAX_LINE } from '../src/content/story';
 import { ARCADE, arcadeStage, CLUES, knownKeys, STAGES, WORLDS } from '../src/content/worlds';
 import { MORE_PICTURES, PICTURES, STACK, WOOLLY } from '../src/content/clouds';
-import { RIDDLES, withRiddle } from '../src/content/riddles';
+import { RIDDLES } from '../src/content/riddles';
+import { JARS, MAZE, POTION, STEPS, SWEET } from '../src/content/labyrinth';
 import { DOES, FILLINGS, HORN, MORE_FILLINGS, RIBBONS, WHERE, WHO } from '../src/content/volcano';
 import { ACHIEVEMENTS } from '../src/core/achievements';
-import { TypedWord, wordPicker } from '../src/core/typing';
+import { fingerFor, ROWS, TypedWord, wordPicker } from '../src/core/typing';
 import { changeMind, freshWord } from '../src/games/choices';
 import { starsOn } from '../src/games/sterren';
 import type { GameApi } from '../src/games/types';
@@ -21,12 +22,15 @@ const onlyKnown = (words: string[], room: string) => {
 };
 
 test('every room only uses letters that were already taught', () => {
-  for (const stage of STAGES) onlyKnown([...stage.words, ...(stage.boss?.burst ?? []), ...(stage.boss?.shields ?? []), stage.password ?? ''], stage.id);
+  for (const stage of STAGES) onlyKnown([...stage.words, ...(stage.boss?.burst ?? []), ...(stage.boss?.shields ?? []), ...(stage.sentences ?? []), stage.password ?? ''], stage.id);
   onlyKnown([...Object.keys(INGREDIENTS), ...SPELLS, ...FIRST_NAMES, ...LAST_NAMES], 'w2-brouw');
   onlyKnown(ANIMALS, 'w2-reiger');
   onlyKnown(PICTURES.flatMap((x) => x.words!), 'w4-sterren');
   onlyKnown(Object.keys(WOOLLY), 'w4-pluis');
   onlyKnown(Object.keys(STACK), 'w4-toren');
+  const brewed = [...Object.keys(POTION.ingredients), ...POTION.spells, ...POTION.first, ...POTION.last];
+  onlyKnown(brewed, 'w5-brouw');
+  onlyKnown(JARS.map((x) => x.label), 'w5-potjes');
   onlyKnown([HORN], 'w3-trein');
   onlyKnown([...Object.keys(FILLINGS), ...MORE_FILLINGS, ...RIBBONS], 'w3-bonbon');
   onlyKnown([...Object.keys(WHO), ...Object.keys(DOES), ...Object.keys(WHERE)], 'w3-theater');
@@ -34,6 +38,27 @@ test('every room only uses letters that were already taught', () => {
 
 test('every world teaches exactly the letters it promises', () => {
   for (const w of WORLDS) if (w.stages.length) expect(w.stages.map((x) => x.newKeys).join('').split('').sort()).toEqual([...w.keys].sort());
+});
+
+/** The row of a key, to find one finger that jumps over the home row. */
+const rowOf = (ch: string) => ROWS.findIndex((r) => r.includes(ch));
+const jumps = (text: string) => [...text.replaceAll(' ', '')].flatMap((c, i, all) => (i && c !== all[i - 1] && fingerFor(c) === fingerFor(all[i - 1]!) && Math.abs(rowOf(c) - rowOf(all[i - 1]!)) === 2 ? [all[i - 1]! + c] : []));
+
+test('from world 5 no finger jumps two rows, also not across a space', () => {
+  const typed = WORLDS.slice(4).flatMap((w) => w.stages).flatMap((x) => [...x.words, ...(x.boss?.shields ?? []), ...(x.sentences ?? [])]);
+  for (const text of [...typed, ...JARS.map((x) => x.label), ...Object.keys(POTION.ingredients), ...POTION.spells, ...POTION.first.flatMap((a) => POTION.last.map((b) => `${a} ${b}`))]) expect(jumps(text), text).toEqual([]);
+});
+
+test('the maze is one piece: every way leads to the next crossing, and no side corridor is in the way', () => {
+  MAZE.forEach(({ at, way, sides }, i) => {
+    const [dx, dy] = STEPS[way], next = MAZE[i + 1];
+    if (next) expect([at[0] + dx, at[1] + dy], `crossing ${i}`).toEqual(next.at);
+    const before = MAZE[i - 1]?.way, back = before ? STEPS[before].map((n) => -n || 0) : [-1, 0];
+    const ways = [way, ...sides.map((x) => x.way)];
+    expect(new Set(ways).size).toBe(ways.length);
+    for (const w of ways) expect(STEPS[w].map((n) => n || 0), `crossing ${i}`).not.toEqual(back);
+  });
+  expect(MAZE.flatMap((c) => c.sides).filter((x) => x.find === SWEET)).toHaveLength(4);
 });
 
 test('the star pictures have room for a letter at every corner', () => {
@@ -73,7 +98,7 @@ test('the answer to a riddle is not given away in an earlier room', () => {
   expect(Object.keys(FILLINGS)).not.toContain('honing');
 });
 
-test('the code door has a new word every time it is played again', () => {
+test('the code door has a new word every time it is played again', async () => {
   const secret = STAGES.flatMap((x) => x.password ?? []);
   expect(new Set(RIDDLES.map(([word]) => word)).size).toBe(RIDDLES.length);
   for (const [word, riddle, hint] of RIDDLES) {
@@ -83,6 +108,9 @@ test('the code door has a new word every time it is played again', () => {
   }
   for (const stage of STAGES.filter((x) => x.game === 'door')) {
     const letters = knownKeys(stage.id);
+    // A new session for every door: the words that were used are remembered.
+    vi.resetModules();
+    const { withRiddle } = await import('../src/content/riddles');
     const words = Array.from({ length: 8 }, () => withRiddle(stage, letters).password!);
     onlyKnown(words, stage.id);
     expect(new Set(words).size, stage.id).toBe(8);

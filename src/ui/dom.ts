@@ -37,6 +37,9 @@ export function wordLabel(text: string, x: number, y: number, size: number) {
   const rest = s('tspan', {});
   const el = s('text', { x, y, class: 'word', 'font-size': size }, typed, next, rest);
   const update = (pos: number) => {
+    // A comma or full stop is tiny, so it grows when it is its turn.
+    const mark = /[.,]/.test(text[pos] ?? '');
+    if (mark) next.setAttribute('font-size', String(size * 1.6)); else next.removeAttribute('font-size');
     typed.textContent = text.slice(0, pos);
     next.textContent = text.slice(pos, pos + 1).replace(' ', '␣');
     rest.textContent = text.slice(pos + 1);

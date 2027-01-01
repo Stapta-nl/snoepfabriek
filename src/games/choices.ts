@@ -17,6 +17,16 @@ export function changeMind<T extends Option>(items: T[], ch: string): T | undefi
   return other;
 }
 
+/**
+ * In sentences, a space too many or a forgotten one is no mistake. True when the key was such a space, so that the
+ * game only gives a nudge. A space instead of a comma or full stop is remembered, so that its help comes back.
+ */
+export function nudged(api: GameApi, word: TypedWord | undefined, ch: string): boolean {
+  if ((word?.next === ' ') === (ch === ' ')) return false;
+  if (ch === ' ' && word && /[.,]/.test(word.next)) api.forgot(word.next);
+  return true;
+}
+
 /** Several words on screen; the first letter picks one. The first in the list is suggested. */
 export class Choices<T extends Option> {
   items: T[] = [];
@@ -57,7 +67,7 @@ export class Choices<T extends Option> {
   }
 }
 
-const ROWS_NEAR = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+const ROWS_NEAR = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm,.'];
 /** Keys side by side: mixing those up would silently start the other word. */
 export const near = (a: string, b: string) => ROWS_NEAR.some((r) => r.includes(a) && r.includes(b) && Math.abs(r.indexOf(a) - r.indexOf(b)) <= 1);
 

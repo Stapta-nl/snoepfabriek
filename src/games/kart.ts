@@ -2,13 +2,13 @@ import { DEFAULT_CHARACTER, type Character } from '../content/character';
 import { t } from '../content/nl';
 import { sound } from '../core/audio';
 import { TypedWord } from '../core/typing';
-import { heroMarkup } from '../ui/character';
+import { GREY_BLOB, heroMarkup } from '../ui/character';
 import { markup, s, set, wordLabel } from '../ui/dom';
 import { floatText, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
-/** Race length in letters. */
-const LENGTH = 100;
+/** Race length in letters, when the room does not say. */
+const NORMAL = 100;
 const LANE_Y = [112, 182, 252, 322];
 const kart = (fill: string) => `<path d="M-46 6H34L52 22V34H-50Z" fill="${fill}" stroke="#2a1430" stroke-width="4" stroke-linejoin="round"/><circle class="wheel" cx="-28" cy="36" r="12"/><circle class="wheel" cx="32" cy="36" r="12"/>`;
 
@@ -19,18 +19,21 @@ interface Racer { at: number; /** Still to drive, without a clock. */ due: numbe
 
 /** Every good letter drives you forward. Golden words, typed without a mistake, give an item. */
 export function kartRace(api: GameApi): Game {
+  const LENGTH = api.stage.target ?? NORMAL;
+  /** In the maze the Grey Blob is ahead of everybody, and the road is licorice. */
+  const maze = api.stage.scene === 'labyrint';
   const rivals: Character[] = [
     { ...DEFAULT_CHARACTER, shape: 'ster', color: 'citroen', eyes: 'stoer', mouth: 'grijns' },
     { ...DEFAULT_CHARACTER, shape: 'lolly', color: 'appel', eyes: 'blij', mouth: 'tand' },
     { ...DEFAULT_CHARACTER, shape: 'boon', color: 'druif', eyes: 'slaperig', mouth: 'oeps' },
   ];
-  const racer = (c: Character, lane: number, fill: string, speed: number): Racer => {
-    const el = s('g', {}, markup(`<g transform="translate(-4 -22) scale(.62)">${heroMarkup(c)}</g>${kart(fill)}`));
+  const racer = (c: Character, lane: number, fill: string, speed: number, look = heroMarkup(c)): Racer => {
+    const el = s('g', {}, markup(`<g transform="translate(-4 -22) scale(.62)">${look}</g>${kart(fill)}`));
     set(el, { transform: `translate(200 ${LANE_Y[lane]})` });
     return { at: 0, due: 0, speed, slowed: 0, el, place: 0 };
   };
   // Letters per second at normal tempo.
-  const others = [racer(rivals[0]!, 0, '#ff8a3d', 1.3), racer(rivals[1]!, 1, '#4aa8ff', 1.1), racer(rivals[2]!, 3, '#35d6b5', 0.85)];
+  const others = [racer(rivals[0]!, 0, '#ff8a3d', 1.3, maze ? GREY_BLOB : undefined), racer(rivals[1]!, 1, '#4aa8ff', 1.1), racer(rivals[2]!, 3, '#35d6b5', 0.85)];
   const me = racer(api.profile.character, 2, '#ff4f79', 0);
   const racers = [...others, me];
 
@@ -42,8 +45,8 @@ export function kartRace(api: GameApi): Game {
   const dots = racers.map((r) => s('circle', { cy: 29, r: r === me ? 12 : 8, fill: r === me ? '#ff4f79' : '#cfc3d8', stroke: '#fff', 'stroke-width': 2 }));
   map.append(...dots);
   const wordBox = s('g');
-  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'field' },
-    s('rect', { x: -900, y: 60, width: 2800, height: 296, class: 'road' }), belt, finish, ...others.slice(0, 2).map((r) => r.el), me.el, others[2]!.el, place, map, wordBox);
+  const el = s('svg', { viewBox: `0 0 ${W} ${H}`, class: maze ? 'field maze' : 'field' },
+    s('rect', { x: -900, y: 60, width: 2800, height: 296, class: maze ? 'road licorice' : 'road' }), belt, finish, ...others.slice(0, 2).map((r) => r.el), me.el, others[2]!.el, place, map, wordBox);
 
   const queue: { word: TypedWord; gold: boolean }[] = [];
   let made = 0, clean = true, over = false, shown = 0, finished = 0;

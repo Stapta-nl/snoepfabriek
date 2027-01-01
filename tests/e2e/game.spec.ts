@@ -8,10 +8,11 @@ const URL = pathToFileURL(resolve('dist/index.html')).href;
 const ROOMS = ['w1-hal', 'w1-zuig', 'w1-siroop', 'w1-race', 'w1-deur', 'w1-baas',
   'w2-lelies', 'w2-koor', 'w2-bellen', 'w2-brouw', 'w2-lantaarn', 'w2-reiger', 'w2-baas',
   'w3-trein', 'w3-regen', 'w3-bonbon', 'w3-mijn', 'w3-theater', 'w3-deur', 'w3-baas',
-  'w4-sterren', 'w4-regen', 'w4-pluis', 'w4-bord', 'w4-toren', 'w4-deur', 'w4-baas'];
+  'w4-sterren', 'w4-regen', 'w4-pluis', 'w4-bord', 'w4-toren', 'w4-deur', 'w4-baas',
+  'w5-doolhof', 'w5-race', 'w5-brouw', 'w5-sluip', 'w5-potjes', 'w5-deur', 'w5-baas'];
 /** Riddles need thinking, so they have their own tests. */
-const RIDDLES = ['w1-deur', 'w2-reiger', 'w3-deur', 'w4-deur'];
-const WORLD_NAMES = ['De Donkere Fabriek', 'Het Limonademoeras', 'De Chocoladevulkaan', 'De Suikerspinwolken'];
+const RIDDLES = ['w1-deur', 'w2-reiger', 'w3-deur', 'w4-deur', 'w5-potjes', 'w5-deur'];
+const WORLD_NAMES = ['De Donkere Fabriek', 'Het Limonademoeras', 'De Chocoladevulkaan', 'De Suikerspinwolken', 'Het Droplabyrint'];
 const CLUES = ['spoor', 'spiegel', 'peddel', 'letters'];
 /** Game clock speed-up. Frames are capped at 0.1 s, so more than 6 gains nothing. */
 const FAST = 6;
@@ -237,6 +238,114 @@ test('the thundercloud can be made to laugh without a clock', async ({ page }) =
   await expect(page.locator('.stars .on')).toHaveCount(3);
 });
 
+/** Types a sentence like a child who reads it: waits while the game does not listen. */
+async function typeWhenAsked(page: Page, until: () => Promise<boolean>): Promise<void> {
+  while (!(await until())) {
+    const key = await page.locator('main').getAttribute('data-expect');
+    if (key) await page.keyboard.press(key);
+    await page.waitForTimeout(20);
+  }
+}
+
+test('the jars get their label back once the twins are found', async ({ page }) => {
+  await openMap(page, 31);
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect(page.locator('.card.empty-jar')).toHaveCount(6);
+  for (let pair = 1; pair <= 3; pair++) {
+    const one = await cardWord(page);
+    await page.keyboard.type(one.word);
+    await page.keyboard.type((await cardWord(page, one.face)).word);
+    await expect(page.locator('.plate.gold')).toHaveCount(1);
+    await typeWhenAsked(page, async () => (await page.locator('.card.empty-jar').count()) === 6 - pair * 2);
+    if (pair < 3) await expect(page.locator('.plate.gold')).toHaveCount(0);
+  }
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+});
+
+test('the door of the Blob opens with what he is made of', async ({ page }) => {
+  await openMap(page, 32, { clues: ['etiket', 'druppel', 'potjes'] });
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await expect(page.locator('.door .clue')).toHaveCount(3);
+  // Commas and full stops are known by now, but they are no letters for a password.
+  await expect(page.locator('.lettercap')).toHaveCount(26);
+  await page.keyboard.type('smaken');
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+});
+
+test('the Blob can be comforted without a clock', async ({ page }) => {
+  await openMap(page, 33, { timed: false });
+  await page.locator('.node.here').click();
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+});
+
+test('looking into a side corridor of the maze costs nothing', async ({ page }) => {
+  await openMap(page, 27);
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await page.keyboard.type((await page.locator('.field .word').nth(1).textContent())!);
+  await expect(page.locator('.field .big.left')).toContainText('1/4');
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+});
+
+test('a space instead of a comma is no mistake, and the cat stays asleep', async ({ page }) => {
+  await openMap(page, 30);
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await typeWhenAsked(page, async () => (await page.locator('main').getAttribute('data-expect')) === ',');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Space');
+  await play(page);
+  await expect(page.locator('.stars .on')).toHaveCount(3);
+  await expect(page.locator('.finds')).toContainText('Muisstil');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.snoepfabriek).profiles[0]);
+  expect(saved.attempts[',']).toMatch(/^01+$/);
+  expect(saved.keys[',']?.misses ?? 0).toBe(0);
+});
+
+test('typing on while the cat looks, or correcting yourself, is no mistake', async ({ page }) => {
+  await openMap(page, 30);
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await typeWhenAsked(page, async () => (await page.locator('main').getAttribute('data-expect')) === ' ' && /,$/.test((await page.locator('.field .word .typed').textContent()) ?? ''));
+  await page.keyboard.press('Space');
+  await expect(page.locator('.hiding')).toHaveCount(1);
+  await page.keyboard.press('n');
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('.hiding')).toHaveCount(0);
+  await page.keyboard.press('q');
+  await page.keyboard.press('Backspace');
+  await play(page);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.snoepfabriek).profiles[0]);
+  expect(Object.values<{ misses: number }>(saved.keys).reduce((n, x) => n + x.misses, 0)).toBe(0);
+});
+
+test('a boss says goodbye too when you take the secret passage', async ({ page }) => {
+  await openMap(page, 33, { tempo: 'turbo', paces: {} });
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  for (let round = 1; round <= 2; round++) {
+    // Only tickling has no clock, so that is all this player types.
+    while (!(await page.getByRole('heading', { name: 'Bijna!' }).count())) {
+      const key = await page.evaluate(() => document.querySelector('.field .dizzy') && document.querySelector('main')!.dataset.expect);
+      if (key) await page.keyboard.press(key);
+      await page.waitForTimeout(25);
+    }
+    if (round < 2) await page.getByRole('button', { name: 'Nog een keer' }).click();
+  }
+  await page.getByRole('button', { name: 'Geheime gang' }).click();
+  if (await page.getByRole('button', { name: 'Nu even niet' }).count()) await page.getByRole('button', { name: 'Nu even niet' }).click();
+  await expect(page.locator('.speech strong')).toHaveText('De Vlek');
+});
+
 test('on the rainbow path you may change your mind after one letter', async ({ page }) => {
   await openMap(page, 23);
   await page.locator('.node.here').click();
@@ -344,7 +453,7 @@ test('losing opens a secret passage, and later a movement break', async ({ page 
 test('free play works for a game that was found, and keeps the streak', async ({ page }) => {
   await openMap(page, 2);
   await page.getByRole('button', { name: 'Speelhal' }).click();
-  await expect(page.locator('.cabinet:disabled')).toHaveCount(17);
+  await expect(page.locator('.cabinet:disabled')).toHaveCount(19);
   await page.locator('.cabinet.hap').click();
   await play(page);
   await expect(page.locator('.stars .on')).toHaveCount(3);
