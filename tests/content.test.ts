@@ -1,12 +1,12 @@
 import { DEMOS } from '../src/content/demo';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { ANIMALS, misfits, questionsFor, THIEVES } from '../src/content/animals';
 import { FIRST_NAMES, INGREDIENTS, LAST_NAMES, SPELLS } from '../src/content/brew';
 import { CHARACTER_OPTIONS } from '../src/content/character';
 import { MAX_LINE } from '../src/content/story';
 import { ARCADE, arcadeStage, CLUES, knownKeys, STAGES, WORLDS } from '../src/content/worlds';
 import { MORE_PICTURES, PICTURES, STACK, WOOLLY } from '../src/content/clouds';
-import { RIDDLES, withRiddle } from '../src/content/riddles';
+import { RIDDLES } from '../src/content/riddles';
 import { JARS, MAZE, POTION, STEPS, SWEET } from '../src/content/labyrinth';
 import { DOES, FILLINGS, HORN, MORE_FILLINGS, RIBBONS, WHERE, WHO } from '../src/content/volcano';
 import { ACHIEVEMENTS } from '../src/core/achievements';
@@ -98,7 +98,7 @@ test('the answer to a riddle is not given away in an earlier room', () => {
   expect(Object.keys(FILLINGS)).not.toContain('honing');
 });
 
-test('the code door has a new word every time it is played again', () => {
+test('the code door has a new word every time it is played again', async () => {
   const secret = STAGES.flatMap((x) => x.password ?? []);
   expect(new Set(RIDDLES.map(([word]) => word)).size).toBe(RIDDLES.length);
   for (const [word, riddle, hint] of RIDDLES) {
@@ -108,6 +108,9 @@ test('the code door has a new word every time it is played again', () => {
   }
   for (const stage of STAGES.filter((x) => x.game === 'door')) {
     const letters = knownKeys(stage.id);
+    // A new session for every door: the words that were used are remembered.
+    vi.resetModules();
+    const { withRiddle } = await import('../src/content/riddles');
     const words = Array.from({ length: 8 }, () => withRiddle(stage, letters).password!);
     onlyKnown(words, stage.id);
     expect(new Set(words).size, stage.id).toBe(8);
