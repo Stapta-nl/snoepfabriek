@@ -116,10 +116,14 @@ export function hap(api: GameApi, rescue = false): Game {
       refresh();
     }
   }
-  function fill(): void { while (candies.length < WAITING && !over) spawn(); }
+  /** Without a clock nothing comes by itself, so this follows everything that can take words away. */
+  function fill(): void {
+    while (candies.length < WAITING && !over) spawn();
+    drop();
+    refresh();
+  }
 
-  if (!api.timed) { fill(); layer.classList.add('calm'); drop(); }
-  refresh();
+  if (api.timed) refresh(); else { layer.classList.add('calm'); fill(); }
 
   return {
     el,
@@ -141,21 +145,24 @@ export function hap(api: GameApi, rescue = false): Game {
         sound.power();
         floatText(el, rescue ? t.freeAll : soft ? t.sneeze : 'HAAAP!', HERO.x, 300);
         [...candies].forEach(eat);
-        return refresh();
+        refresh();
+        if (!api.timed) fill();
+        return;
       }
       if (!candies.length) return;
       const c = chooseTarget(candies, ch);
       if (!c) {
         const now = suggested(candies)!;
         api.miss(now.word.next, ch);
-        if (!api.timed) { now.way += SLIP; drop(); }
+        if (!api.timed) { now.way += SLIP; drop(); fill(); }
         return;
       }
       c.word.type(ch);
       c.update(c.word.pos);
       api.hit(ch);
-      if (c.word.done) { sound.pop(); power = Math.min(POWER, power + 1); eat(c); if (!api.timed) { candies.forEach((o) => { o.way += STEP; }); fill(); drop(); } }
+      if (c.word.done) { sound.pop(); power = Math.min(POWER, power + 1); eat(c); if (!api.timed) { candies.forEach((o) => { o.way += STEP; }); drop(); } }
       refresh();
+      if (!api.timed) fill();
     },
     tick(dt) {
       if (over || !api.timed) return;
