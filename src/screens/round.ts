@@ -130,7 +130,8 @@ export class Round {
 
   /** Everything the player types goes through here, wherever the key came from. */
   type(ch: string): void {
-    if (!this.paused && !this.ended) this.game.key(ch);
+    if (this.paused || this.ended || (ch === 'Backspace' && !this.game.erases)) return;
+    this.game.key(ch);
   }
 
   /** A key on the screen; the round is no longer a round of real typing. */

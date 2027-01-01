@@ -32,6 +32,8 @@ export function sluip(api: GameApi): Game {
     s('path', { d: `M-900 ${FLOOR + 46}H1900V1100H-900Z`, class: 'maze-floor' }), words, count, title);
 
   let round = 0, word = new TypedWord(''), update = (_: number) => {}, creaks = 0, meows = 0, all = 0, rest = 0, over = false;
+  /** Typed on while the cat was looking: until the next right letter, a wrong one is no mistake. */
+  let ahead = false;
   let resting: 'watch' | 'safe' = 'safe', left = 0, room = W, small = false;
 
   /** The whole sentence is one walk from left to right. */
@@ -92,8 +94,14 @@ export function sluip(api: GameApi): Game {
     },
     get linger() { return over ? 1.8 : 1; },
     key(ch) {
-      // While she looks, nobody moves; keys simply do nothing.
-      if (over || rest > 0) return;
+      if (over) return;
+      // While she looks, nobody moves. Resting costs nothing, so neither does typing on.
+      if (rest > 0) {
+        if (resting === 'watch') { ahead = true; jolt(words.firstElementChild!, 'pulse-once'); }
+        return;
+      }
+      if (ahead && ch !== word.next) return jolt(words.firstElementChild!, 'pulse-once');
+      ahead = false;
       if (nudged(api, word, ch)) return jolt(words.firstElementChild!, 'pulse-once');
       const wanted = word.next;
       if (!word.type(ch)) {

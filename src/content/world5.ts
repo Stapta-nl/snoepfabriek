@@ -11,7 +11,7 @@ const XY = [
   'links', 'hoek', 'kelder', 'gang', 'deur', 'spoor', 'donker', 'kruis', 'lamp',
 ];
 const RACE = [
-  'box', 'fix', 'mix', 'wax', 'yak', 'boy', 'typ', 'taxi', 'exit', 'pixel', 'extra', 'relax', 'boxen', 'mixen', 'baby', 'yeti', 'jury', 'yoga', 'hobby', 'party', 'rugby',
+  'box', 'sax', 'mix', 'wax', 'yak', 'boy', 'typ', 'taxi', 'exit', 'pixel', 'extra', 'relax', 'boxen', 'mixen', 'baby', 'yeti', 'jury', 'yoga', 'hobby', 'party', 'rugby',
   'gas', 'bocht', 'snel', 'banden', 'stuur', 'motor', 'toeter', 'finish', 'vaart', 'botsen', 'glijden', 'wiel', 'spoor', 'voorop', 'snor', 'plak',
 ];
 /** On the cards: at most four letters, because the label is work enough. */
@@ -19,7 +19,7 @@ const JARS = ['quiz', 'quad', 'taxi', 'exit', 'yeti', 'yoga', 'baby', 'jury', 'b
 /** What is thrown to the Blob: flavours to remember. */
 const FLAVOURS = [
   'vanille', 'framboos', 'yoghurt', 'citroen', 'banaan', 'karamel', 'kokos', 'anijs', 'kaneel', 'peper', 'bitter', 'mango', 'kers', 'bosbes', 'peer', 'appel',
-  'soep', 'friet', 'kerrie', 'curry', 'cola', 'lolly', 'zoet', 'zout', 'zuur', 'honing', 'mix', 'extra', 'taxi', 'exit', 'yoga', 'quiz', 'quad', 'quokka', 'hop', 'spring', 'weg', 'snel', 'glibber', 'plons',
+  'soep', 'friet', 'kerrie', 'curry', 'cola', 'lolly', 'zoet', 'zout', 'zuur', 'honing', 'mix', 'extra', 'taxi', 'exit', 'yoga', 'quiz', 'quad', 'quokka', 'hop', 'spring', 'buk', 'snel', 'glibber', 'plons',
 ];
 
 export const WORLD5: Stage[] = [
@@ -46,7 +46,7 @@ export const WORLD5: Stage[] = [
     newKeys: '', words: RACE, target: 80, scene: 'labyrint',
     intro: [
       { cues: [{ light: true }, { in: 'vlek', at: 60 }, { in: 'hero', at: 16, from: 'left' }, { in: 'spekkie', at: 30, from: 'left' }, { out: 'vlek', to: 'right' }], who: 'spekkie', text: 'Hij gaat ervandoor! Snel, in de dropkart!' },
-      { cues: [{ prop: '🏎️', at: 50 }, { in: 'drop', at: 74, from: 'right' }, { act: 'drop', do: 'jump' }], who: 'drop', text: 'Ik duw wel. Drie, twee, een... hup!' },
+      { cues: [{ prop: '🏎️', at: 50 }, { in: 'drop', at: 74, from: 'right' }, { act: 'drop', do: 'jump' }], who: 'drop', text: 'Ik duw wel. Drie, twee, één... hup!' },
     ],
     outro: [
       { cues: [{ light: true }, { in: 'hero', at: 18 }, { in: 'spekkie', at: 32 }, { in: 'drop', at: 78 }], who: 'spekkie', text: 'Weg is hij! Maar hij liet een druppel vallen.' },
@@ -107,7 +107,7 @@ export const WORLD5: Stage[] = [
     id: 'w5-deur', game: 'door', title: 'De deur van de Vlek', at: [78, 32],
     goal: 'Maak de zin af: “Ik ben gemaakt van vergeten ...”',
     newKeys: '', words: [], password: 'smaken', clues: ['etiket', 'druppel', 'potjes'],
-    nuggets: ['Zoet is er een. Zout en zuur ook.', 'Je proeft ze met je tong. In het recept staan er duizend!', 'Het begint met SM en eindigt met EN.'],
+    nuggets: ['Zoet is er één. Zout en zuur ook.', 'Je proeft ze met je tong. In het recept staan er duizend!', 'Het begint met SM en eindigt met EN.'],
     scene: 'deur',
     intro: [
       { cues: [{ light: true }, { in: 'hero', at: 16, from: 'left' }, { in: 'spekkie', at: 30, from: 'left' }, { in: 'drop', at: 46, from: 'left' }], who: 'spekkie', text: 'Op de deur staat: “Ik ben gemaakt van vergeten ...”' },
@@ -124,11 +124,11 @@ export const WORLD5: Stage[] = [
   },
   {
     id: 'w5-baas', game: 'boss', title: 'De Grote Grijze Vlek', at: [91, 58],
-    goal: 'Hij is verdrietig. Geef hem zijn smaken terug! Mist? Typ iets liefs.',
+    goal: 'Geef de Vlek zijn smaken terug! Komt er mist? Typ iets liefs.',
     newKeys: '', words: FLAVOURS,
     boss: {
       who: 'vlek', health: 16, phases: [['spit', 'roll'], ['breath'], ['breath', 'spit', 'wave']], burst: ['he', 'je', 'ti', 'ei', 'fi'],
-      shields: ['kom maar, we zijn er.', 'rustig, het is goed.', 'wij horen je, vlek.', 'ja hoor, jij bent lief.', 'wacht, we helpen je.', 'fijn, je bent er.', 'huil maar, dat mag.', 'kijk, je kleurt.'],
+      shields: ['kom maar, we zijn er.', 'rustig, het is goed.', 'wij horen je, vlek.', 'jij bent lief, hoor.', 'wacht, we helpen je.', 'fijn, je bent er.', 'huil maar, dat mag.', 'kijk, je kleurt.'],
     },
     scene: 'labyrint',
     intro: [
@@ -140,8 +140,8 @@ export const WORLD5: Stage[] = [
       { cues: [{ light: false }, { in: 'hero', at: 14 }, { in: 'spekkie', at: 27 }, { in: 'drop', at: 41 }, { in: 'huilvlek', at: 80 }], who: 'huilvlek', text: 'Aardbei... honing... Ik weet het weer!' },
       { cues: [{ light: true }, { turn: 'huilvlek', into: 'kleurvlek' }, { act: 'kleurvlek', do: 'grow' }, { act: 'hero', do: 'spin' }], who: 'kleurvlek', text: 'Ik ben alle smaken die Florus niet meer proefde.' },
       { cues: [{ act: 'spekkie', do: 'jump' }], who: 'spekkie', text: 'Wat ben je mooi! Ga je met ons mee?' },
-      { cues: [{ prop: '📜', at: 58 }, { act: 'kleurvlek', do: 'jump' }], who: 'kleurvlek', text: 'Graag! Hier, een stuk recept. Nog maar één!' },
-      { cues: [{ clear: true }, { prop: '📐', at: 58 }], who: 'kleurvlek', text: 'Florus zit boven in de toren. Hij is heel alleen.' },
+      { cues: [{ prop: '📜', at: 58 }, { act: 'kleurvlek', do: 'jump' }], who: 'kleurvlek', text: 'Graag! Hier, een stuk van het recept. Nog maar één!' },
+      { cues: [{ clear: true }, { prop: '📐', at: 58 }], who: 'kleurvlek', text: 'Florus zit in de Toren van Smaken. Hij is heel alleen.' },
     ],
     clue: 'bouwplan',
   },
@@ -149,7 +149,7 @@ export const WORLD5: Stage[] = [
 
 export const CLUES5: Record<string, Clue> = {
   etiket: { icon: '🏷️', title: 'Een oud etiket', text: '“Aardbei. Lekker zoet!” Maar het potje is leeg. Waar is de aardbei gebleven?' },
-  druppel: { icon: '💧', title: 'Een roze druppel', text: 'Hij viel van de Vlek. Hij is niet grijs, maar roze. En hij ruikt naar aardbei!' },
+  druppel: { icon: '💧', title: 'Een roze druppel', text: 'Deze druppel viel van de Vlek. Toch is hij niet grijs, maar roze. En hij ruikt naar aardbei!' },
   lijst: { icon: '📜', title: 'De lijst van Florus', text: '“Smaak 998: niets. Smaak 999: niets.” Smaak 1000 heeft hij niet geproefd. Waarom niet?' },
   halsband: { icon: '🐾', title: 'De halsband', text: '“Dit is Poes. Elke dag melk, en een aai. - Florus.” Is hij dan wel een gemene dief?' },
   potjes: { icon: '🍯', title: 'De lege potjes', text: 'Honing, citroen, peper: overal een etiket, maar alle potjes zijn leeg. Wat zat erin?' },

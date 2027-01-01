@@ -282,6 +282,24 @@ test('a space instead of a comma is no mistake, and the cat stays asleep', async
   expect(saved.keys[',']?.misses ?? 0).toBe(0);
 });
 
+test('typing on while the cat looks, or correcting yourself, is no mistake', async ({ page }) => {
+  await openMap(page, 30);
+  await page.locator('.node.here').click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await page.getByRole('button', { name: 'Overslaan' }).click();
+  await typeWhenAsked(page, async () => (await page.locator('main').getAttribute('data-expect')) === ' ' && /,$/.test((await page.locator('.field .word .typed').textContent()) ?? ''));
+  await page.keyboard.press('Space');
+  await expect(page.locator('.hiding')).toHaveCount(1);
+  await page.keyboard.press('n');
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('.hiding')).toHaveCount(0);
+  await page.keyboard.press('q');
+  await page.keyboard.press('Backspace');
+  await play(page);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.snoepfabriek).profiles[0]);
+  expect(Object.values<{ misses: number }>(saved.keys).reduce((n, x) => n + x.misses, 0)).toBe(0);
+});
+
 test('a boss says goodbye too when you take the secret passage', async ({ page }) => {
   await openMap(page, 33, { tempo: 'turbo', paces: {} });
   await page.locator('.node.here').click();

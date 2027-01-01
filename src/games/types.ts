@@ -42,6 +42,8 @@ export interface Game {
   fit?(aspect?: number): void;
   /** Seconds to keep looking at the end before the result; 1 if not given. */
   readonly linger?: number;
+  /** Backspace does something here. In all other games it is ignored: correcting yourself is no mistake. */
+  readonly erases?: boolean;
 }
 
 export const W = 1000;

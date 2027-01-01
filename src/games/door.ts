@@ -70,6 +70,7 @@ export function door(api: GameApi): Game {
   hint.textContent = t.doorStart;
   return {
     el,
+    erases: true,
     key(ch) {
       if (locked) return;
       if (ch === 'Backspace') typed = typed.slice(0, -1);

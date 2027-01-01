@@ -71,7 +71,7 @@ export function brouw(api: GameApi): Game {
 
   function next(): void {
     if (step === 'add') { say(title, t.brewAdd, width); show(ingredients(), (w) => INGREDIENTS[w]!.icon); }
-    if (step === 'stir') { say(title, t.brewStir, width); show([pick(SPELLS)], () => '🥄'); }
+    if (step === 'stir') { say(title, api.stage.potion ? t.potionStir : t.brewStir, width); show([pick(SPELLS)], () => '🥄'); }
     if (step === 'first') { say(title, api.stage.potion ? t.potionName : t.brewName, width); show(pair(FIRST_NAMES), () => ''); }
     if (step === 'last') { say(title, `${names[0]} ...`, width); show(pair(LAST_NAMES), () => ''); }
   }

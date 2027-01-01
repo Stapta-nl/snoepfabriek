@@ -144,7 +144,7 @@ export function doolhof(api: GameApi): Game {
       }
       // A side corridor is never for nothing.
       const [x, y] = along(done.way, DEAD - 0.08), sweet = done.find === SWEET;
-      const thing = s('text', { x: 0, y: -34, 'font-size': 58, 'text-anchor': 'middle', class: 'pop-in' }, done.find);
+      const thing = s('text', { x: 0, y: 20, 'font-size': 58, 'text-anchor': 'middle', class: 'pop-in' }, done.find);
       finds.append(s('g', { transform: `translate(${x} ${y})` }, thing));
       if (sweet) { sweets++; tell(); sound.power(); jolt(body, 'gulp'); } else { sound.laugh(); jolt(body, 'burp'); }
       title.textContent = sweet ? t.mazeSweet : t.mazeFunny;

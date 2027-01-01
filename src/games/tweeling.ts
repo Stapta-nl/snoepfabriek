@@ -46,6 +46,7 @@ export function tweeling(api: GameApi): Game {
     table.append(box);
     return { face, word: '', box, el, back, update: () => {}, seen: false };
   });
+  const first = jars ? t.jarFirst : t.twinFirst;
   /** Cards with a picture that has not been paired yet. */
   let left = cards;
   /** Cards that are open now, at most two. */
@@ -102,7 +103,7 @@ export function tweeling(api: GameApi): Game {
       jolt(card.el, 'flip');
     }
     open = [];
-    say(title, t.twinFirst, width);
+    say(title, first, width);
     draw();
   }
 
@@ -139,7 +140,7 @@ export function tweeling(api: GameApi): Game {
   }
 
   function next(): void {
-    say(title, found === PAIRS ? t.twinDone : t.twinFirst, width);
+    say(title, found === PAIRS ? t.twinDone : first, width);
     if (found < PAIRS) return;
     over = true;
     api.finish(true, [], { turns });
@@ -147,10 +148,11 @@ export function tweeling(api: GameApi): Game {
 
   cards.forEach(deal);
   arrange();
-  say(title, t.twinFirst);
+  say(title, first);
   draw();
   return {
     el,
+    erases: true,
     fit(aspect) {
       const see = zoom(el, aspect, 164, -4, 672, 604);
       small = !!aspect;

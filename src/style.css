@@ -598,5 +598,5 @@ button, label, .scene { touch-action: manipulation; -webkit-tap-highlight-color:
 .drip-drop { fill: #ff8fb3; stroke: #fff6dc; stroke-width: 2; } .sparkle { animation: pulse .9s infinite; }
 .hiding { transition: transform .2s; transform: translateY(20px) scale(.82); opacity: .75; }
 .vlek { fill: #a9a3b0; stroke: #2a1430; stroke-width: 4; } .stain { transition: opacity .6s; } .fog { fill: #cfc9d8; opacity: .85; }
-.empty-jar .filling { fill: #a39cad; } .empty-jar .taste { filter: grayscale(1); opacity: .45; } .filling { transition: fill 1.2s; } .taste { transition: filter 1.2s, opacity 1.2s; }
+.empty-jar .filling { fill: #a39cad; } .maze > .big { stroke: #33234c; stroke-width: 9; stroke-linejoin: round; paint-order: stroke; } .empty-jar .taste { filter: grayscale(1) contrast(1.3); opacity: .8; } .filling { transition: fill 1.2s; } .taste { transition: filter 1.2s, opacity 1.2s; }
 .mark-key:not(.unknown) { font-size: 32px; line-height: 0; padding-bottom: 14px; } .riddle .mark-key { display: none; } .bigkey.mark { padding-bottom: 46px; }
