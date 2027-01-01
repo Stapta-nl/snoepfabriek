@@ -262,6 +262,43 @@ for (const size of SIZES) {
   });
 }
 
+for (const size of SIZES) {
+  test(`the Bezorgronde fits ${size.width} x ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, { done: ROOMS.length });
+    await page.locator('.player', { hasText: 'Testje' }).tap();
+    await page.getByRole('button', { name: 'Bezorgronde' }).tap();
+    await check(page, 'choosing');
+    for (const [name, what] of [['Het dorp', 'village'], ['Jouw groei', 'growth']] as const) {
+      await page.getByRole('button', { name }).tap();
+      await check(page, what);
+      await page.getByRole('button', { name: 'Terug' }).tap();
+    }
+    await page.locator('.offer').first().tap();
+    await check(page, 'orders');
+    await page.getByRole('button', { name: 'Begin maar!' }).tap();
+    await play(page, '.day');
+    await check(page, 'after the first order');
+    await page.getByRole('button', { name: 'Volgende pakje' }).tap({ timeout: 15_000 });
+    // Every line of the ride is inside the field and large enough to read, also after turning the phone.
+    const least = size.height === 360 ? 13 : 15.5;
+    for (let i = 0; i < 45; i++) {
+      const key = await page.locator('main').getAttribute('data-expect');
+      const wrong = await page.evaluate((min) => {
+        const f = document.querySelector('.field')!.getBoundingClientRect();
+        return [...document.querySelectorAll<SVGTextElement>('.field .now .word')].map((w) => ({ word: w.textContent, r: w.getBoundingClientRect(), size: parseFloat(getComputedStyle(w).fontSize) * w.getScreenCTM()!.a }))
+          .filter(({ r, size: px }) => r.left < f.left || r.right > f.right || r.top < f.top || r.bottom > f.bottom || px < min).map((x) => `${x.word} ${x.size}`);
+      }, least);
+      expect(wrong).toEqual([]);
+      if (key) await tapKey(page, key); else await page.waitForTimeout(200);
+    }
+    await check(page, 'ride');
+    await page.setViewportSize({ width: size.height, height: size.width });
+    await page.waitForTimeout(60);
+    await check(page, 'ride turned');
+  });
+}
+
 for (const size of SIZES.slice(0, 2)) {
   test(`capitals can be tapped on ${size.width} x ${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
