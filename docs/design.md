@@ -166,6 +166,55 @@ The end of the story. Few words on screen, and no clock where a Shift key is new
 - **It stays with the player.** The newest 60 recipes are in the profile, in *Jouw smaken* in the book, and in the file when a player is saved. They are never in the play data, as a whole or letter by letter.
 - **No marks.** The last screen shows the recipe and no percentage or speed. In the Speelhal a friend has a wish, as an idea and not as a task.
 
+## Every day: De Bezorgronde
+
+The worlds teach where the keys are. Speed and steadiness come from short practice on many days, so this is the part without an
+end. Friends outside the factory order sweets. Each day one customer with a small problem, three short orders, four to seven minutes at 45 to 150 letters per minute.
+The rules are in `src/core/daily.ts` and `src/core/lines.ts`, people and words in `src/content/village.ts`, the ride in `src/games/rit.ts`.
+
+**The day**
+
+1. **Choose one of two customers**, each with a problem (Mol cannot cross the stream) and another game for the first order.
+2. **Inpakken:** one short known game without a clock (only games the player has opened), with words that lean on the focus letters. The games are in `PACKING`: those that take all their words from a list, cannot be lost and give 60 to 110 letters to everybody. They are a bit longer here than elsewhere (`inRound`). Regenboogpad and Dropdoolhof are left out: too little typing.
+3. **Oefenrit:** the new game `rit`: a delivery kart drives on lines of words **with spaces**. Two lines of 20 to 30 letters take turns, A-B-A-B...
+4. **Race tegen jezelf:** `rit` with a fresh line next to your own ghost. Without a ghost it is called *Rustige rit*, and nothing speaks of racing.
+5. **Build one thing** out of three ideas that solve the customer's problem. It stays in the village, and the customer uses it on the next visit.
+6. **Evening:** lights go on, the customer waves and asks an open question, answered on the next visit. *Klaar voor vandaag* is the large button, free play a quiet one.
+
+- Saved after every order; one order is a good day too. Unfinished orders vanish at midnight without comment (an order that is being played may be finished, and belongs to the day it began), but three finished orders keep their building until it is chosen; nothing piles up, and missed days are never counted or mentioned. The streak stays as it was: any game counts.
+- Nothing is chosen by accident by who is still typing: choices wait a moment, a key that is held down does nothing, and no build or customer has the focus beforehand. Tab or an arrow, then Enter.
+- It opens after world 2, as a clear button on the map. From the third movement break of a day it is no longer highlighted.
+
+**Focus letters**
+
+- At most two weak letters and one that returns: first under 90% right in the last 20 tries, then slower than 1.4 times the player's own median (measured inside words in `rit`, 15 samples or more), then hardly seen on the last three days played. They stay for two days played.
+- At most one per little finger, and not all on one finger. About 25 to 30% of letters, at most half of the words; each little finger at most 20% of an order, Q at most three times. If that cannot be done, fewer focus words.
+- One focus letter alone stays below 25%: a word rarely has it twice, and half of the words is the limit. Words that have it more often get more turns.
+
+**Lines for `rit`**
+
+- Common words of the letters taught so far, 4 to 5 letters on average; no word with 40% or more little-finger letters, or three ring or little fingers in a row. Practice lines have no Q, X or Z, and at most 15% per little finger.
+- Once the comma, full stop and both Shifts are taught, line B is a real sentence. Races stay in small letters, and use only letters with 18 of the last 20 tries right.
+- At least two words ahead are visible. Keys light up after 2.5 seconds, except in the first A and B; after a mistake that key lights up once.
+- A wrong key never moves the kart. Practice stops after the line that passes 100 seconds, with three to eight lines; the race is about 75 seconds at the player's usual pace, 60 to 160 letters.
+- Five seconds of rest between lines while the customer waves, ten between orders with hands off the keys. Never a break in the middle of a line. A small exercise of the finger gym or a movement break that is due takes the place of the ten seconds; never between the lines of a ride.
+- A forgotten space, or one too many, is a nudge and not a mistake, as in other sentences.
+- Words stand in rows that stay put while typing. Practice shows parcels that were delivered, not how many stops are left, because that depends on the time.
+
+**Speed, against yourself only**
+
+- Letters per minute, from the first key, without pauses over 5 seconds. Tapping never counts. One race a day.
+- A race counts from 92% right first time. Otherwise it was a careful practice ride: the parcel arrives all the same, and nothing says "invalid".
+- Races start once ten letters have 18 of 20 right; until then the third order is a calm ride. The first two that count are trial drives, the start is the median of the next three.
+- **The ghost** is the median of the last five races that counted. Choose *rustige ik* (90%), *gewone ik* or *snelle ik* (105%). Winning or losing changes nothing, and the ghost cheers at the finish. In a pause it waits; it never drives back, and who is first is what was seen. After two losses the calm one is suggested. No ghost in "Op jouw beurt", when chosen off, or after a race below 92%. No countdown, no alarm, no "faster!".
+- **A step** is a median of five races 10% above the start (then 20%, 30%...) with a median accuracy of 94%. Trial drives are left out, so the first step can come after seven races. Steps never go down. The kart also grows with rides, whatever the accuracy and also when tapped: the first part after five rides (the third day), then one for every seven. Ten parts, then new colours for as long as somebody plays. So a child that never reaches 92% sees progress too.
+- **One true sentence after the round:** a speed step, a letter that got better (only with twenty tries that morning), or the last time through a line against the first. Otherwise what the player did well.
+- **Saved** in one optional field of the player (`daily`): the last 400 races, how much was right in the last 400 rides, 30 times per letter, 150 words and the letters of four days. Play data has only what every game has, plus the speed, percentage and whether the ghost was behind.
+- **Plateau:** ten races that count with the last five less than 3% above the five before. Under 94% right: three days without a ghost. Otherwise practice lines are made of the player's slowest words. The player is never told, and it never takes more time.
+- **Jouw groei** has the kart and weekly medians, opened by choice, from three weeks on: how much goes right, from all rides on a real keyboard, and speed, from races that count. The speed chart is not announced, because not everybody gets one. Only inside the player's own screens; speed and kart are never on the player picker or next to another player. The advice about pain stands beside it.
+
+Ideas for later: a weekly race with sentences and capitals, leaving a present in the village of a brother or sister.
+
 ## Overview for parents
 
 *Voor ouders* in the settings shows what is in the play data before a parent downloads it (`src/core/overview.ts`, `src/screens/parents.ts`).

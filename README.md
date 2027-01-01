@@ -23,6 +23,9 @@ Learning to touch type takes a physical keyboard. To try the game, a phone or ta
 Games with opponents can be played *Met de klok* or *Op jouw beurt*, where nothing moves until the child types.
 Stars are the same.
 
+After world 2, *De Bezorgronde* is there for every day: three short deliveries in about five minutes, with words that fit what this
+child finds hard, and a race against their own earlier rides. Each round builds something in a village.
+
 Progress is saved in that browser only. To move to another device: *Instellingen → Speler opslaan
 als bestand*, then *Speler inladen* on the start screen there.
 

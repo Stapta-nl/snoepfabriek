@@ -1,5 +1,6 @@
 import { MORE_PICTURES, PICTURES, type Point } from '../content/clouds';
 import { t } from '../content/nl';
+import { freePlay, inRound } from '../content/stage';
 import { sound } from '../core/audio';
 import { TypedWord } from '../core/typing';
 import { behind } from '../ui/backdrops';
@@ -8,8 +9,8 @@ import { markup, s, set, wordLabel } from '../ui/dom';
 import { cover, jolt, moveTo, shuffled, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
-/** Pictures in one flight, seconds to look at each, and the place of the pictures in the field. */
-const FLIGHT = 4, LOOK = 2.2, LEFT = 200, TOP = 48;
+/** Pictures in one flight (more in the Bezorgronde, with at least so many letters each), seconds to look at each, and the place of the pictures in the field. */
+const FLIGHT = 4, ROUND_FLIGHT = 5, ROUND_LETTERS = 14, LOOK = 2.2, LEFT = 200, TOP = 48;
 
 /** One star for every letter after the starting point: the longest lines get extra stars. */
 export function starsOn(path: readonly Point[], letters: number): Point[] {
@@ -27,8 +28,8 @@ export function starsOn(path: readonly Point[], letters: number): Point[] {
 /** Fly from star to star and draw a picture in the sky. No clock, no losing. */
 export function sterren(api: GameApi): Game {
   // The story has its own pictures; after that they are different every time.
-  const again = api.stage.id.startsWith('arcade') || !!api.profile.stages[api.stage.id];
-  const pictures = again ? shuffled([...PICTURES, ...MORE_PICTURES]).slice(0, FLIGHT) : PICTURES;
+  const round = inRound(api.stage), again = freePlay(api.stage) || !!api.profile.stages[api.stage.id];
+  const pictures = again ? shuffled([...PICTURES, ...MORE_PICTURES]).slice(0, round ? ROUND_FLIGHT : FLIGHT) : PICTURES;
 
   const shape = s('path', { class: 'star-shape' });
   const line = s('path', { class: 'star-line' });
@@ -73,7 +74,8 @@ export function sterren(api: GameApi): Game {
   function begin(): void {
     const now = pictures[index]!;
     words = again ? [] : [...now.words!];
-    while (words.join('').length < now.path.length - 1) words.push(api.nextWord());
+    const least = Math.max(now.path.length - 1, round ? ROUND_LETTERS : 0);
+    while (words.join('').length < least) words.push(api.nextWord());
     points = starsOn(now.path, words.join('').length);
     at = 0;
     set(shape, { d: '' });

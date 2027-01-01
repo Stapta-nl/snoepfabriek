@@ -1,4 +1,5 @@
 import type { Stage } from '../content/stage';
+import type { Ride } from '../core/daily';
 import type { Brew, Profile, Recipe } from '../core/profile';
 
 /** What the play screen offers to a mini game. */
@@ -27,8 +28,8 @@ export interface GameApi {
   shift(wanted: string): boolean;
   /** False when the player chose "Zonder tijd": opponents then move on key presses only. */
   readonly timed: boolean;
-  /** Which key to light up ('' for none). `secret`: the player should remember it, so nothing lights up. */
-  expect(ch: string, secret?: boolean): void;
+  /** Which key to light up ('' for none). `secret`: the player should remember it, so nothing lights up. `wait`: milliseconds before it lights up, instead of what fits the letter. */
+  expect(ch: string, secret?: boolean, wait?: number): void;
   /** Shows where the first keys of several options are, without saying which one is right. */
   offer(keys: string): void;
   /** Keeps a home-made lemonade. */
@@ -37,6 +38,8 @@ export interface GameApi {
   readonly upper: boolean;
   /** Keeps a taste that was made up. */
   keepRecipe(recipe: Recipe): void;
+  /** What a ride of the Bezorgronde tells about speed; for the profile only. */
+  keepRide(ride: Ride): void;
   /** `detail` holds game-specific numbers for the play data. */
   finish(won: boolean, feats?: string[], detail?: Record<string, number>): void;
 }

@@ -1,4 +1,5 @@
 import { t } from '../content/nl';
+import { inRound } from '../content/stage';
 import { sound } from '../core/audio';
 import { TypedWord } from '../core/typing';
 import { COLORS } from '../content/character';
@@ -9,7 +10,7 @@ import { differentWords } from './choices';
 import { cover, floatText, jolt, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
-const LINES = 4, WORDS = 4;
+const WORDS = 4;
 /** A gap this close to the player's usual gap counts as in time. */
 const STEADY = 0.35;
 const FROG_X = [120, 270, 420, 570, 720];
@@ -17,6 +18,7 @@ const PLAYBACK_SECONDS = 6;
 
 /** A choir of frogs: every letter is a note. Steady typing adds a voice, uneven typing costs nothing. */
 export function koor(api: GameApi): Game {
+  const LINES = inRound(api.stage) ? 5 : 4;
   const palette = Object.values(COLORS);
   const frogs = FROG_X.map((x, i) => {
     const color = palette[(i * 2 + 1) % palette.length]!;

@@ -1,6 +1,7 @@
 import { ANIMALS } from '../content/animals';
 import { INGREDIENTS } from '../content/brew';
 import { t } from '../content/nl';
+import { freePlay } from '../content/stage';
 import { FILLINGS, MORE_FILLINGS, RIBBONS } from '../content/volcano';
 import { sound } from '../core/audio';
 import { chooseTarget, TypedWord } from '../core/typing';
@@ -24,7 +25,7 @@ export function bonbon(api: GameApi): Game {
   // The last guest is the frog, who likes everything: then the player decides.
   const guests = [...shuffled(ANIMALS.filter((a) => a !== 'kikker')).slice(0, GUESTS - 1), 'kikker' as const];
   const fillings: Record<string, string> = { ...FILLINGS };
-  if (api.stage.id.startsWith('arcade')) for (const w of MORE_FILLINGS) fillings[w] = INGREDIENTS[w]!.icon;
+  if (freePlay(api.stage)) for (const w of MORE_FILLINGS) fillings[w] = INGREDIENTS[w]!.icon;
   // Half of the orders practise the W.
   const all = shuffled(Object.keys(fillings));
   const orders = (GUESTS - 1) * PER_GUEST;

@@ -63,14 +63,19 @@ const share = (list: string) => list.split('1').length - 1;
 /** Judged on recent tries only, so a hard start never counts against a child for long. */
 export const masters = (list = '') => list.length >= ATTEMPTS_KEPT && share(list) >= 28;
 
+/** Eighteen of the last twenty tries were right. */
+export function steady(list = ''): boolean {
+  const last = list.slice(-20);
+  return last.length === 20 && share(last) >= 18;
+}
+
 /**
  * How long to wait before lighting up a key: at once while learning, later once the letter
  * goes well, so that it is remembered instead of looked up.
  */
 export function hintDelay(list = ''): number {
   if (masters(list)) return 2500;
-  const last = list.slice(-20);
-  return last.length === 20 && share(last) >= 18 ? 1500 : 0;
+  return steady(list) ? 1500 : 0;
 }
 
 export type KeyStats = Record<string, { hits: number; misses: number }>;

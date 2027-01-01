@@ -1,3 +1,4 @@
+import { inRound } from '../content/stage';
 import { sound } from '../core/audio';
 import { heroMarkup } from '../ui/character';
 import { markup, s, set, wordLabel } from '../ui/dom';
@@ -5,13 +6,14 @@ import { Choices, differentWords, type Option } from './choices';
 import { floatText, jolt, moveTo, pick, zoom } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
-const HOPS = 14, STEP = 250, LANES = [175, 285, 395], START = 170;
+const STEP = 250, LANES = [175, 285, 395], START = 170;
 const PAD = 'M-84 0Q-84-24 0-26Q84-24 84 0Q84 25 0 27Q-84 25-84 0Z';
 
 interface Pad extends Option { x: number; lane: number; fly?: SVGElement }
 
 /** Hop across the swamp. Every hop is a choice between two words; no clock, no losing. */
 export function sprong(api: GameApi): Game {
+  const HOPS = inRound(api.stage) ? 18 : 14;
   const world = s('g', { class: 'camera' });
   const pads = s('g'), front = s('g');
   const hero = markup(heroMarkup(api.profile.character), { transform: 'translate(0 -52) scale(.95)' });

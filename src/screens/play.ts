@@ -9,6 +9,7 @@ import { sound } from '../core/audio';
 import { levelOf } from '../core/level';
 import { PACE_START, Pacer } from '../core/pace';
 import { openParts, partName, partOf, type Part } from '../core/parts';
+import { noteLetters, type Ride } from '../core/daily';
 import { applyRound, BREWS_KEPT, HARD_LETTER, passRoom, RECIPES_KEPT, TEMPO, type Profile } from '../core/profile';
 import { session } from '../core/session';
 import { store } from '../core/store';
@@ -42,8 +43,9 @@ const PACED: GameKind[] = ['splash', 'hap', 'bellen', 'kart', 'boss'];
 
 const losses = new Map<string, number>();
 const isArcade = (stage: Stage) => !STAGES.includes(stage);
-const known = (p: Profile, stage: Stage) =>
-  isArcade(stage) ? STAGES.filter((s) => p.stages[s.id]).map((s) => s.newKeys).join('') : knownKeys(stage.id);
+/** All letters of the rooms that are done. */
+export const knownBy = (p: Profile): string => STAGES.filter((s) => p.stages[s.id]).map((s) => s.newKeys).join('');
+const known = (p: Profile, stage: Stage) => (isArcade(stage) ? knownBy(p) : knownKeys(stage.id));
 
 /** Runs a room: story and practice the first time, then the game and the result. */
 export function playScreen(p: Profile, stage: Stage): void {
@@ -144,7 +146,17 @@ function practise(p: Profile, stage: Stage): void {
   });
 }
 
-function game(p: Profile, stage: Stage): void {
+/** An order of the Bezorgronde: a game whose result goes to the village instead of the usual screen. */
+export interface Order {
+  nextWord?(): string;
+  /** Called before the player is saved. */
+  done(o: { stars: number; accuracy: number; hits: number; tapped: boolean; ride?: Ride }): void;
+  /** Called when the end of the game has been seen. */
+  after(r: Summary): void;
+}
+export const playOrder = (p: Profile, stage: Stage, order: Order): void => game(p, stage, order);
+
+function game(p: Profile, stage: Stage, order?: Order): void {
   const auto = p.tempo === 'auto' && p.timed && PACED.includes(stage.game);
   // Looking for a letter and tapping it takes longer, so tapping has a pace of its own and never changes the one for typing.
   const tapping = touch.on, paceKey = tapping ? `touch-${stage.game}` : stage.game;
@@ -157,8 +169,10 @@ function game(p: Profile, stage: Stage): void {
   // The story has its own password; after that the door has a new one every time.
   const room = stage.game === 'door' && (isArcade(stage) || p.stages[stage.id]) ? withRiddle(stage, known(p, stage)) : stage;
 
+  let ride: Ride | undefined;
   const round = new Round({
-    stage: room, profile: p, letters: known(p, stage), pacer,
+    stage: room, profile: p, letters: known(p, stage), pacer, nextWord: order?.nextWord,
+    keepRide(r) { ride = r; },
     keepBrew(brew) { p.brews = [...p.brews, brew].slice(-BREWS_KEPT); p.tasted = [...new Set([...p.tasted, ...brew.parts])]; },
     keepRecipe(recipe) { p.recipes = [...p.recipes, recipe].slice(-RECIPES_KEPT); },
     finish(won, feats = [], detail = {}) {
@@ -189,15 +203,18 @@ function game(p: Profile, stage: Stage): void {
         ...(round.tapped ? { speed: 0, keys: {}, attempts: {}, taps: hits } : { speed, keys: recorder.keys, attempts: recorder.attempts }),
         clean: recorder.clean, feats: extra, clue: won ? stage.clue : undefined, day: today,
       });
+      if (p.daily && !round.tapped) noteLetters(p.daily, today, recorder.keys);
+      order?.done({ stars, accuracy, hits, tapped: round.tapped, ride });
       // Parts from prizes are announced with the prize.
       const parts = openParts(p).filter((x) => !had.includes(x));
       const fresh = unlockAchievements(p);
       store.save(p);
       if (won) sound.win(); else sound.lose();
-      const summary = () => result(p, stage, {
+      const report: Summary = {
         stars, accuracy, speed, typing: typing && hits > 0, clue: firstClue, fresh, parts, mastered, sweets: recorder.clean,
         levelUp: levelOf(p.sweets).level > level, streak: firstToday ? { ...streakOf(p.days, today), old: bestStreak } : undefined,
-      });
+      };
+      const summary = () => (order ? order.after(report) : result(p, stage, report));
       // Short pause so the last move can be seen, unless the player has already left.
       setTimeout(() => { if (screen.isConnected) { if (firstWin && stage.outro.length) story(p, stage, stage.outro, summary); else summary(); } }, (round.game.linger ?? 1) * 1000);
     },
@@ -249,7 +266,7 @@ function game(p: Profile, stage: Stage): void {
   round.start();
 }
 
-interface Summary {
+export interface Summary {
   stars: number; accuracy: number; speed: number; typing: boolean; clue?: string;
   fresh: ReturnType<typeof unlockAchievements>;
   /** Parts of the hero that a new level opened. */
@@ -264,12 +281,29 @@ function streakLine(s: NonNullable<Summary['streak']>): string {
   return s.saved ? t.streakSaved(s.current) : t.streakGo(s.current);
 }
 
+/** Prizes and new parts of the hero. */
+export const findsOf = (p: Profile, { fresh, parts }: Summary): HTMLElement[] => [
+  ...fresh.map((a) => h('div', { class: 'trophy got' }, h('span', { class: 'clue-icon' }, a.icon),
+    h('div', {}, h('small', {}, t.newTrophy), h('strong', {}, a.title), h('p', {}, partOf(a) ? t.newPart(partName(partOf(a)!)) : a.text)))),
+  ...parts.map(({ kind, option }) => h('div', { class: 'trophy got' }, heroSvg({ ...p.character, [kind]: option }),
+    h('div', {}, h('small', {}, t.newHat), h('strong', {}, partName({ kind, option })), h('p', {}, t.partLevel(PART_LEVELS[kind]?.[option] ?? levelOf(p.sweets).level))))),
+];
+/** Sweets, the streak and letters that are mastered. */
+export function gainsOf(p: Profile, r: Summary): HTMLElement[] {
+  const level = levelOf(p.sweets);
+  const letters = r.mastered.map((ch) => ((p.keys[ch]?.misses ?? 0) >= HARD_LETTER ? t.tamed : t.mastered)(ch === ' ' ? t.spaceBar : t.keyNames[ch] ?? ch.toUpperCase()));
+  return [
+    ...(r.typing ? [h('span', { class: 'level' }, h('b', {}, r.levelUp ? t.levelUp(level.level) : t.sweets(r.sweets)), h('progress', { max: level.size, value: level.into, 'aria-label': t.level(level.level) }))] : []),
+    ...(r.streak ? [h('span', { class: 'streak-line' }, `🔥 ${streakLine(r.streak)}`)] : []),
+    ...letters.map((line) => h('span', { class: 'streak-line' }, `👑 ${line}`)),
+  ];
+}
+
 function result(p: Profile, stage: Stage, r: Summary): void {
   const won = r.stars > 0;
   const next = STAGES[STAGES.indexOf(stage) + 1];
   const arcade = isArcade(stage);
   const clue = r.clue ? CLUES[r.clue] : undefined;
-  const level = levelOf(p.sweets);
   const go = (label: string, run: () => void, cls = 'btn', focus = false, mini = false) => h('button', { class: cls, autofocus: focus, onclick: () => withBreak(p, run, mini) }, label);
   const retry = () => game(p, stage);
   const onward = () => (next ? playScreen(p, next) : mapScreen(p));
@@ -281,7 +315,6 @@ function result(p: Profile, stage: Stage, r: Summary): void {
 
   const fun = h('div', { class: 'fun' }, h('span', {}, t.fun), ...['🥱', '🙂', '🤩'].map((face, i) =>
     h('button', { 'aria-label': t.funOptions[i], title: t.funOptions[i], onclick: () => { telemetry.rate(p.id, i + 1); fun.replaceChildren(t.thanks); } }, face)));
-  const letters = r.mastered.map((ch) => ((p.keys[ch]?.misses ?? 0) >= HARD_LETTER ? t.tamed : t.mastered)(ch === ' ' ? t.spaceBar : t.keyNames[ch] ?? ch.toUpperCase()));
 
   show(h('main', { class: 'screen result' },
     heroSvg(p.character), h('h1', {}, theEnd ? t.end : won ? t.won[r.stars - 1]! : t.lost),
@@ -290,16 +323,10 @@ function result(p: Profile, stage: Stage, r: Summary): void {
     // What somebody made up gets no marks.
     stage.game === 'recept' && won && p.recipes.length > 0 && recipeCard(p.recipes.at(-1)!),
     r.typing && stage.game !== 'recept' && h('p', { class: 'numbers' }, h('b', {}, `${Math.floor(r.accuracy * 100)}%`), ` ${t.correct}`, h('b', {}, String(r.speed)), ` ${t.speed}`),
-    h('div', { class: 'gains' },
-      r.typing && h('span', { class: 'level' }, h('b', {}, r.levelUp ? t.levelUp(level.level) : t.sweets(r.sweets)), h('progress', { max: level.size, value: level.into, 'aria-label': t.level(level.level) })),
-      r.streak && h('span', { class: 'streak-line' }, `🔥 ${streakLine(r.streak)}`),
-      ...letters.map((line) => h('span', { class: 'streak-line' }, `👑 ${line}`))),
+    h('div', { class: 'gains' }, ...gainsOf(p, r)),
     h('div', { class: 'finds' },
       clue && h('div', { class: 'clue' }, clueIcon(clue), h('div', {}, h('small', {}, t.foundClue), h('strong', {}, clue.title), h('p', {}, clue.text))),
-      ...r.fresh.map((a) => h('div', { class: 'trophy got' }, h('span', { class: 'clue-icon' }, a.icon),
-        h('div', {}, h('small', {}, t.newTrophy), h('strong', {}, a.title), h('p', {}, partOf(a) ? t.newPart(partName(partOf(a)!)) : a.text)))),
-      ...r.parts.map(({ kind, option }) => h('div', { class: 'trophy got' }, heroSvg({ ...p.character, [kind]: option }),
-        h('div', {}, h('small', {}, t.newHat), h('strong', {}, partName({ kind, option })), h('p', {}, t.partLevel(PART_LEVELS[kind]?.[option] ?? level.level)))))),
+      ...findsOf(p, r)),
     touch.tipDue() && h('p', { class: 'touch-tip' }, t.touch.tip),
     fun,
     h('div', { class: 'row' },

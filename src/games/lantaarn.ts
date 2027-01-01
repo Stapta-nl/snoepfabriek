@@ -1,12 +1,13 @@
 import { t } from '../content/nl';
 import type { Actor, Backdrop } from '../content/story';
+import { inRound } from '../content/stage';
 import { sound } from '../core/audio';
 import { behind } from '../ui/backdrops';
 import { actorMarkup, heroMarkup, PORTRAITS } from '../ui/character';
 import { markup, s, set as attrs, wordLabel } from '../ui/dom';
 import { TypedWord } from '../core/typing';
 import { Choices, differentWords, type Option } from './choices';
-import { cover, floatText, jolt, moveTo, pick, shuffled, zoom } from './fx';
+import { cover, floatText, jolt, moveTo, pick, shuffled, zoom, type View } from './fx';
 import { H, W, type Game, type GameApi } from './types';
 
 const SPOTS = Array.from({ length: 12 }, (_, i) => ({ x: 130 + (i % 4) * 245 + (Math.floor(i / 4) % 2) * 20, y: 115 + Math.floor(i / 4) * 145 }));
@@ -15,6 +16,8 @@ const SMALL_SPOTS = SPOTS.map((_, i) => ({ x: 302 + Math.floor(i / 4) * 198, y: 
 /** Most friends are about as big as the hero. */
 const FRIEND_SIZE: Partial<Record<Actor, string>> = { kleurvlek: 'scale(.4)' };
 const VISIBLE = 5, REACH = 135;
+/** In the Bezorgronde there is another dark picture, with fewer things, until this many letters were typed; after so many seconds to look. */
+const ROUND_LETTERS = 60, NEXT_PIECES = 2, LOOK = 2;
 const TREASURES = ['🍭', '🧁', '🍩', '🍪', '🍫', '🍓', '🔔', '🎁'];
 
 /** The photo from the mine: Dora, and somebody whose face is gone. */
@@ -28,16 +31,18 @@ export function lantaarn(api: GameApi): Game {
   /** In the tower the finds are friends: once the light falls on somebody, call the name. */
   const friends = api.stage.friends;
   const pieces = friends?.map((x) => x.name) ?? story ?? shuffled(TREASURES).slice(0, 4);
-  const hidden = new Map(shuffled(SPOTS.map((_, i) => i)).slice(0, pieces.length).map((spot, n) => [spot, pieces[n]!]));
+  const hide = (things: string[]) => new Map(shuffled(SPOTS.map((_, i) => i)).slice(0, things.length).map((spot, n) => [spot, things[n]!]));
+  let hidden = hide(pieces);
   const visited = new Set<number>();
-  const set: Backdrop = friends ? 'toren' : story ? api.stage.scene : pick(['hal', 'machine', 'siroop', 'band', 'steiger', 'moeras', 'brouwerij', 'vulkaan', 'mijn'] as const);
+  const anywhere = () => pick(['hal', 'machine', 'siroop', 'band', 'steiger', 'moeras', 'brouwerij', 'vulkaan', 'mijn'] as const);
+  const set: Backdrop = friends ? 'toren' : story ? api.stage.scene : anywhere();
 
   // The dark layer has a hole for every place that was lit.
   const id = `dark${Math.random().toString(36).slice(2)}`;
   const holes = s('g', { fill: '#000' });
   const mask = s('mask', { id }, s('rect', { x: -900, y: -H, width: 2800, height: 3 * H, fill: '#fff' }), holes);
   const dark = s('rect', { x: -900, y: -H, width: 2800, height: 3 * H, fill: '#06121a', mask: `url(#${id})`, class: 'darkness' });
-  const backdrop = behind(set, 424, '');
+  let backdrop = behind(set, 424, '');
   const picture = s('g', {}, backdrop);
   if (story && set === 'mijn') picture.append(markup(actorMarkup('mol', api.profile.character), { transform: 'translate(760 366) scale(1.4)', class: 'asleep' }), s('text', { x: 820, y: 270, 'font-size': 60 }, '💤'), s('text', { x: 300, y: 400, 'font-size': 90 }, '⛏️'));
   else if (story) picture.append(markup(actorMarkup('drop', api.profile.character), { transform: 'translate(760 360) scale(1.5)' }), markup(actorMarkup('reiger', api.profile.character), { transform: 'translate(330 358) scale(1.3)' }), s('text', { x: 820, y: 270, 'font-size': 60 }, '💤'));
@@ -51,7 +56,8 @@ export function lantaarn(api: GameApi): Game {
 
   const choices = new Choices<Spot>(api);
   let calling: Spot | undefined;
-  let found = 0, over = false, at: number | undefined;
+  let found = 0, letters = 0, looked = 0, rest = 0, over = false, at: number | undefined;
+  let small: View | undefined;
   let places = SPOTS;
   /** Moves everything that belongs to a place, when the phone is turned. */
   const pinned: [node: SVGElement, spot: number, dx: number, dy: number][] = [];
@@ -99,7 +105,7 @@ export function lantaarn(api: GameApi): Game {
   /** The names that wait while a friend is called. */
   let resting: Spot[] = [];
 
-  const tell = (text: string) => { status.textContent = `${text}   ${found}/${pieces.length}`; };
+  const tell = (text: string) => { status.textContent = `${text}   ${found}/${hidden.size}`; };
   tell(friends ? t.lampWho : t.lampStart);
   offer();
 
@@ -108,15 +114,17 @@ export function lantaarn(api: GameApi): Game {
     fit(aspect) {
       const see = zoom(el, aspect, 200, 0, 600, 492, 0.4);
       places = aspect ? SMALL_SPOTS : SPOTS;
-      cover(backdrop, 424, aspect ? see : undefined);
+      small = aspect ? see : undefined;
+      cover(backdrop, 424, small);
       [...choices.items, ...resting].filter((o) => o !== calling).forEach((o) => { const half = halfOf(o.word.text); attrs(o.el.firstElementChild!, { x: -half, width: half * 2 }); });
       pinned.forEach(([node, spot, dx, dy]) => attrs(node, { transform: `translate(${places[spot]!.x + dx} ${places[spot]!.y + dy})` }));
       if (at !== undefined) moveTo(lamp, places[at]!.x, places[at]!.y + 18);
     },
     get linger() { return over ? 3.5 : 1; },
     key(ch) {
-      if (over || ch === ' ') return;
-      const { done } = choices.key(ch);
+      if (over || rest > 0 || ch === ' ') return;
+      const { done, hit } = choices.key(ch);
+      if (hit) letters++;
       if (!done) return;
       if (done === calling) {
         done.box.remove();
@@ -124,7 +132,7 @@ export function lantaarn(api: GameApi): Game {
         found++;
         sound.talk(friends!.find((x) => x.name === done.word.text)!.who);
         jolt(finds.lastElementChild!.firstElementChild!, 'burp');
-        if (found >= pieces.length) return finish();
+        if (found >= hidden.size) return finish();
         resting.forEach((o) => o.box.classList.remove('off'));
         choices.items = resting;
         warm(done.i);
@@ -150,11 +158,11 @@ export function lantaarn(api: GameApi): Game {
         finds.append(pin(s('g', {}, s('text', { 'font-size': 62, 'text-anchor': 'middle', class: 'prop' }, piece)), done.i, 62, -30));
         floatText(el, t.lampFound, x, y - 30);
       } else sound.pop();
-      if (found >= pieces.length) return finish();
+      if (found >= hidden.size) return finish();
       warm(done.i);
       offer();
     },
-    tick() {},
+    tick(dt) { if (rest > 0 && (rest -= dt) <= 0) again(); },
   };
 
   function warm(i: number): void {
@@ -163,18 +171,40 @@ export function lantaarn(api: GameApi): Game {
     tell(t.lampHeat[warmth]!);
   }
 
+  /** The next dark picture of a round. */
+  function again(): void {
+    hidden = hide(shuffled(TREASURES).slice(0, NEXT_PIECES));
+    visited.clear();
+    found = 0;
+    at = undefined;
+    pinned.length = 0;
+    holes.replaceChildren();
+    finds.replaceChildren();
+    const next = behind(anywhere(), 424, '');
+    backdrop.replaceWith(next);
+    backdrop = next;
+    cover(backdrop, 424, small);
+    dark.classList.remove('gone');
+    moveTo(lamp, 500, 455);
+    glow.setAttribute('class', 'lamp-glow');
+    tell(t.lampStart);
+    offer();
+  }
+
   function finish(): void {
-    over = true;
+    looked += visited.size;
+    over = !inRound(api.stage) || letters >= ROUND_LETTERS;
     tell(t.lampDone);
     words.replaceChildren();
     dark.classList.add('gone');
     jolt(hero, 'sing');
+    if (!over) { rest = LOOK; choices.set([]); return; }
     if (set === 'mijn' && story) {
       tell(t.lampPhoto);
       lamp.remove();
       el.querySelectorAll('.float-text').forEach((x) => x.remove());
       finds.replaceChildren(photo());
     }
-    api.finish(true, [], { spots: visited.size });
+    api.finish(true, [], { spots: looked });
   }
 }

@@ -1,3 +1,4 @@
+import type { Me } from '../core/daily';
 import type { Tempo } from '../core/profile';
 import type { Finger } from '../core/typing';
 import type { Character } from './character';
@@ -42,7 +43,7 @@ export const t = {
   download: 'Speler opslaan als bestand', downloadHelp: 'Zet het bestand op een andere computer en kies daar “Speler inladen”.',
   breaksOn: 'Beweegpauzes',
   arcade: 'Speelhal', arcadeHelp: 'Speel wat je wilt, zo vaak als je wilt. Elke keer andere woorden!', arcadeLocked: 'Vind dit spel eerst in het avontuur', surprise: 'Verras me',
-  games: { splash: 'Verfgevecht', hap: 'Snoephappen', kart: 'Snoepkart', boss: 'Bazen kietelen', door: 'Codedeur', sprong: 'Leliesprong', koor: 'Kikkerkoor', bellen: 'Bellenredding', brouw: 'Limonade brouwen', lantaarn: 'Lantaarntocht', wie: 'Wie is de dief?', trein: 'Stoomtrein', bonbon: 'Bonbonbar', theater: 'Gek theater', tweeling: 'Snoeptweeling', sterren: 'Sterren tekenen', pluis: 'Wie zit in de wol?', bord: 'Regenboogpad', stapel: 'Gekke toren', doolhof: 'Dropdoolhof', sluip: 'Sluipen', recept: 'Smaken bedenken' },
+  games: { splash: 'Verfgevecht', hap: 'Snoephappen', kart: 'Snoepkart', boss: 'Bazen kietelen', door: 'Codedeur', sprong: 'Leliesprong', koor: 'Kikkerkoor', bellen: 'Bellenredding', brouw: 'Limonade brouwen', lantaarn: 'Lantaarntocht', wie: 'Wie is de dief?', trein: 'Stoomtrein', bonbon: 'Bonbonbar', theater: 'Gek theater', tweeling: 'Snoeptweeling', sterren: 'Sterren tekenen', pluis: 'Wie zit in de wol?', bord: 'Regenboogpad', stapel: 'Gekke toren', doolhof: 'Dropdoolhof', sluip: 'Sluipen', recept: 'Smaken bedenken', rit: 'Bezorgrit' },
   clock: 'Hoe wil je spelen?', clocks: { on: '⏱️ Met de klok', off: '🎲 Op jouw beurt' }, clockHelp: { on: 'Iedereen beweegt tegelijk.', off: 'Eerst typ jij, dan pas beweegt de rest.' },
   brews: 'Jouw limonades', noBrews: 'Hier komen de limonades die je zelf brouwt.',
   level: (n: number) => `Snoepniveau ${n}`, sweets: (n: number) => `+${n} snoepjes`, levelUp: (n: number) => `Hoera! Snoepniveau ${n}!`,
@@ -110,6 +111,35 @@ export const t = {
   replace: 'Vervangen', badFile: 'Dit bestand is geen speler van De Snoepfabriek.', ok: 'Oké',
   next: 'Verder', nextHint: 'Druk op spatie', skip: 'Overslaan',
   newKeys: 'Nieuwe letters', newShift: 'Hoofdletters', practise: (finger: string) => `Druk met je ${finger}`, bumps: 'Voel je het streepje? Kijk niet naar je handen!', homeAgain: 'Zet je vingers daarna weer terug op de thuisrij.', hopBack: 'Hop, en terug naar je plek! Voel je de streepjes op F en J?',
+  // The Bezorgronde
+  daily: {
+    title: 'De Bezorgronde', choose: 'Wie help je vandaag?', start: 'Begin maar!', go: 'Volgende pakje',
+    first: (game: string) => `Eerste pakje: ${game}`,
+    orders: ['Inpakken', 'Oefenrit', 'Race tegen jezelf'], calm: 'Rustige rit',
+    ordersHelp: ['Pak de pakjes in met een spel.', 'Rijd met je kar van deur tot deur.', 'Race tegen je eigen vorige ritten!'], calmHelp: 'Nog één rit. Neem rustig de tijd.',
+    halfway: 'Alles is ingepakt. Nu mag je rijden!', almost: 'Nog één pakje, en dan kunnen we bouwen!',
+    rest: 'Schud je handen even los …', restDone: 'Klaar voor het volgende pakje?',
+    me: 'Tegen wie rijd je?', mes: { rustig: 'Rustige ik', gewoon: 'Gewone ik', snel: 'Snelle ik', uit: 'Alleen' } satisfies Record<Me, string>, suggest: 'Tip: rijd vandaag eens tegen je rustige ik.',
+    build: 'Alle pakjes zijn er! Wat gaan we bouwen?', evening: 'De lichtjes gaan aan', tomorrow: (name: string) => `${name} vertelt het je de volgende keer.`,
+    done: 'Klaar voor vandaag', more: 'Nog even vrij spelen', village: 'Het dorp', growth: 'Jouw groei',
+    villageHelp: 'Alles wat jij bouwt, blijft hier staan.', somebody: 'Wie woont hier?',
+    // During a ride
+    goal: 'Typ de woorden. Druk na elk woord op de spatiebalk.', raceStart: 'Begin maar als je klaar bent!', practiceStart: 'Typ de eerste letter, dan rijdt je kar!', calmStart: 'Een rustige rit. Begin maar!',
+    thanks: ['Dank je wel! Even rust.', 'Hoera, een pakje! Even rust.', 'Wat lief! Even rust.'], goOn: 'Rijden maar!', arrived: 'Het pakje is er. Dank je wel!', ahead: 'Joehoe! Jij was er het eerst!', behind: 'Joepie, we zijn er allebei!',
+    // One true sentence about today
+    note: {
+      step: 'Jij rijdt nu sneller dan eerst, en nog steeds heel netjes!',
+      letter: (letter: string, from: number, to: number) => `De ${letter.toUpperCase()} gaat beter! Eerst ${from} van de 20 goed, nu ${to}.`,
+      line: (from: number, to: number) => `Over dezelfde regel deed je eerst ${from} tellen. Daarna nog maar ${to}!`,
+      right: (n: number) => `Van elke 100 letters had jij er ${n} meteen goed!`,
+      letters: (n: number) => `Jij typte vandaag ${n} goede letters!`,
+    },
+    kart: 'Jouw kar', partNew: (part: string) => `Nieuw voor je kar: ${part}!`, paint: 'een nieuwe kleur',
+    parts: ['een bel', 'een vlag', 'een koplamp', 'gele strepen', 'een mandje', 'een dakje', 'een toeter', 'gekleurde lampjes', 'vleugels', 'een kroon'],
+    partNext: (rides: number) => `Nog ${rides === 1 ? 'één rit' : `${rides} ritten`} en je kar krijgt iets nieuws!`,
+    right: 'Hoeveel er goed gaat', rightUnit: 'Goed van elke 100 letters, elke week', rightSoon: 'Rijd je drie weken met een toetsenbord? Dan zie je hier hoe goed het gaat.', rightHelp: 'Een foutje hoort erbij. Rustig typen helpt!',
+    speed: 'Hoe snel je rijdt', speedUnit: 'Letters per minuut, elke week', speedHelp: 'De ene week gaat het sneller dan de andere. Dat is heel gewoon.',
+  },
   paused: 'Pauze', resume: 'Verder spelen', toMap: 'Naar de kaart', combo: 'Reeks', pause: 'Pauze',
   won: ['Gelukt!', 'Lekker gewerkt!', 'Super!'], lost: 'Bijna!', lostText: 'Dat was een goede oefening. Probeer het nog eens, rustig aan.',
   correct: 'goed', speed: 'letters per minuut', again: 'Nog een keer', foundClue: 'Aanwijzing gevonden', newTrophy: 'Nieuwe prijs', newHat: 'Nieuw voor je held!',
