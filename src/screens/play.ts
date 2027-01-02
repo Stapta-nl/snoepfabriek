@@ -26,6 +26,7 @@ import { Keyboard } from '../ui/keyboard';
 import { playScene } from '../ui/scene';
 import { onShiftTap, pressOf } from '../ui/shift';
 import { touch } from '../ui/touch';
+import { fullscreenButton, onLeaveFullscreen } from '../ui/window';
 import { arcadeScreen } from './arcade';
 import { withBreak } from './break';
 import { createScreen } from './create';
@@ -243,7 +244,7 @@ function game(p: Profile, stage: Stage, order?: Order): void {
 
   screen.append(
     h('header', { class: 'bar' }, h('h1', {}, stage.title), h('p', { class: 'goal-line' }, touch.goal(room.goal)), round.comboEl,
-      h('button', { class: 'btn quiet', tabindex: -1, onclick: pauseGame }, t.pause)),
+      h('div', { class: 'row' }, h('button', { class: 'btn quiet', tabindex: -1, onclick: pauseGame }, t.pause), fullscreenButton('btn', { tab: false }))),
     round.game.el, round.tipEl, round.keyboard.el);
 
   show(screen, {
@@ -257,11 +258,14 @@ function game(p: Profile, stage: Stage, order?: Order): void {
     onLeave() {
       round.stop();
       window.removeEventListener('blur', pauseGame);
+      stopWatching();
       window.removeEventListener('pagehide', recordQuit);
       recordQuit();
     },
   });
   window.addEventListener('blur', pauseGame);
+  // Escape pauses, and in full screen it does that too.
+  const stopWatching = onLeaveFullscreen(pauseGame);
   window.addEventListener('pagehide', recordQuit);
   round.start();
 }

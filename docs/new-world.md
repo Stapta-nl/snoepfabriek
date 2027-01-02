@@ -144,6 +144,7 @@ Texts say *Tik op* instead of *Druk op* on touch screens; `touch.goal` does that
 
 ### Traps we fell into
 
+- In `style.css`, `vh` and `vw` are wrong in a page that is drawn larger or smaller. Use `var(--vh)` and `var(--vw)`, except in the layouts for phones.
 - `localStorage` of a `file://` page can be empty after a quick reload in a test. `daily.spec.ts` plays from a made-up web address instead.
 - A button with an endless animation can never be pressed by Playwright, and it is restless too.
 - Games call `api.expect` while they are being created.

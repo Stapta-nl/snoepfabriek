@@ -6,6 +6,7 @@ import { canSave, store } from '../core/store';
 import { show } from '../ui/app';
 import { heroSvg } from '../ui/character';
 import { h, modal } from '../ui/dom';
+import { fullscreenButton } from '../ui/window';
 import { attractScreen } from './attract';
 import { createScreen } from './create';
 import { mapScreen } from './map';
@@ -44,7 +45,7 @@ export function homeScreen(): void {
     h('h2', {}, t.who),
     h('div', { class: 'players' },
       ...store.profiles.map((p, i) => playerButton(p, i === 0)), newPlayerButton(!store.profiles.length)),
-    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: attractScreen }, t.demo.watch),
+    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: attractScreen }, t.demo.watch), fullscreenButton('btn', { words: true }),
       h('button', { class: 'btn quiet', onclick: () => file.click() }, t.load)), file,
     !canSave && h('p', { class: 'warning' }, t.cantSave),
     h('footer', { class: 'credits' }, h('p', {}, `💛 ${t.credits}`),

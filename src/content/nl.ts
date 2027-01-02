@@ -39,6 +39,7 @@ export const t = {
   clues: 'Aanwijzingen', suspects: 'Wie is wie?', noClue: 'Nog niet gevonden',
   keysTitle: 'Jouw letters', keysHelp: 'Hoe voller de toets, hoe beter je hem kent. Een ster betekent: meester!',
   tempo: 'Tempo', tempoHelp: 'Bij “Vanzelf” past de snelheid zich aan jou aan.', tempos: { auto: 'Vanzelf', rustig: 'Rustig', stoer: 'Stoer', turbo: 'Turbo' } satisfies Record<Tempo, string>,
+  fullscreen: { enter: 'Volledig scherm', leave: 'Stop volledig scherm' },
   keyboard: 'Toetsenbord in beeld', sound: 'Geluid', on: 'Aan', off: 'Uit',
   download: 'Speler opslaan als bestand', downloadHelp: 'Zet het bestand op een andere computer en kies daar “Speler inladen”.',
   breaksOn: 'Beweegpauzes',
