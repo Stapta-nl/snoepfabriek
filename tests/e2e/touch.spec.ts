@@ -293,6 +293,21 @@ for (const size of SIZES.slice(0, 2)) {
   });
 }
 
+/** Remembers which buttons can be pressed at the places of the keys, at the moment that the day takes the place of the game. */
+async function watchKeys(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const spots = [...document.querySelectorAll('.keys .key')].map((k) => k.getBoundingClientRect()).filter((r) => r.width)
+      .flatMap((r) => [0.1, 0.5, 0.9].flatMap((x) => [0.1, 0.5, 0.9].map((y) => [r.x + r.width * x, r.y + r.height * y] as const)));
+    const watcher = new MutationObserver(() => {
+      if (!document.querySelector('.day')) return;
+      watcher.disconnect();
+      const found = spots.map(([x, y]) => document.elementFromPoint(x, y)?.closest('button:enabled, a, label')?.textContent).filter(Boolean);
+      sessionStorage.underKeys = JSON.stringify([...new Set(found)]);
+    });
+    watcher.observe(document.getElementById('app')!, { childList: true });
+  });
+}
+
 for (const size of SIZES) {
   test(`the Bezorgronde fits ${size.width} x ${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
@@ -309,7 +324,11 @@ for (const size of SIZES) {
     await check(page, 'orders');
     await inSight(page, 'Begin maar!');
     await page.getByRole('button', { name: 'Begin maar!' }).tap();
+    await watchKeys(page);
     await play(page, '.day');
+    // Who is still tapping when the game ends chooses nothing by accident, and does not have to wait long to stop.
+    expect(await page.evaluate(() => sessionStorage.underKeys)).toBe('[]');
+    await expect(page.getByRole('button', { name: 'Klaar voor vandaag' })).toBeEnabled({ timeout: 3000 });
     await check(page, 'after the first order');
     await inSight(page, 'Volgende pakje');
     await page.getByRole('button', { name: 'Volgende pakje' }).tap({ timeout: 15_000 });

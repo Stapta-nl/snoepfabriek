@@ -100,11 +100,14 @@ export function dayScreen(p: Profile, just?: Summary): void {
     store.save(p);
   }
   const customer = customerOf(d.today.customer), { stars } = d.today, today = () => d.today.day === now();
-  let timer = 0;
-  /** `answers`: the buttons that wait a moment. `first` gets the focus; without it, Tab or an arrow key has to pick one. */
-  const page = (cls: string, title: string, answers: { buttons: HTMLButtonElement[]; first?: boolean; wait?: number }, ...body: (Node | false | null | undefined)[]) => {
-    const back = () => mapScreen(p), { buttons, first, wait = CALM_DOWN } = answers;
-    buttons.forEach((b) => { b.disabled = true; });
+  let timer = 0, leaveTimer = 0;
+  /**
+   * `answers`: the buttons that wait a moment. `first` gets the focus; without it, Tab or an arrow key has to pick one.
+   * `leave` stops for today: on a phone it lies under the keys, so it waits too, but never for the rest of the hands.
+   */
+  const page = (cls: string, title: string, answers: { buttons: HTMLButtonElement[]; first?: boolean; wait?: number; leave?: HTMLButtonElement }, ...body: (Node | false | null | undefined)[]) => {
+    const back = () => mapScreen(p), { buttons, first, wait = CALM_DOWN, leave } = answers;
+    [...buttons, ...(leave ? [leave] : [])].forEach((b) => { b.disabled = true; });
     show(h('main', { class: `screen page day ${cls}` },
       h('header', { class: 'bar' }, h('h1', {}, title), h('nav', { class: 'row end' },
         h('button', { class: 'btn', onclick: () => villageScreen(p) }, t.daily.village), h('button', { class: 'btn', onclick: () => growthScreen(p) }, t.daily.growth), h('button', { class: 'btn', onclick: back }, t.toMap))), ...body),
@@ -117,7 +120,8 @@ export function dayScreen(p: Profile, just?: Summary): void {
       e.preventDefault();
       const at = buttons.findIndex((b) => b === on);
       buttons[at < 0 ? (way > 0 ? 0 : buttons.length - 1) : (at + way + buttons.length) % buttons.length]!.focus();
-    }, onLeave: () => clearTimeout(timer) });
+    }, onLeave: () => { clearTimeout(timer); clearTimeout(leaveTimer); } });
+    if (leave) leaveTimer = window.setTimeout(() => { leave.disabled = false; }, CALM_DOWN);
     timer = window.setTimeout(() => { buttons.forEach((b) => { b.disabled = false; }); if (first) buttons[0]!.focus({ preventScroll: true }); rested(); }, wait);
   };
   let rested = () => {};
@@ -163,13 +167,14 @@ export function dayScreen(p: Profile, just?: Summary): void {
     h('div', {}, h('strong', {}, i ? name : `${name}: ${t.games[game]}`), i < order ? starsRow(stars[i]!) : h('small', {}, helps[i]!))));
   /** Riding alone is no race, so then it is not called one. */
   const rename = () => { const [name, help] = third(); parcels[2]!.querySelector('strong')!.textContent = name; parcels[2]!.querySelector('small')!.textContent = help; };
-  page('orders-day', t.daily.title, { buttons: [begin], first: true, wait: Math.max(CALM_DOWN, left) }, won,
+  const leave = order > 0 ? h('button', { class: 'btn quiet', onclick: homeScreen }, t.daily.done) : undefined;
+  page('orders-day', t.daily.title, { buttons: [begin], first: true, wait: Math.max(CALM_DOWN, left), leave }, won,
     h('div', { class: 'day-main' },
       h('div', { class: 'day-plot' }, plotOf(d, customer, { wave: order > 0 }), speech(customer.name, ...words)),
       h('ol', { class: 'parcels' }, ...parcels)),
     order === 2 && partLine(),
     order === 2 && chase && ghostChoice(p, d, rename),
-    h('div', { class: 'row day-go' }, wait, begin, order > 0 && h('button', { class: 'btn quiet', onclick: homeScreen }, t.daily.done)), finds);
+    h('div', { class: 'row day-go' }, wait, begin, leave), finds);
 
   /** What the kart got today. */
   function partLine(): HTMLElement | undefined {
