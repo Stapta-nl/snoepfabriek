@@ -13,7 +13,7 @@ import { portrait } from '../ui/character';
 import { h } from '../ui/dom';
 import { touch } from '../ui/touch';
 import { createScreen } from './create';
-import { homeScreen, newPlayerButton, playerButton } from './home';
+import { aboutLink, homeScreen, newPlayerButton, playerButton } from './home';
 import { letterKey, Round } from './round';
 
 /** Players shown next to the demo, the latest first; the rest are on the home screen. */
@@ -77,7 +77,7 @@ export function attractScreen(): void {
   const shell = h('div', { class: 'attract', onpointerdown: () => { quiet = 0; } }, spot,
     h('nav', { class: 'attract-side', 'aria-label': t.demo.own }, h('p', { class: 'attract-logo' }, t.title),
       h('h2', {}, t.demo.own), ...recent.map((p) => playerButton(p)), newPlayerButton(),
-      h('button', { class: 'btn quiet', onclick: homeScreen }, store.profiles.length > PLAYERS ? t.demo.all(store.profiles.length) : t.demo.home)));
+      h('button', { class: 'btn quiet', onclick: homeScreen }, store.profiles.length > PLAYERS ? t.demo.all(store.profiles.length) : t.demo.home), aboutLink('btn quiet')));
 
   /** Everything that is typed goes through here, wherever the key came from: it takes over or plays. */
   let type: (ch: string) => void = () => {};

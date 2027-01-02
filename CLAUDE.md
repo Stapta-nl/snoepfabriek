@@ -26,6 +26,8 @@ are, what is next and what to watch out for.
 
 ## Structure
 
+- `public`: what search engines read next to the game: the page for parents (`gratis-typecursus`), the sitemap and the
+  picture for shared links. Keep its facts true when the game changes
 - `src/core`: rules, saving and play data; no screens
 - `src/content/worlds.ts`: the list of worlds, and which room opens which game in the Speelhal
 - `src/games`: one file per mini game, each a function from `GameApi` to `Game` (`types.ts`)

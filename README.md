@@ -8,6 +8,7 @@ machines only listen to typed letters, and in the dark you can't look at your ha
 
 The latest version is at <https://stapta-nl.github.io/snoepfabriek/>. Each
 [release](https://github.com/Stapta-nl/snoepfabriek/releases) has a `snoepfabriek.html` that works offline.
+Parents find an explanation at <https://stapta-nl.github.io/snoepfabriek/gratis-typecursus/>.
 
 To run it from source:
 

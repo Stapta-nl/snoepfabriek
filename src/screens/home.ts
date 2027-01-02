@@ -10,8 +10,11 @@ import { attractScreen } from './attract';
 import { createScreen } from './create';
 import { mapScreen } from './map';
 
-/** Only a link: nothing is loaded from there. */
+/** Only links: nothing is loaded from there. */
 const SOURCE = 'https://github.com/Stapta-nl/snoepfabriek';
+/** A full address, because the offline file has no page next to it. Search engines find the page through this link. */
+const ABOUT = 'https://stapta-nl.github.io/snoepfabriek/gratis-typecursus/';
+export const aboutLink = (cls = '') => h('a', { class: cls, href: ABOUT, target: '_blank', rel: 'noopener' }, t.about);
 
 export const totalStars = (p: Profile) => STAGES.reduce((n, s) => n + (p.stages[s.id]?.stars ?? 0), 0);
 const day = (iso: string) => new Date(iso).toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short' });
@@ -45,5 +48,5 @@ export function homeScreen(): void {
       h('button', { class: 'btn quiet', onclick: () => file.click() }, t.load)), file,
     !canSave && h('p', { class: 'warning' }, t.cantSave),
     h('footer', { class: 'credits' }, h('p', {}, `💛 ${t.credits}`),
-      h('p', { class: 'small' }, `${t.version} ${__APP_VERSION__} · `, h('a', { href: SOURCE, target: '_blank', rel: 'noopener noreferrer' }, t.source)))));
+      h('p', { class: 'small' }, `${t.version} ${__APP_VERSION__} · `, h('a', { href: SOURCE, target: '_blank', rel: 'noopener noreferrer' }, t.source), ' · ', aboutLink()))));
 }
