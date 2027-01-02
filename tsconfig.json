@@ -6,5 +6,5 @@
     "noUncheckedIndexedAccess": true, "allowJs": true, "skipLibCheck": true, "noEmit": true
   },
   "include": ["src", "tests"],
-  "exclude": ["tests/e2e"]
+  "exclude": ["tests/e2e", "tests/site.test.ts"]
 }

@@ -7,7 +7,7 @@ import type { Actor } from './story';
 /** All interface text. For another language: make a copy with the same shape. Story text is in world*.ts. */
 export const t = {
   title: 'De Snoepfabriek', subtitle: 'en het gestolen recept',
-  credits: 'Gemaakt door papa, met de ideeën en fantasie van Evy en Lily.', source: 'Bekijk de code op GitHub',
+  credits: 'Gemaakt door papa, met de ideeën en fantasie van Evy en Lily.', source: 'Bekijk de code op GitHub', about: 'Info voor ouders',
   /** Opening screen: captions have at most 70 characters. */
   demo: {
     tag: 'Demo', join: 'Druk op een letter en speel mee!', yours: 'Nu jij!', go: 'Druk op de toets die oplicht. Rustig aan!',

@@ -81,7 +81,8 @@ describe('words', () => {
         expect(words.join('').length / words.length).toBeLessThan(5.2);
       }
     }
-  });
+  // Every place in the story, with many tries each: 3 seconds on a quick machine at GitHub, more than 5 on a slow one.
+  }, 30_000);
   it('lean on the focus letters, in at most half of the words', () => {
     const words = deal(wordsOf(all), { min: 140, max: 160, little: 0.2, focus: 'dgk' }, seeded(5)), letters = words.join('');
     const part = [...letters].filter((c) => 'dgk'.includes(c)).length / letters.length;
