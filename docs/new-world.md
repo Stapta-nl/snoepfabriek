@@ -6,7 +6,26 @@ and the teaching plan. Keep this page up to date: after a world is built, replac
 ## Where we are
 
 All six worlds are built and the story is complete. Since version 0.11.0 there is also *De Bezorgronde*, short practice for every day
-(see design.md). What comes next depends on how children like both, so ask for that first. New rooms could be something extra after the end, such as numbers, or free play with wishes of friends.
+(see design.md). What comes next depends on how children like both, so ask for that first. New rooms could be something extra after the end, such as numbers (see below), or free play with wishes of friends.
+
+### Next: numbers, special characters and a certificate
+
+The owner wants both. The certificate is an extra, never the goal: children learn by wanting to play again. The benchmark below is a
+**proposal**, not yet approved or reviewed by the advisers.
+
+| Part | Proposed benchmark |
+| --- | --- |
+| Letters, capitals, comma and full stop | 100 key presses a minute and 95% right first time, in unseen sentences |
+| Numbers and special characters | 90% right first time, each one seen often enough. No speed |
+| Fingers and eyes | A parent watches once and confirms: ten fingers, eyes on the screen. The game cannot see this |
+
+- **Where 100 comes from:** Typetuin asks 100 correct key presses a minute for 8 minutes, or 75 with adapted norms. GigaKids (2015) asked 100 with
+  at most 2% mistakes, 3% with dyslexia. Both let children correct mistakes first, so their percentages cannot be compared with ours.
+- **Numbers go beyond those courses:** the Typetuin exam has none, and children may look at the keyboard for them.
+- **75 a minute** is a choice for every child, without asking why. The certificate says what was typed, without "passed" or "failed".
+- **No exam day:** the best of several normal rounds counts, trying again is always possible, and speed still never touches stars.
+- Numbers are long reaches for small hands, so few at a time and never in fast games. `movement-specialist` reviews this first.
+- When it is built, change the answer about the diploma on the page for parents (`public/gratis-typecursus`).
 
 ### Learned from playtests
 
