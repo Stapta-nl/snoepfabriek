@@ -12,6 +12,7 @@ import { show } from '../ui/app';
 import { portrait } from '../ui/character';
 import { h } from '../ui/dom';
 import { touch } from '../ui/touch';
+import { fullscreenButton } from '../ui/window';
 import { createScreen } from './create';
 import { aboutLink, homeScreen, newPlayerButton, playerButton } from './home';
 import { letterKey, Round } from './round';
@@ -77,6 +78,7 @@ export function attractScreen(): void {
   const shell = h('div', { class: 'attract', onpointerdown: () => { quiet = 0; } }, spot,
     h('nav', { class: 'attract-side', 'aria-label': t.demo.own }, h('p', { class: 'attract-logo' }, t.title),
       h('h2', {}, t.demo.own), ...recent.map((p) => playerButton(p)), newPlayerButton(),
+      fullscreenButton('btn', { words: true }),
       h('button', { class: 'btn quiet', onclick: homeScreen }, store.profiles.length > PLAYERS ? t.demo.all(store.profiles.length) : t.demo.home), aboutLink('btn quiet')));
 
   /** Everything that is typed goes through here, wherever the key came from: it takes over or plays. */

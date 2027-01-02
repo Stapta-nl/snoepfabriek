@@ -11,6 +11,7 @@ import { backdropMarkup } from '../ui/backdrops';
 import { heroSvg } from '../ui/character';
 import { h, markup, modal, s } from '../ui/dom';
 import { touch } from '../ui/touch';
+import { fullscreenButton } from '../ui/window';
 import { arcadeScreen, clockChoice, ICONS, openGames } from './arcade';
 import { bookScreen } from './book';
 import { createScreen } from './create';
@@ -102,7 +103,7 @@ export function mapScreen(p: Profile, world?: number): void {
         h('button', { class: 'btn', onclick: () => bookScreen(p) }, t.book),
         h('button', { class: 'btn', onclick: () => trophyScreen(p) }, t.trophies),
         h('button', { class: 'btn', onclick: () => settings(p) }, t.settings),
-        h('button', { class: 'btn quiet', onclick: homeScreen }, t.switchPlayer))),
+        h('button', { class: 'btn quiet', onclick: homeScreen }, t.switchPlayer), fullscreenButton())),
     h('div', { class: 'land' }, shown === 0 ? factory(p.stages[rooms.at(-1)!.id] ? rooms.length : here, rooms.length) : s('svg', { viewBox: '0 0 1000 560', preserveAspectRatio: 'xMidYMid slice', class: 'skyline', 'aria-hidden': 'true' }, markup(backdropMarkup(WORLDS[shown]!.map!))),
       s('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none', class: 'route' }, s('path', { d: path }), s('path', { d: path, class: 'dash' })),
       ...rooms.map((st, i) => {

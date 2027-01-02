@@ -268,6 +268,11 @@ The game opens like an arcade cabinet: real mini games play by themselves, one a
 - **No trace.** Demo rounds use a player that is never saved: no stars, streak, breaks or play data. The demo is silent until somebody joins in.
 - **No spoilers.** Only games and story from world 1, and never who did it.
 
+## Every window
+
+- **Everything fits.** The whole page is drawn larger or smaller to fill the window (`src/ui/window.ts`), so a large screen shows a large game and a low laptop screen needs no scrolling. Below 80% text would be hard to read for a child; then a page scrolls. Phones keep their own layouts, and a touch screen never gets smaller keys.
+- **Full screen is one click away,** on the opening screen, the home screen, the map and in a game. Leaving it in the middle of a game pauses, because Escape always does. The button is not there where a browser cannot do it, such as on an iPhone.
+
 ## On a phone or tablet
 
 You can try everything without a laptop by tapping the on-screen keyboard. It is for trying, not for learning: tapping teaches no fingers.
